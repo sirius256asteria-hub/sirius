@@ -56,11 +56,11 @@
       /* Footer: 深宇宙の最深部をイメージした最下部 */
       footer {
         background: linear-gradient(to top, #020408 0%, #0b0f19 100%);
-        color: #718096; /* 控えめな星屑を意識したグレー */
+        color: #718096;
         text-align: center;
         padding: 40px 20px;
         margin-top: 50px;
-        border-top: 1px solid rgba(157, 78, 221, 0.2); /* 微かな星雲の光の境界線 */
+        border-top: 1px solid rgba(157, 78, 221, 0.2);
         font-size: 0.9rem;
       }
 
@@ -121,25 +121,24 @@
         margin: 1.5rem 0;
         background-color: #0c1122;
         border-radius: 8px;
-        /* tableに対するborder-radiusを有効にするため */
         overflow: hidden;
         box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
       }
 
-      /* テーブルヘッダー: 彗星の尾や発光を意識した装飾 (H2の要素を応用) */
+      /* テーブルヘッダー */
       th {
         background-color: rgba(72, 202, 228, 0.1);
         color: #48cae4;
         font-weight: bold;
         text-align: left;
-        padding: 15px; /* テーブルセルの余白を調整 */
+        padding: 8px 12px; /* 余白を狭く調整 */
         border-bottom: 2px solid #48cae4;
         box-shadow: 0 2px 8px rgba(72, 202, 228, 0.2);
       }
 
-      /* テーブルセル: 星雲の境界線を意識した装飾 (Footerの要素を応用) */
+      /* テーブルセル */
       td {
-        padding: 15px; /* テーブルセルの余白を調整 */
+        padding: 8px 12px; /* 余白を狭く調整 */
         color: #d1d5db;
         border-bottom: 1px solid rgba(157, 78, 221, 0.2);
       }
@@ -169,30 +168,28 @@
       /* ラッパーを使用する場合、table自身のmarginをリセット */
       .table-wrapper table {
         margin: 0;
-        min-width: 500px; /* カラム数に応じて読みやすい最低幅を指定 */
+        min-width: 500px;
       }
 
       /* スマホ用レスポンシブ対応 */
       @media screen and (max-width: 768px) {
         .container {
-          flex-direction: column; /* 縦並びに変更 */
+          flex-direction: column;
           padding: 0 10px;
         }
         .side, .section {
-          width: 100%; /* スマホでは幅を100%にする */
+          width: 100%;
           margin: 10px 0;
         }
       }
     </style>
   </head>
   <body>
-    <!-- 既存のCSSデザインを適用するため、h1をheaderでラップ -->
     <header>
       <h1 class="text-2xl font-bold">ホーム</h1>
     </header>
 
     <div class="container">
-      <!-- サイドバー領域 -->
       <div class="side">
         <h3 class="text-lg font-bold">内容</h3>
         <ul>
@@ -200,14 +197,11 @@
             <a href="https://sirius.sirius256asteria.workers.dev" class="text-primary underline cursor-pointer">ホーム</a>
           </li>
           <li value="2">
-            <a href="https://sirius.sirius256asteria.workers.dev/blog" class="text-primary underline cursor-pointer">
-              ブログ
-            </a>
+            <a href="https://sirius.sirius256asteria.workers.dev/blog" class="text-primary underline cursor-pointer">ブログ</a>
           </li>
         </ul>
       </div>
 
-      <!-- メインコンテンツ領域 -->
       <div class="section">
         <h2 class="text-xl font-bold">ハイライト</h2>
         <ul>
@@ -216,9 +210,7 @@
         
         <h2 class="text-xl font-bold">自己紹介</h2>
         <p>
-          α Canis Majoris (
-          <a href="https://x.com/Sirius_0_Empire" class="text-primary underline cursor-pointer">Twitter</a>
-          ) と申します.
+          α Canis Majoris (<a href="https://x.com/Sirius_0_Empire" class="text-primary underline cursor-pointer">Twitter</a>) と申します.
         </p>
         
         <h3 class="text-lg font-bold">連絡先</h3>
@@ -226,29 +218,15 @@
         
         <h3 class="text-lg font-bold">所属・参加プロジェクト</h3>
         <p>
-          osg (73k) (
-          <a href="https://www.osakaseiko.ac.jp" class="text-primary underline cursor-pointer">HP</a>
-          )
-          <br />
-          Twitter Physics Olympiad (
-          <a href="https://x.com/tpho_" class="text-primary underline cursor-pointer">Twitter</a>
-          )
-          <br />
-          Aoristos (
-          <a href="https://x.com/team_aoristos" class="text-primary underline cursor-pointer">Twitter</a>
-          ,
-          <a href="https://aoristos.net/" class="text-primary underline cursor-pointer">HP</a>
-          )
+          osg (73k) (<a href="https://www.osakaseiko.ac.jp" class="text-primary underline cursor-pointer">HP</a>)<br />
+          Twitter Physics Olympiad (<a href="https://x.com/tpho_" class="text-primary underline cursor-pointer">Twitter</a>)<br />
+          Aoristos (<a href="https://x.com/team_aoristos" class="text-primary underline cursor-pointer">Twitter</a>, <a href="https://aoristos.net/" class="text-primary underline cursor-pointer">HP</a>)
         </p>
         
         <h2 class="text-xl font-bold">実績</h2>
         <h3 class="text-lg font-bold">数学</h3>
-        <p>
-          <b><strong class="font-bold">JJMO</strong></b>
-          :
-        </p>
+        <p><b><strong class="font-bold">JJMO</strong></b> :</p>
         
-        <!-- 横スクロールを機能させるためのラッパー構造 -->
         <div class="table-wrapper">
           <table>
             <tbody>
@@ -276,54 +254,25 @@
           </table>
         </div>
 
-        <p>
-          <b><strong class="font-bold">JMO</strong></b>
-          :
-          <br />
-          '26: 予選ボーダー -2点
-        </p>
-        <p>
-          <b><strong class="font-bold">京進数学解法コンテスト</strong></b>
-          :
-          <br />
-          '25: 問題A敢闘賞
-        </p>
-        <p>
-          <b><strong class="font-bold">京都・大阪マス・インターセクション</strong></b>
-          :
-          <br />
-          '25: 奨励賞
-        </p>
-        <p>
-          <b><strong class="font-bold">PILAME</strong></b>
-          :
-          <br />
-          '26: 予選66点 (ボーダー-16点)
-        </p>
+        <p><b><strong class="font-bold">JMO</strong></b> :<br />'26: 予選ボーダー -2点</p>
+        <p><b><strong class="font-bold">京進数学解法コンテスト</strong></b> :<br />'25: 問題A敢闘賞</p>
+        <p><b><strong class="font-bold">京都・大阪マス・インターセクション</strong></b> :<br />'25: 奨励賞</p>
+        <p><b><strong class="font-bold">PILAME</strong></b> :<br />'26: 予選66点 (ボーダー-16点)</p>
         
         <h3 class="text-lg font-bold">物理</h3>
         <p>
-          <b><strong class="font-bold">JPhO</strong></b>
-          :
-          <br />
-          '23: 1次…理論36点, 実験レポートAA
-          <br />
-          '24: 1次…理論59点, 実験レポートAA 2次…理論60~80点, 実験平均点 -1点
-          <br />
-          '25: 1次…理論67点, 実験レポートBB 2次…理論138点, 実験153点, 銅メダル, 日本代表候補 (候補内4位)
-          <br />
+          <b><strong class="font-bold">JPhO</strong></b> :<br />
+          '23: 1次…理論36点, 実験レポートAA<br />
+          '24: 1次…理論59点, 実験レポートAA 2次…理論60~80点, 実験平均点 -1点<br />
+          '25: 1次…理論67点, 実験レポートBB 2次…理論138点, 実験153点, 銅メダル, 日本代表候補 (候補内4位)<br />
           '26: 1次…理論81点 (総合コース5位), 実験レポートBB 2次:
         </p>
         
         <h3 class="text-lg font-bold">その他</h3>
-        <p>
-          <b><strong class="font-bold">科甲Jr.</strong></b>
-          : '22: 大阪予選3位
-        </p>
+        <p><b><strong class="font-bold">科甲Jr.</strong></b> : '22: 大阪予選3位</p>
       </div>
     </div>
 
-    <!-- 既存のCSSデザインを適用するため、コピーライトをfooterでラップ -->
     <footer>
       <p>© 2026 α Canis Majoris. All rights reserved.</p>
     </footer>
