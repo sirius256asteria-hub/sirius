@@ -135,7 +135,8 @@ h3 {
 
 /* テーブル全体のベース設定 */
 table {
-  width: 100%;
+  width: auto; /* 内容（文字列）の幅に合わせる */
+  max-width: 100%;
   border-collapse: collapse;
   margin: 1.5rem 0;
   background-color: #0c1122;
@@ -188,7 +189,7 @@ tbody tr:hover {
 /* ラッパーを使用する場合、table自身のmarginをリセット */
 .table-wrapper table {
   margin: 0;
-  min-width: 500px;
+  max-width: none; /* 内容が広いときはラッパー内で横スクロール */
 }
 
 /* スマホ用レスポンシブ対応 */
