@@ -1,0 +1,772 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>直線フィット道場</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,500;1,400;1,500&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: 実験ノートの見開き。左に問題・データ表・方眼紙・回答を縦に積み，右に関数電卓を常駐させる。 */
+:root{
+  --paper:#eef3f1; --sheet:#fbfdfc; --ink:#14252b; --ink-2:#536870; --rule:#c5d6d1;
+  --grid:#d3e6e0; --grid-major:#8dbcaf; --accent:#c2264b; --accent-2:#1d5fa8;
+  --ok:#1c7a4c; --warn:#9a6200; --key:#e3ebe8; --key-op:#cfe0da; --focus:#1d5fa8;
+  --f-body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --f-math:"STIX Two Text","STIX Two Math","Latin Modern Roman","Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#0e1618; --sheet:#152023; --ink:#e2ecea; --ink-2:#9bb0ad; --rule:#2b3d40;
+  --grid:#1d3134; --grid-major:#3b6a63; --accent:#ff7191; --accent-2:#74b4ff;
+  --ok:#5fd39a; --warn:#f0b755; --key:#213033; --key-op:#2b4245; --focus:#74b4ff; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --paper:#0e1618; --sheet:#152023; --ink:#e2ecea; --ink-2:#9bb0ad; --rule:#2b3d40;
+  --grid:#1d3134; --grid-major:#3b6a63; --accent:#ff7191; --accent-2:#74b4ff;
+  --ok:#5fd39a; --warn:#f0b755; --key:#213033; --key-op:#2b4245; --focus:#74b4ff; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:18px}
+h1{font-size:26px;font-weight:900;letter-spacing:.04em;margin:0;line-height:1.2}
+h2{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--ink-2);margin:0 0 10px}
+.mono,input,select,button,canvas{font-family:var(--f-mono)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+header.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;
+  border-bottom:2px solid var(--ink);padding-bottom:12px}
+.top .right{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stats{font-size:12px;color:var(--ink-2)}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:6px 12px;font-family:var(--f-body);font-weight:700;font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.btn{border:1.5px solid var(--ink);background:var(--sheet);color:var(--ink);border-radius:4px;padding:6px 14px;
+  font-family:var(--f-body);font-weight:700;font-size:13px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+a.btn{display:inline-block;text-decoration:none;line-height:1.6}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+
+.board{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.main{display:flex;flex-direction:column;gap:18px;min-width:0}
+.side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);min-width:0}
+section,.side{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:16px;min-width:0}
+@media (max-width:900px){
+  .board{display:flex;flex-direction:column}
+  .main{display:contents}
+  .side{position:static}
+  #secProblem{order:1}#secTable{order:2}.side{order:3}#secGraph{order:4}#secAnswer{order:5}#secResult{order:6}
+}
+
+#secProblem{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;border-left:5px solid var(--accent)}
+.formula{font-family:var(--f-math);font-size:34px;font-weight:400;white-space:nowrap}
+.formula i{font-style:italic}
+#probNote{color:var(--ink-2);font-size:13px;flex:1 1 260px;min-width:0}
+
+.scroll{overflow-x:auto}
+table.data{border-collapse:collapse;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:13.5px}
+table.data th,table.data td{border:1px solid var(--rule);padding:0;height:30px;text-align:right}
+table.data th{background:var(--key);font-weight:600}
+table.data .idx{padding:0 8px;color:var(--ink-2);font-size:11.5px;text-align:center;background:var(--key)}
+table.data .fixed{padding:0 10px;white-space:nowrap}
+table.data .given button{all:unset;display:block;padding:0 10px;line-height:30px;white-space:nowrap;cursor:pointer;width:100%;box-sizing:border-box;text-align:right}
+table.data .given button:hover{background:var(--key)}
+table.data .given button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+table.data input{width:7.2em;height:30px;border:0;background:transparent;color:var(--ink);padding:0 8px;text-align:right;font-size:13.5px}
+table.data th input{font-weight:600;text-align:center}
+table.data td.target{box-shadow:inset 0 0 0 2px var(--accent-2)}
+.tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:12.5px;color:var(--ink-2)}
+
+.graphgrid{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px}
+@media (max-width:700px){.graphgrid{grid-template-columns:minmax(0,1fr)}}
+.gsel{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px;font-size:13px}
+select,input[type=text],input[type=number]{background:var(--sheet);color:var(--ink);border:1px solid var(--rule);border-radius:3px;padding:4px 6px;font-size:13px}
+table.data input{border:0;border-radius:0}
+#cv{width:100%;max-width:100%;aspect-ratio:4/3;display:block;border:1px solid var(--rule);touch-action:none;cursor:crosshair;border-radius:3px}
+.linectl{display:flex;flex-direction:column;gap:10px;min-width:0}
+.steps{display:flex;flex-direction:column;gap:4px}
+.steps button{text-align:left;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);padding:6px 8px;border-radius:3px;cursor:pointer;font-family:var(--f-body);font-size:13px}
+.steps button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);font-weight:700}
+.fld{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 6px;align-items:center;font-size:13px}
+.fld input{width:100%;min-width:0}
+.out{border-top:1px dashed var(--rule);padding-top:8px;font-size:13px;display:grid;gap:2px}
+.out b{font-family:var(--f-mono);font-weight:600}
+.swatch{display:inline-block;width:18px;height:0;border-top:2px solid var(--accent);vertical-align:middle;margin-right:4px}
+.swatch.d{border-top:2px dashed var(--accent-2)}
+.legend{font-size:12px;color:var(--ink-2)}
+.iron{color:var(--ink-2);font-size:14px}
+
+.calc-disp{border:1px solid var(--rule);border-radius:4px;padding:6px 8px;background:var(--paper)}
+#calcExpr{width:100%;border:0;background:transparent;font-size:15px;padding:2px 0;color:var(--ink)}
+#calcRes{font-family:var(--f-mono);font-size:21px;font-weight:600;text-align:right;min-height:32px;overflow-x:auto;white-space:nowrap}
+.calc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.calc-top h2{margin:0}
+.keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
+.keys button{border:0;border-radius:4px;background:var(--key);color:var(--ink);height:36px;font-size:13.5px;cursor:pointer;padding:0}
+.keys button.fn{background:var(--key-op);font-size:12.5px}
+.keys button.dig{background:var(--sheet);box-shadow:inset 0 0 0 1px var(--rule);font-size:15px;font-weight:500}
+.keys button.eq{background:var(--ink);color:var(--paper);font-weight:600}
+.keys button.cell{background:var(--accent-2);color:var(--sheet);font-family:var(--f-body);font-size:11.5px;font-weight:700}
+.keys button:active{filter:brightness(.92)}
+#calcHist{list-style:none;margin:8px 0 0;padding:0;font-family:var(--f-mono);font-size:12px;color:var(--ink-2);display:grid;gap:2px}
+#calcHist button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#calcHist button:hover{color:var(--ink)}
+#cellTarget{font-size:12px;color:var(--ink-2);margin-top:6px}
+
+.ansgrid{display:grid;gap:10px}
+.ansrow{display:grid;grid-template-columns:2.4em minmax(0,15em) minmax(0,1fr);gap:8px;align-items:center}
+.ansrow label{font-family:var(--f-math);font-size:20px;font-style:italic}
+.ansrow input{width:100%;font-size:15px;padding:6px 8px}
+.prev{font-family:var(--f-mono);font-size:12.5px;color:var(--ink-2);min-width:0;overflow-wrap:anywhere}
+.prev.bad{color:var(--accent)}
+.method{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;border:1px dashed var(--rule);padding:10px;border-radius:4px}
+.method input[type=number]{width:4.2em}
+.hint{font-size:12.5px;color:var(--ink-2);margin:0}
+#ansErr{color:var(--accent);font-size:13px;min-height:1.2em}
+
+.scorehead{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;margin-bottom:10px}
+.big{font-family:var(--f-mono);font-size:54px;font-weight:600;line-height:1}
+.big small{font-size:18px;color:var(--ink-2);font-weight:400}
+.rank{font-size:20px;font-weight:900;letter-spacing:.1em}
+table.res{border-collapse:collapse;font-size:13px;min-width:560px}
+table.res th,table.res td{border-bottom:1px solid var(--rule);padding:7px 10px;text-align:left;vertical-align:top}
+table.res th{font-size:11.5px;letter-spacing:.08em;color:var(--ink-2);font-weight:700}
+table.res td.num{white-space:nowrap}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:10px;border:1px solid currentColor;margin:1px 4px 1px 0}
+.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}.tag.bad{color:var(--accent)}
+.refnote{font-size:13px;color:var(--ink-2);margin:10px 0 0;padding-left:1.2em}
+.refnote li{margin:2px 0}
+details.rules{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:12px 16px}
+details.rules summary{cursor:pointer;font-weight:700}
+details.rules ul{margin:8px 0 0;padding-left:1.3em;max-width:70ch}
+details.rules li{margin:4px 0}
+code{font-family:var(--f-mono);background:var(--key);padding:0 4px;border-radius:3px;font-size:.92em}
+i,.math{font-family:var(--f-math);font-size:1.08em}
+.formula i{font-size:1em}
+table.data th.fixed{font-family:var(--f-math);font-size:16px;font-weight:400}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.78em;line-height:1.2;margin:0 .12em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .25em;align-self:stretch;text-align:center}
+.frac>span:last-child{padding:0 .25em}
+.ov{text-decoration:overline;text-decoration-thickness:1.5px}
+table.res{min-width:820px}
+table.res td{transition:background .2s}
+table.res td.now{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 -2px 0 var(--accent)}
+table.res td.pend{color:var(--rule)}
+.sv{font-weight:600;font-size:15px}.mx{color:var(--ink-2);font-size:11.5px}
+.bar{height:4px;background:var(--key);border-radius:2px;margin-top:3px;min-width:52px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--accent-2);border-radius:2px;transition:width .5s ease}
+.bar.tot{height:8px;max-width:420px;flex:1 1 200px;align-self:center}.bar.tot span{background:var(--accent);transition:none}
+.rank.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion: reduce){.bar span{transition:none}.rank.pop{animation:none}table.res td{transition:none}}
+.expl{border-top:2px solid var(--ink);margin-top:18px;padding-top:14px}
+.expl p{margin:0 0 8px;max-width:70ch}
+.expl .eq{font-family:var(--f-math);font-size:21px;margin:4px 0 10px;white-space:nowrap;overflow-x:auto}
+.expl .eq i{font-size:1em}
+.exgrid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:16px;align-items:start;margin-top:10px}
+@media (max-width:700px){.exgrid{grid-template-columns:minmax(0,1fr)}}
+#exCv{width:100%;max-width:100%;aspect-ratio:4/3;display:block;border:1px solid var(--rule);border-radius:3px}
+.exnum{display:grid;gap:4px;font-size:13.5px}
+.exnum b{font-family:var(--f-mono);font-weight:600}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>直線フィット道場</h1>
+    <div class="right">
+      <span class="stats" id="stats"></span>
+      <div class="seg" role="group" aria-label="モード">
+        <button type="button" id="modeNormal" aria-pressed="true">通常</button>
+        <button type="button" id="modeIron" aria-pressed="false">鉄人</button>
+      </div>
+      <button type="button" class="btn" id="btnNew">新しい問題</button>
+    </div>
+  </header>
+
+  <div class="board">
+    <div class="main">
+      <section id="secProblem">
+        <div class="formula" id="formula"></div>
+        <div id="probNote"></div>
+      </section>
+
+      <section id="secTable">
+        <h2>データとメモ</h2>
+        <div class="scroll"><table class="data" id="tbl"></table></div>
+        <div class="tools">
+          <button type="button" class="btn" id="btnAddCol">メモ列を追加</button>
+          <span>x・y の値を押すと電卓に入ります。メモ欄は手入力（Enter で下のセルへ）。</span>
+        </div>
+      </section>
+
+      <section id="secGraph">
+        <h2>方眼紙</h2>
+        <div id="graphBody">
+          <div class="gsel">
+            <label>横軸 <select id="selX"></select></label>
+            <label>縦軸 <select id="selY"></select></label>
+            <label><input type="checkbox" id="chkZero"> 軸に 0 を含める</label>
+          </div>
+          <div class="graphgrid">
+            <canvas id="cv" aria-label="選択した2列の散布図と直線"></canvas>
+            <div class="linectl">
+              <div class="steps" role="group" aria-label="直線の引き方">
+                <button type="button" data-tool="p1" aria-pressed="true">① 中心線の1点目</button>
+                <button type="button" data-tool="p2" aria-pressed="false">② 中心線の2点目</button>
+                <button type="button" data-tool="pivot" aria-pressed="false">③ 直線上の起点</button>
+                <button type="button" data-tool="width" aria-pressed="false">④ 傾きの幅（ドラッグ）</button>
+              </div>
+              <div class="fld">
+                <label for="inX1">点1 X</label><input type="text" id="inX1" inputmode="decimal">
+                <label for="inY1">点1 Y</label><input type="text" id="inY1" inputmode="decimal">
+                <label for="inX2">点2 X</label><input type="text" id="inX2" inputmode="decimal">
+                <label for="inY2">点2 Y</label><input type="text" id="inY2" inputmode="decimal">
+                <label for="inX0">起点 X</label><input type="text" id="inX0" inputmode="decimal">
+                <label for="inDM">幅 ±</label><input type="text" id="inDM" inputmode="decimal">
+              </div>
+              <div class="out" id="lineOut"></div>
+              <div class="legend"><span class="swatch"></span>中心線（○ 2点）　<span class="swatch d"></span>最大・最小の傾き（■ 起点）</div>
+              <button type="button" class="btn" id="btnClearLine">直線を消す</button>
+            </div>
+          </div>
+        </div>
+        <p class="iron" id="ironNote" hidden>鉄人モードではグラフは描けません。手元のグラフ用紙と定規でどうぞ。</p>
+      </section>
+
+      <section id="secAnswer">
+        <h2>回答</h2>
+        <div class="ansgrid">
+          <div id="ansRows" class="ansgrid"></div>
+          <p class="hint">誤差は 95% 信頼区間の半幅。書き方の例：<code>5.32(11)*10^4</code>　<code>5.32(11)e4</code>　<code>-0.482(13)</code>　<code>5.32±0.11</code>。括弧内は 1〜19 に収めます（<code>5.32(43)</code> ではなく <code>5.3(4)</code>）。± で書く場合は値と誤差の末尾の桁をそろえます（<code>5.321±0.11</code> は不可）。違反は1件につき 10 点減点です。</p>
+          <div id="ansErr" role="alert"></div>
+          <div><button type="button" class="btn primary" id="btnGrade">採点する</button></div>
+        </div>
+      </section>
+
+      <section id="secResult" hidden></section>
+    </div>
+
+    <aside class="side" id="secCalc">
+      <div class="calc-top">
+        <h2>関数電卓</h2>
+        <div class="seg" role="group" aria-label="角度の単位">
+          <button type="button" id="angDeg" aria-pressed="true">Deg</button>
+          <button type="button" id="angRad" aria-pressed="false">Rad</button>
+        </div>
+      </div>
+      <div class="calc-disp">
+        <input type="text" id="calcExpr" aria-label="計算式" autocomplete="off" spellcheck="false" placeholder="例: ln(3.482E2)">
+        <div id="calcRes" aria-live="polite">0</div>
+      </div>
+      <div class="keys" id="keys"></div>
+      <div id="cellTarget"></div>
+      <ul id="calcHist" aria-label="計算履歴"></ul>
+    </aside>
+  </div>
+
+  <details class="rules">
+    <summary>遊び方と採点</summary>
+    <ul>
+      <li>表示された関数形に従う、誤差を含んだ (x, y) が与えられます。直線になるように変数を取り直し、傾きと切片から係数を求めてください。</li>
+      <li>メモ欄には電卓で計算した値を書き込めます。メモ欄をクリックしてから電卓の「→セル」を押すと、計算結果がそのセルに入り、入力先が1行下に進みます。</li>
+      <li>通常モードでは、表の2列を選んで方眼紙にプロットできます。まず2点を置いて中心線を決め、次にその直線上の起点を1つ選び、起点からドラッグして傾きの幅を決めます。起点を通る最大・最小の傾きの線が引かれ、y切片とその幅が表示されます（切片の幅 = |起点の X| × 傾きの幅）。</li>
+      <li>模範解答は、同じ変数の取り方で最小二乗法の直線フィットを行い、傾きと切片の 95% 信頼区間（t 分布、自由度 n−2）を係数の誤差に直したものです。指数・べき関数の係数は A = e<sup>切片</sup>、ΔA = A × Δ切片 で換算します。</li>
+      <li>2項の和の関数 <i>y</i> = <i>a</i><i>x</i><sup><i>p</i></sup> + <i>b</i><i>x</i><sup><i>q</i></sup>（<i>p</i> &lt; <i>q</i>）は、全点を使った線形化で採点します。模範解答は <i>y</i>/<i>x</i><sup><i>p</i></sup> を <i>x</i><sup><i>q</i>−<i>p</i></sup> に対してフィットし、切片を <i>a</i>、傾きを <i>b</i> とします（例：<i>y</i> = <i>a</i>/<i>x</i> + <i>b</i><i>x</i> なら <i>x</i><i>y</i> と <i>x</i><sup>2</sup>）。</li>
+      <li>各係数 100 点満点：中心値のずれ 60 点（模範解答の誤差に対する比で評価）、誤差の大きさ 30 点（模範解答の誤差との比。大きすぎても小さすぎても減点）、自分の誤差範囲に模範解答が入っていれば 10 点。誤差の表記が規則（括弧内は 1〜19 の自然数。± で書く場合は誤差の有効数字が 1〜19）から外れると、その係数から 10 点引きます。± で書いたときに値と誤差の末尾の桁がそろっていない場合も 10 点引きます。全係数の平均が得点です。</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+/*PURE*/
+const T95=[0,12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,2.201,2.179,2.160,2.145,2.131,2.120,2.110,2.101,2.093,2.086];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(rnd(a,b+1));
+const pick=a=>a[ri(0,a.length-1)];
+const sgn=()=>Math.random()<.5?-1:1;
+const sig=(v,n)=>Number(v.toPrecision(n));
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const mag=(lo,hi)=>sig(sig(rnd(1,9.99),3)*10**ri(lo,hi),3);
+
+function ols(X,Y){
+  const n=X.length;let mx=0,my=0;for(let i=0;i<n;i++){mx+=X[i];my+=Y[i];}mx/=n;my/=n;
+  let sxx=0,sxy=0;for(let i=0;i<n;i++){sxx+=(X[i]-mx)**2;sxy+=(X[i]-mx)*(Y[i]-my);}
+  const m=sxy/sxx,c=my-m*mx;let ss=0;for(let i=0;i<n;i++)ss+=(Y[i]-m*X[i]-c)**2;
+  const s2=ss/(n-2),t=T95[n-2];
+  return {m,c,um:t*Math.sqrt(s2/sxx),uc:t*Math.sqrt(s2*(1/n+mx*mx/sxx)),n,t};
+}
+
+function numHTML(v,s=4){
+  if(!isFinite(v))return '—';if(v===0)return '0';
+  const e=Math.floor(Math.log10(Math.abs(v)));let t;
+  if(e>=-3&&e<5)t=v.toFixed(Math.max(0,s-1-e));
+  else t=(v/10**e).toFixed(s-1)+'×10<sup>'+String(e).replace('-','−')+'</sup>';
+  return t.replace('-','−');
+}
+function numPlain(v,s=4){
+  if(v===0)return '0';const e=Math.floor(Math.log10(Math.abs(v)));
+  if(e>=-3&&e<5)return v.toFixed(Math.max(0,s-1-e));
+  return (v/10**e).toFixed(s-1)+'E'+e;
+}
+function concise(v,u){
+  if(!(u>0)||!isFinite(v)||!isFinite(u))return numHTML(v,4);
+  const ue=Math.floor(Math.log10(u)+1e-12),nd=Math.round(u/10**(ue-1))<=19?2:1,q=ue-(nd-1),dg=Math.round(u/10**q);
+  let p=v===0?ue:Math.floor(Math.log10(Math.abs(v)));if(ue>p)p=ue;
+  const sci=p<-2||p>3||q>0,scale=sci?10**p:1,dec=sci?p-q:-q;
+  return ((v/scale).toFixed(dec)+'('+dg+')').replace('-','−')+(sci?'×10<sup>'+String(p).replace('-','−')+'</sup>':'');
+}
+function parseAns(raw){
+  let s=String(raw).replace(/\s/g,'').replace(/[−–ー]/g,'-').replace(/＋/g,'+').replace(/（/g,'(').replace(/）/g,')')
+    .replace(/[{}]/g,'').replace(/[×xX*＊]10\^?/,'e').replace(/\+\/-|\+-/,'±');
+  if(!s)return null;let m;
+  const num='(?:\\d+\\.?\\d*|\\.\\d+)';
+  if((m=s.match(new RegExp('^\\(?([+-]?'+num+')±('+num+')\\)?(?:e\\(?([+-]?\\d+)\\)?)?$','i')))){
+    const k=10**(m[3]?+m[3]:0);const v=+m[1]*k,u=+m[2]*k;let dg=m[2].includes('.')?m[2].replace('.',''):m[2].replace(/0+$/,'');
+    const pr=(t,isU)=>{t=t.replace(/^[+-]/,'');if(t.includes('.')){const d=t.split('.')[1].length;return [-d,-d];}
+      const tz=t.match(/0*$/)[0].length;if(!isU)return [0,tz];const D=+t.slice(0,t.length-tz);let lo=tz;while(lo>0&&D*10**(tz-lo+1)<=19)lo--;return [lo,tz];};
+    const a=pr(m[1],false),b=pr(m[2],true);
+    return u>0?{v,u,bad:+dg>19,mis:!(a[0]<=b[1]&&b[0]<=a[1])}:null;}
+  if((m=s.match(/^([+-]?)(\d*)(?:\.(\d*))?\((\d*\.?\d+)\)(?:e\(?([+-]?\d+)\)?)?$/i))){
+    if(!m[2]&&!m[3])return null;
+    const dec=m[3]?m[3].length:0,k=10**(m[5]?+m[5]:0);
+    const v=parseFloat(m[1]+(m[2]||'0')+'.'+(m[3]||'0'))*k;
+    const u=(m[4].includes('.')?+m[4]:+m[4]*10**(-dec))*k;return u>0&&isFinite(v)?{v,u,bad:m[4].includes('.')||+m[4]>19}:null;}
+  return null;
+}
+function scoreCoef(p,r){
+  const z=Math.abs(p.v-r.val)/r.unc,ratio=p.u/r.unc,lr=Math.log(ratio);
+  const acc=60*Math.exp(-z*z/2),err=30*Math.exp(-lr*lr/0.72),cov=Math.abs(p.v-r.val)<=p.u?10:0,pen=(p.bad?10:0)+(p.mis?10:0);
+  return {z,ratio,acc,err,cov,pen,total:Math.max(0,acc+err+cov-pen)};
+}
+
+/* ---- calculator ---- */
+let calcDeg=true,calcAns=0;
+function calcEval(src){
+  let s=String(src).replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt');
+  if(!s)throw new Error('empty');
+  const op=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;if(op>0)s+=')'.repeat(op);
+  const tk=[];let i=0;
+  while(i<s.length){
+    const r=s.slice(i);let m;
+    if((m=r.match(/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/))){tk.push({t:'n',v:parseFloat(m[0])});i+=m[0].length;}
+    else if((m=r.match(/^[a-zA-Zℯ]+/))){tk.push({t:'id',v:m[0].toLowerCase()});i+=m[0].length;}
+    else if('+-*/^()'.includes(r[0])){tk.push({t:r[0]});i++;}
+    else throw new Error('char');
+  }
+  let p=0;const peek=()=>tk[p],eat=t=>{if(!tk[p]||tk[p].t!==t)throw new Error('syntax');return tk[p++];};
+  const toRad=x=>calcDeg?x*Math.PI/180:x,fromRad=x=>calcDeg?x*180/Math.PI:x;
+  const F={sin:x=>Math.sin(toRad(x)),cos:x=>Math.cos(toRad(x)),tan:x=>Math.tan(toRad(x)),
+    asin:x=>fromRad(Math.asin(x)),acos:x=>fromRad(Math.acos(x)),atan:x=>fromRad(Math.atan(x)),
+    ln:Math.log,log:Math.log10,sqrt:Math.sqrt,exp:Math.exp,abs:Math.abs};
+  const C={pi:Math.PI,e:Math.E,'ℯ':Math.E,ans:calcAns};
+  function expr(){let v=term();while(peek()&&(peek().t==='+'||peek().t==='-')){const o=tk[p++].t,r=term();v=o==='+'?v+r:v-r;}return v;}
+  function term(){let v=unary();
+    for(;;){const k=peek();if(!k)break;
+      if(k.t==='*'||k.t==='/'){p++;const r=unary();v=k.t==='*'?v*r:v/r;}
+      else if(k.t==='n'||k.t==='id'||k.t==='(')v*=power();
+      else break;}
+    return v;}
+  function unary(){const k=peek();if(k&&k.t==='-'){p++;return -unary();}if(k&&k.t==='+'){p++;return unary();}return power();}
+  function power(){const b=primary();if(peek()&&peek().t==='^'){p++;return Math.pow(b,unary());}return b;}
+  function primary(){const k=peek();if(!k)throw new Error('syntax');
+    if(k.t==='n'){p++;return k.v;}
+    if(k.t==='('){p++;const v=expr();eat(')');return v;}
+    if(k.t==='id'){p++;if(k.v in F){if(peek()&&peek().t==='('){p++;const v=expr();eat(')');return F[k.v](v);}return F[k.v](power());}
+      if(k.v in C)return C[k.v];throw new Error('name');}
+    throw new Error('syntax');}
+  const v=expr();if(p<tk.length)throw new Error('syntax');if(!isFinite(v))throw new Error('range');return v;
+}
+const calcFmt=v=>String(Number(v.toPrecision(10))).replace('e+','E').replace('e','E');
+
+/* ---- problems ---- */
+function linX(minStart){const dx=pick([0.2,0.5,1,2,5,10,25]),n=ri(8,11),s=ri(minStart,minStart+3);return Array.from({length:n},(_,i)=>sig((s+i)*dx,3));}
+function geoX(){const all=[];for(let j=-1;j<=2;j++)for(const k of [1,1.5,2,3,4,6,8])all.push(sig(k*10**j,3));const n=ri(8,11),s=ri(0,all.length-n-6);return all.slice(s,s+n);}
+const addNoise=(x,f,s)=>x.map(v=>sig(f(v)+s*gauss(),4));
+const mulNoise=(x,f,s)=>x.map(v=>sig(f(v)*(1+s*gauss()),4));
+const note=(lx,ly,r,what)=>`${what||''}(${lx}, ${ly}) の ${r.n} 点を最小二乗フィット：傾き ${concise(r.m,r.um)}，切片 ${concise(r.c,r.uc)}（t<sub>0.975</sub>(${r.n-2}) = ${r.t}）`;
+const V='<i>x</i>',Y='<i>y</i>';
+const fr=(n,d)=>`<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+const xp=p=>p===1?V:p===.5?'√<span class="ov">'+V+'</span>':V+'<sup>'+p+'</sup>';
+const tm=(c,p)=>p>0?`<i>${c}</i>`+xp(p):fr(`<i>${c}</i>`,xp(-p));
+const SUP={2:'²',3:'³',4:'⁴'};
+const pl=p=>p===1?'x':p>0?'x'+SUP[p]:'1/'+pl(-p);
+function twoType(p,q){
+  const d=q-p,yxH=p<0?xp(-p)+Y:Y+'/'+xp(p),yxP=p<0?pl(-p)+'y':'y/'+pl(p),xpH=k=>k<0?'1/'+xp(-k):xp(k);
+  return {f:`${Y} = ${tm('a',p)} + ${tm('b',q)}`,names:['a','b'],two:true,
+    ex:{d:`両辺を ${p<0?xp(-p)+' 倍する':xp(p)+' で割る'}と、右辺が ${xpH(d)} の1次式になります。`,eq:`${yxH} = <i>a</i> + <i>b</i>${xp(d)}`,lx:xpH(d),ly:yxH,fx:x=>x**d,fy:(x,y)=>y/x**p,map:['c','m']},
+    methods:[['split',`領域分割：小さい x 側で y と ${pl(p)}，大きい x 側で y と ${pl(q)}`],['exact',`線形化：全点で ${yxP} と ${pl(d)}`]],
+    gen(){const a=mag(-1,3),b=sig(a/rnd(.5,20)**d,3),xc=(a/b)**(1/d),k=()=>Math.max(3.5,rnd(36,100)**(1/d)),k1=k(),k2=k(),n=ri(12,14);
+      const x=Array.from({length:n},(_,i)=>sig(xc/k1*(k1*k2)**(i/(n-1)),3));
+      return {x,y:mulNoise(x,v=>a*v**p+b*v**q,rnd(.04,.08)),truth:[a,b]};},
+    ref(x,y,o){
+      if(o.method==='exact'){const r=ols(x.map(v=>v**d),x.map((v,i)=>y[i]/v**p));
+        return {coefs:[[r.c,r.uc],[r.m,r.um]],notes:[note(xpH(d),yxH,r)+'。切片が <i>a</i>，傾きが <i>b</i>。']};}
+      const n=x.length,r1=ols(x.slice(0,o.n1).map(v=>v**p),y.slice(0,o.n1)),r2=ols(x.slice(n-o.n2).map(v=>v**q),y.slice(n-o.n2));
+      return {coefs:[[r1.m,r1.um],[r2.m,r2.um]],notes:[note(xpH(p),Y,r1,'小さい x 側：')+'。傾きが <i>a</i>。',note(xpH(q),Y,r2,'大きい x 側：')+'。傾きが <i>b</i>。',
+        '領域分割ではもう一方の項を無視しているため、模範解答にも近似由来のずれが残ります。']};}};
+}
+const TYPES={
+  lin:{f:`${Y} = <i>a</i>${V} + <i>b</i>`,names:['a','b'],
+    gen(){const x=linX(0),a=sgn()*mag(-2,3),span=Math.abs(a)*(x[x.length-1]-x[0]),b=sig(sgn()*rnd(.2,3)*span,3);
+      return {x,y:addNoise(x,v=>a*v+b,rnd(.06,.12)*span),truth:[a,b]};},
+    ref(x,y){const r=ols(x,y);return {coefs:[[r.m,r.um],[r.c,r.uc]],notes:[note(V,Y,r)+'。傾きが <i>a</i>，切片が <i>b</i>。']};}},
+  exp:{f:`${Y} = <i>A</i>e<sup><i>bx</i></sup>`,names:['A','b'],
+    gen(){const x=linX(0),A=mag(-2,4),b=sig(sgn()*rnd(2,4.5)/(x[x.length-1]-x[0]),3);
+      return {x,y:mulNoise(x,v=>A*Math.exp(b*v),rnd(.06,.12)),truth:[A,b]};},
+    ref(x,y){const r=ols(x,y.map(Math.log)),A=Math.exp(r.c);return {coefs:[[A,A*r.uc],[r.m,r.um]],notes:[note(V,'ln '+Y,r)+'。<i>A</i> = e<sup>切片</sup>，Δ<i>A</i> = <i>A</i>·Δ切片，傾きが <i>b</i>。']};}},
+  pow:{f:`${Y} = <i>a</i>${V}<sup><i>b</i></sup>`,names:['a','b'],
+    gen(){const x=geoX(),a=mag(-2,3),b=sig(sgn()*rnd(.4,3),3);return {x,y:mulNoise(x,v=>a*v**b,rnd(.06,.12)),truth:[a,b]};},
+    ref(x,y){const r=ols(x.map(Math.log),y.map(Math.log)),a=Math.exp(r.c);return {coefs:[[a,a*r.uc],[r.m,r.um]],notes:[note('ln '+V,'ln '+Y,r)+'。<i>a</i> = e<sup>切片</sup>，Δ<i>a</i> = <i>a</i>·Δ切片，傾きが <i>b</i>。']};}},
+  log:{f:`${Y} = <i>a</i> ln ${V} + <i>b</i>`,names:['a','b'],
+    gen(){const x=geoX(),a=sgn()*mag(-1,3),span=Math.abs(a)*Math.log(x[x.length-1]/x[0]),b=sig(sgn()*rnd(.3,3)*Math.abs(a),3);
+      return {x,y:addNoise(x,v=>a*Math.log(v)+b,rnd(.06,.12)*span),truth:[a,b]};},
+    ref(x,y){const r=ols(x.map(Math.log),y);return {coefs:[[r.m,r.um],[r.c,r.uc]],notes:[note('ln '+V,Y,r)+'。傾きが <i>a</i>，切片が <i>b</i>。']};}},
+  inv:{f:`${Y} = ${tm('a',-1)} + <i>b</i>`,names:['a','b'],
+    gen(){const x=geoX(),a=sgn()*mag(-1,3),span=Math.abs(a)*(1/x[0]-1/x[x.length-1]),b=sig(sgn()*rnd(.2,2)*span,3);
+      return {x,y:addNoise(x,v=>a/v+b,rnd(.06,.12)*span),truth:[a,b]};},
+    ref(x,y){const r=ols(x.map(v=>1/v),y);return {coefs:[[r.m,r.um],[r.c,r.uc]],notes:[note('1/'+V,Y,r)+'。傾きが <i>a</i>，切片が <i>b</i>。']};}},
+  sq:{f:`${Y} = <i>a</i>${V}<sup>2</sup> + <i>b</i>`,names:['a','b'],
+    gen(){const x=linX(1),a=sgn()*mag(-2,2),span=Math.abs(a)*(x[x.length-1]**2-x[0]**2),b=sig(sgn()*rnd(.2,2)*span,3);
+      return {x,y:addNoise(x,v=>a*v*v+b,rnd(.06,.12)*span),truth:[a,b]};},
+    ref(x,y){const r=ols(x.map(v=>v*v),y);return {coefs:[[r.m,r.um],[r.c,r.uc]],notes:[note(V+'<sup>2</sup>',Y,r)+'。傾きが <i>a</i>，切片が <i>b</i>。']};}},
+  sqrt:{f:`${Y} = <i>a</i>${xp(.5)} + <i>b</i>`,names:['a','b'],
+    gen(){const x=geoX(),a=sgn()*mag(-1,3),span=Math.abs(a)*(Math.sqrt(x[x.length-1])-Math.sqrt(x[0])),b=sig(sgn()*rnd(.2,2)*span,3);
+      return {x,y:addNoise(x,v=>a*Math.sqrt(v)+b,rnd(.06,.12)*span),truth:[a,b]};},
+    ref(x,y){const r=ols(x.map(Math.sqrt),y);return {coefs:[[r.m,r.um],[r.c,r.uc]],notes:[note(xp(.5),Y,r)+'。傾きが <i>a</i>，切片が <i>b</i>。']};}},
+  inv2:{f:`${Y} = ${tm('a',-2)} + <i>b</i>`,names:['a','b'],
+    gen(){const x=geoX(),a=sgn()*mag(-1,3),span=Math.abs(a)*(1/x[0]**2-1/x[x.length-1]**2),b=sig(sgn()*rnd(.2,2)*span,3);
+      return {x,y:addNoise(x,v=>a/v/v+b,rnd(.06,.12)*span),truth:[a,b]};},
+    ref(x,y){const r=ols(x.map(v=>1/v/v),y);return {coefs:[[r.m,r.um],[r.c,r.uc]],notes:[note('1/'+xp(2),Y,r)+'。傾きが <i>a</i>，切片が <i>b</i>。']};}},
+  recip:{f:`${Y} = ${fr('1',`<i>a</i>${V} + <i>b</i>`)}`,names:['a','b'],
+    gen(){const x=linX(0),a=mag(-2,2),b=sig(rnd(.3,2)*a*(x[x.length-1]-x[0]),3);
+      return {x,y:mulNoise(x,v=>1/(a*v+b),rnd(.03,.06)),truth:[a,b]};},
+    ref(x,y){const r=ols(x,y.map(v=>1/v));return {coefs:[[r.m,r.um],[r.c,r.uc]],notes:[note(V,'1/'+Y,r)+'。傾きが <i>a</i>，切片が <i>b</i>。']};}},
+  mm:{f:`${Y} = ${fr(V,`<i>a</i> + <i>b</i>${V}`)}`,names:['a','b'],
+    gen(){const x=geoX(),a=mag(-1,2),b=sig(a/Math.sqrt(x[0]*x[x.length-1])*rnd(.5,2),3);
+      return {x,y:mulNoise(x,v=>v/(a+b*v),rnd(.03,.06)),truth:[a,b]};},
+    ref(x,y){const r=ols(x.map(v=>1/v),y.map(v=>1/v));return {coefs:[[r.m,r.um],[r.c,r.uc]],notes:[note('1/'+V,'1/'+Y,r)+'。傾きが <i>a</i>，切片が <i>b</i>。']};}},
+  arr:{f:`${Y} = <i>A</i>e<sup><i>b</i>/<i>x</i></sup>`,names:['A','b'],
+    gen(){const x=geoX(),A=mag(-2,4),b=sig(sgn()*rnd(2,4.5)/(1/x[0]-1/x[x.length-1]),3);
+      return {x,y:mulNoise(x,v=>A*Math.exp(b/v),rnd(.06,.12)),truth:[A,b]};},
+    ref(x,y){const r=ols(x.map(v=>1/v),y.map(Math.log)),A=Math.exp(r.c);return {coefs:[[A,A*r.uc],[r.m,r.um]],notes:[note('1/'+V,'ln '+Y,r)+'。<i>A</i> = e<sup>切片</sup>，Δ<i>A</i> = <i>A</i>·Δ切片，傾きが <i>b</i>。']};}},
+  gauss:{f:`${Y} = <i>A</i>e<sup><i>bx</i><sup>2</sup></sup>`,names:['A','b'],
+    gen(){const x=linX(0),A=mag(-2,4),b=sig(sgn()*rnd(2,4.5)/(x[x.length-1]**2-x[0]**2),3);
+      return {x,y:mulNoise(x,v=>A*Math.exp(b*v*v),rnd(.06,.12)),truth:[A,b]};},
+    ref(x,y){const r=ols(x.map(v=>v*v),y.map(Math.log)),A=Math.exp(r.c);return {coefs:[[A,A*r.uc],[r.m,r.um]],notes:[note(xp(2),'ln '+Y,r)+'。<i>A</i> = e<sup>切片</sup>，Δ<i>A</i> = <i>A</i>·Δ切片，傾きが <i>b</i>。']};}},
+  xexp:{f:`${Y} = <i>a</i>${V}e<sup><i>bx</i></sup>`,names:['a','b'],
+    gen(){const x=linX(1),a=mag(-2,3),b=sig(sgn()*rnd(2,4.5)/(x[x.length-1]-x[0]),3);
+      return {x,y:mulNoise(x,v=>a*v*Math.exp(b*v),rnd(.06,.12)),truth:[a,b]};},
+    ref(x,y){const r=ols(x,y.map((v,i)=>Math.log(v/x[i]))),a=Math.exp(r.c);return {coefs:[[a,a*r.uc],[r.m,r.um]],notes:[note(V,'ln('+Y+'/'+V+')',r)+'。<i>a</i> = e<sup>切片</sup>，Δ<i>a</i> = <i>a</i>·Δ切片，傾きが <i>b</i>。']};}},
+  two1:twoType(-1,1),two2:twoType(-2,2),two3:twoType(1,3),two4:twoType(1,2),two5:twoType(-1,2)
+};
+{const L='ln ',e=(k,d,eq,lx,ly,fx,fy,map)=>{TYPES[k].ex={d,eq,lx,ly,fx,fy,map};};
+const lin=['m','c'],ex=['ec','m'],id=x=>x;
+e('lin','与えられた式がそのまま直線です。',`${Y} = <i>a</i>${V} + <i>b</i>`,V,Y,id,(x,y)=>y,lin);
+e('exp','両辺の自然対数をとると、'+V+' の1次式になります。',`ln ${Y} = ln <i>A</i> + <i>b</i>${V}`,V,L+Y,id,(x,y)=>Math.log(y),ex);
+e('pow','両辺の自然対数をとると、ln '+V+' の1次式になります。',`ln ${Y} = ln <i>a</i> + <i>b</i> ln ${V}`,L+V,L+Y,Math.log,(x,y)=>Math.log(y),ex);
+e('log','ln '+V+' を新しい横軸にとれば、そのまま直線です。',`${Y} = <i>a</i>·(ln ${V}) + <i>b</i>`,L+V,Y,Math.log,(x,y)=>y,lin);
+e('inv','1/'+V+' を新しい横軸にとれば、そのまま直線です。',`${Y} = <i>a</i>·(1/${V}) + <i>b</i>`,'1/'+V,Y,x=>1/x,(x,y)=>y,lin);
+e('sq',xp(2)+' を新しい横軸にとれば、そのまま直線です。',`${Y} = <i>a</i>·(${xp(2)}) + <i>b</i>`,xp(2),Y,x=>x*x,(x,y)=>y,lin);
+e('sqrt',xp(.5)+' を新しい横軸にとれば、そのまま直線です。',`${Y} = <i>a</i>·(${xp(.5)}) + <i>b</i>`,xp(.5),Y,Math.sqrt,(x,y)=>y,lin);
+e('inv2','1/'+xp(2)+' を新しい横軸にとれば、そのまま直線です。',`${Y} = <i>a</i>·(1/${xp(2)}) + <i>b</i>`,'1/'+xp(2),Y,x=>1/x/x,(x,y)=>y,lin);
+e('recip','両辺の逆数をとると、'+V+' の1次式になります。',`1/${Y} = <i>a</i>${V} + <i>b</i>`,V,'1/'+Y,id,(x,y)=>1/y,lin);
+e('mm','両辺の逆数をとると、1/'+V+' の1次式になります。',`1/${Y} = <i>a</i>·(1/${V}) + <i>b</i>`,'1/'+V,'1/'+Y,x=>1/x,(x,y)=>1/y,lin);
+e('arr','両辺の自然対数をとると、1/'+V+' の1次式になります。',`ln ${Y} = ln <i>A</i> + <i>b</i>·(1/${V})`,'1/'+V,L+Y,x=>1/x,(x,y)=>Math.log(y),ex);
+e('gauss','両辺の自然対数をとると、'+xp(2)+' の1次式になります。',`ln ${Y} = ln <i>A</i> + <i>b</i>${xp(2)}`,xp(2),L+Y,x=>x*x,(x,y)=>Math.log(y),ex);
+e('xexp','両辺を '+V+' で割ってから自然対数をとると、'+V+' の1次式になります。',`ln(${Y}/${V}) = ln <i>a</i> + <i>b</i>${V}`,V,'ln('+Y+'/'+V+')',id,(x,y)=>Math.log(y/x),ex);}
+/*ENDPURE*/
+
+const $=id=>document.getElementById(id);
+const S={mode:'normal',type:null,prob:null,memo:6,titles:[],cells:[],target:null,line:blankLine(),tool:'p1',graded:false};
+let G=null,curCtl=null;
+function blankLine(){return {x1:null,y1:null,x2:null,y2:null,x0:null,dm:null};}
+function lineGeom(){const l=S.line;if(l.x1==null||l.x2==null||l.x1===l.x2)return null;const m=(l.y2-l.y1)/(l.x2-l.x1);return {m,c:l.y1-m*l.x1};}
+
+/* ---- stats ---- */
+function loadStats(){try{return JSON.parse(localStorage.getItem('fitdojo'))||{};}catch(e){return {};}}
+function saveStats(st){try{localStorage.setItem('fitdojo',JSON.stringify(st));}catch(e){}}
+function showStats(){const s=loadStats()[S.mode];$('stats').textContent=s&&s.n?`${S.mode==='iron'?'鉄人':'通常'}：${s.n}問　平均 ${Math.round(s.sum/s.n)}　最高 ${s.best}`:'';}
+
+/* ---- problem / table ---- */
+function newProblem(){
+  S.type=pick(Object.keys(TYPES));const T=TYPES[S.type];S.prob=T.gen();
+  const n=S.prob.x.length;S.memo=6;S.titles=Array(S.memo).fill('');S.cells=Array.from({length:n},()=>Array(S.memo).fill(''));
+  if(curCtl)curCtl.skip=true;S.target=null;S.ex=null;S.graded=false;S.line=blankLine();S.tool='p1';
+  $('formula').innerHTML=T.f;
+  $('probNote').innerHTML=`${n} 組の測定値から ${T.names.map(k=>'<i>'+k+'</i>').join(' と ')} を誤差付きで求めてください。`;
+  $('ansRows').innerHTML=T.names.map((k,i)=>`<div class="ansrow"><label for="ans${i}">${k} =</label><input type="text" id="ans${i}" autocomplete="off" spellcheck="false" placeholder="5.32(11)*10^4"><span class="prev" id="prev${i}"></span></div>`).join('');
+  T.names.forEach((k,i)=>$('ans'+i).addEventListener('input',()=>preview(i)));
+  $('btnGrade').disabled=false;$('ansErr').textContent='';$('secResult').hidden=true;$('secResult').innerHTML='';
+  $('secGraph').querySelector('#graphBody').hidden=S.mode==='iron';$('ironNote').hidden=S.mode!=='iron';
+  buildTable();fillSelectors(0,1);syncLine();setTool('p1');showTarget();showStats();draw();
+}
+function buildTable(){
+  const p=S.prob,n=p.x.length;let h='<thead><tr><th class="idx">#</th><th class="fixed"><i>x</i></th><th class="fixed"><i>y</i></th>';
+  for(let c=0;c<S.memo;c++)h+=`<th><input type="text" id="ttl${c}" placeholder="メモ${c+1}" aria-label="メモ${c+1}列のタイトル"></th>`;
+  h+='</tr></thead><tbody>';
+  for(let r=0;r<n;r++){
+    h+=`<tr><td class="idx">${r+1}</td><td class="given"><button type="button" data-v="${numPlain(p.x[r],3)}">${numHTML(p.x[r],3)}</button></td><td class="given"><button type="button" data-v="${numPlain(p.y[r],4)}">${numHTML(p.y[r],4)}</button></td>`;
+    for(let c=0;c<S.memo;c++)h+=`<td id="td${r}_${c}"><input type="text" id="m${r}_${c}" data-r="${r}" data-c="${c}" aria-label="メモ${c+1}列 ${r+1}行" autocomplete="off"></td>`;
+    h+='</tr>';
+  }
+  $('tbl').innerHTML=h+'</tbody>';
+  for(let c=0;c<S.memo;c++){$('ttl'+c).value=S.titles[c];for(let r=0;r<n;r++)$(`m${r}_${c}`).value=S.cells[r][c];}
+}
+function colName(i){return i===0?'x':i===1?'y':(S.titles[i-2]||'メモ'+(i-1));}
+function fillSelectors(sx,sy){
+  const o=Array.from({length:S.memo+2},(_,i)=>`<option value="${i}">${colName(i).replace(/</g,'&lt;')}</option>`).join('');
+  const kx=sx??+$('selX').value,ky=sy??+$('selY').value;$('selX').innerHTML=o;$('selY').innerHTML=o;$('selX').value=kx;$('selY').value=ky;
+}
+const cellNum=s=>{s=String(s).trim().replace(/[−–]/g,'-').replace(/[×xX*]10\^?/,'e');if(!s)return NaN;return Number(s);};
+function colVals(i){const p=S.prob;if(i===0)return p.x;if(i===1)return p.y;return S.cells.map(r=>cellNum(r[i-2]));}
+function showTarget(){
+  document.querySelectorAll('td.target').forEach(e=>e.classList.remove('target'));
+  const t=S.target;if(!t){$('cellTarget').textContent='「→セル」の入力先：メモ欄をクリックして選択';return;}
+  const td=$(`td${t.r}_${t.c}`);if(td)td.classList.add('target');
+  $('cellTarget').textContent=`「→セル」の入力先：${colName(t.c+2)} の ${t.r+1} 行目`;
+}
+$('tbl').addEventListener('input',e=>{const el=e.target;
+  if(el.id.startsWith('ttl')){S.titles[+el.id.slice(3)]=el.value;fillSelectors();showTarget();draw();}
+  else if(el.dataset.r){S.cells[+el.dataset.r][+el.dataset.c]=el.value;draw();}});
+$('tbl').addEventListener('focusin',e=>{const el=e.target;if(el.dataset&&el.dataset.r){S.target={r:+el.dataset.r,c:+el.dataset.c};showTarget();}});
+$('tbl').addEventListener('keydown',e=>{const el=e.target;if(e.key==='Enter'&&el.dataset&&el.dataset.r){const nx=$(`m${+el.dataset.r+1}_${el.dataset.c}`);if(nx){nx.focus();nx.select();}e.preventDefault();}});
+$('tbl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)calcInsert(b.dataset.v);});
+$('btnAddCol').addEventListener('click',()=>{if(S.memo>=12)return;S.memo++;S.titles.push('');S.cells.forEach(r=>r.push(''));buildTable();fillSelectors();showTarget();});
+
+/* ---- graph ---- */
+function niceStep(raw){const p=10**Math.floor(Math.log10(raw)),f=raw/p;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p;}
+function axis(vals,div,zero){
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(zero){lo=Math.min(lo,0);hi=Math.max(hi,0);}
+  if(lo===hi){const d=Math.abs(lo)*.1||1;lo-=d;hi+=d;}
+  const step=niceStep((hi-lo)/div);lo=Math.floor(lo/step+1e-9)*step;hi=Math.ceil(hi/step-1e-9)*step;
+  const mx=Math.max(Math.abs(lo),Math.abs(hi)),p=Math.floor(Math.log10(mx)+1e-9),use=p>=5||p<=-3,scale=use?10**p:1;
+  const dec=Math.max(0,-Math.floor(Math.log10(step/scale)+1e-9));
+  return {lo,hi,step,exp:use?p:0,label:v=>{const t=(v/scale).toFixed(dec);return +t===0?(0).toFixed(dec):t;}};
+}
+function draw(){
+  drawExpl();
+  if(S.mode==='iron'||!S.prob)return;
+  const cv=$('cv'),rc=cv.getBoundingClientRect(),w=rc.width,h=rc.height;if(!w||!h)return;
+  const dpr=window.devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const cs=getComputedStyle(document.documentElement),col=k=>cs.getPropertyValue(k).trim();
+  const ink=col('--ink'),ink2=col('--ink-2');
+  c.fillStyle=col('--sheet');c.fillRect(0,0,w,h);
+  const ix=+$('selX').value,iy=+$('selY').value,xv=colVals(ix),yv=colVals(iy),pts=[];
+  for(let i=0;i<xv.length;i++)if(isFinite(xv[i])&&isFinite(yv[i]))pts.push([xv[i],yv[i]]);
+  c.font='12px "IBM Plex Mono",monospace';
+  if(!pts.length){G=null;c.fillStyle=ink2;c.textAlign='center';c.fillText('選んだ列に数値がありません',w/2,h/2);return;}
+  const zero=$('chkZero').checked,ax=axis(pts.map(p=>p[0]),w>520?7:5,zero),ay=axis(pts.map(p=>p[1]),5,zero);
+  const L=60,R=16,T=24,B=42,W=w-L-R,H=h-T-B;
+  G={L,T,W,H,xlo:ax.lo,xhi:ax.hi,ylo:ay.lo,yhi:ay.hi};
+  const X=v=>L+(v-ax.lo)/(ax.hi-ax.lo)*W,Yp=v=>T+H-(v-ay.lo)/(ay.hi-ay.lo)*H;
+  const grid=(a,stp,color,vert)=>{c.strokeStyle=color;c.lineWidth=1;c.beginPath();
+    for(let k=0,v=a.lo;v<=a.hi+stp*1e-6;v=a.lo+(++k)*stp){if(vert){const p=Math.round(X(v))+.5;c.moveTo(p,T);c.lineTo(p,T+H);}else{const p=Math.round(Yp(v))+.5;c.moveTo(L,p);c.lineTo(L+W,p);}}c.stroke();};
+  grid(ax,ax.step/5,col('--grid'),true);grid(ay,ay.step/5,col('--grid'),false);
+  grid(ax,ax.step,col('--grid-major'),true);grid(ay,ay.step,col('--grid-major'),false);
+  c.strokeStyle=ink2;c.strokeRect(L+.5,T+.5,W,H);
+  c.fillStyle=ink2;c.textAlign='center';c.textBaseline='top';
+  for(let k=0,v=ax.lo;v<=ax.hi+ax.step*1e-6;v=ax.lo+(++k)*ax.step)c.fillText(ax.label(v),X(v),T+H+6);
+  c.textAlign='right';c.textBaseline='middle';
+  for(let k=0,v=ay.lo;v<=ay.hi+ay.step*1e-6;v=ay.lo+(++k)*ay.step)c.fillText(ay.label(v),L-6,Yp(v));
+  c.fillStyle=ink;c.textAlign='right';c.textBaseline='bottom';
+  c.fillText(colName(ix)+(ax.exp?'  [×10^'+ax.exp+']':''),L+W,h-4);
+  c.textAlign='left';c.textBaseline='top';c.fillText(colName(iy)+(ay.exp?'  [×10^'+ay.exp+']':''),6,5);
+  const ln=S.line,g=lineGeom();
+  if(ln.x1!=null){
+    c.save();c.beginPath();c.rect(L,T,W,H);c.clip();
+    const seg=(m,x0,y0,color,dash)=>{c.strokeStyle=color;c.lineWidth=1.6;c.setLineDash(dash);c.beginPath();c.moveTo(X(ax.lo),Yp(y0+m*(ax.lo-x0)));c.lineTo(X(ax.hi),Yp(y0+m*(ax.hi-x0)));c.stroke();};
+    if(g){
+      if(ln.x0!=null){const y0=g.c+g.m*ln.x0;
+        if(ln.dm>0){seg(g.m+ln.dm,ln.x0,y0,col('--accent-2'),[6,4]);seg(g.m-ln.dm,ln.x0,y0,col('--accent-2'),[6,4]);}}
+      seg(g.m,ln.x1,ln.y1,col('--accent'),[]);
+      if(ln.x0!=null){c.fillStyle=col('--accent-2');c.fillRect(X(ln.x0)-4.5,Yp(g.c+g.m*ln.x0)-4.5,9,9);}
+    }
+    c.setLineDash([]);c.strokeStyle=col('--accent');c.lineWidth=1.6;
+    c.beginPath();c.arc(X(ln.x1),Yp(ln.y1),6,0,7);c.stroke();
+    if(ln.x2!=null){c.beginPath();c.arc(X(ln.x2),Yp(ln.y2),6,0,7);c.stroke();}
+    c.restore();
+  }
+  c.fillStyle=ink;for(const p of pts){c.beginPath();c.arc(X(p[0]),Yp(p[1]),3.2,0,7);c.fill();}
+}
+function drawExpl(){
+  const cv=$('exCv'),E=S.ex;if(!cv||!E)return;const rc=cv.getBoundingClientRect(),w=rc.width,h=rc.height;if(!w||!h)return;
+  const dpr=window.devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const cs=getComputedStyle(document.documentElement),col=k=>cs.getPropertyValue(k).trim();
+  c.fillStyle=col('--sheet');c.fillRect(0,0,w,h);c.font='11px "IBM Plex Mono",monospace';
+  const ax=axis(E.X,5,false),ay=axis(E.Y,5,false),L=56,R=14,T=22,B=38,W=w-L-R,H=h-T-B;
+  const X=v=>L+(v-ax.lo)/(ax.hi-ax.lo)*W,Yp=v=>T+H-(v-ay.lo)/(ay.hi-ay.lo)*H;
+  const grid=(a,stp,color,vert)=>{c.strokeStyle=color;c.lineWidth=1;c.beginPath();
+    for(let k=0,v=a.lo;v<=a.hi+stp*1e-6;v=a.lo+(++k)*stp){if(vert){const q=Math.round(X(v))+.5;c.moveTo(q,T);c.lineTo(q,T+H);}else{const q=Math.round(Yp(v))+.5;c.moveTo(L,q);c.lineTo(L+W,q);}}c.stroke();};
+  grid(ax,ax.step/5,col('--grid'),true);grid(ay,ay.step/5,col('--grid'),false);grid(ax,ax.step,col('--grid-major'),true);grid(ay,ay.step,col('--grid-major'),false);
+  c.strokeStyle=col('--ink-2');c.strokeRect(L+.5,T+.5,W,H);c.fillStyle=col('--ink-2');c.textAlign='center';c.textBaseline='top';
+  for(let k=0,v=ax.lo;v<=ax.hi+ax.step*1e-6;v=ax.lo+(++k)*ax.step)c.fillText(ax.label(v),X(v),T+H+5);
+  c.textAlign='right';c.textBaseline='middle';
+  for(let k=0,v=ay.lo;v<=ay.hi+ay.step*1e-6;v=ay.lo+(++k)*ay.step)c.fillText(ay.label(v),L-5,Yp(v));
+  c.fillStyle=col('--ink');c.textAlign='right';c.textBaseline='bottom';c.fillText(E.lxP+(ax.exp?'  [×10^'+ax.exp+']':''),L+W,h-4);
+  c.textAlign='left';c.textBaseline='top';c.fillText(E.lyP+(ay.exp?'  [×10^'+ay.exp+']':''),5,5);
+  c.save();c.beginPath();c.rect(L,T,W,H);c.clip();c.strokeStyle=col('--accent');c.lineWidth=1.6;c.beginPath();
+  c.moveTo(X(ax.lo),Yp(E.r.c+E.r.m*ax.lo));c.lineTo(X(ax.hi),Yp(E.r.c+E.r.m*ax.hi));c.stroke();c.restore();
+  c.fillStyle=col('--ink');for(let i=0;i<E.X.length;i++){c.beginPath();c.arc(X(E.X[i]),Yp(E.Y[i]),3,0,7);c.fill();}
+}
+function setTool(t){S.tool=t;document.querySelectorAll('.steps button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));}
+function syncLine(){
+  const ln=S.line,f=(v,n=5)=>v==null?'':String(sig(v,n));
+  $('inX1').value=f(ln.x1);$('inY1').value=f(ln.y1);$('inX2').value=f(ln.x2);$('inY2').value=f(ln.y2);$('inX0').value=f(ln.x0);$('inDM').value=f(ln.dm,3);
+  const g=lineGeom();let h;
+  if(g){
+    const dm=ln.x0!=null&&ln.dm>0?ln.dm:0,db=Math.abs(ln.x0||0)*dm;
+    h=`<div>傾き <b>${numHTML(g.m,5)}</b> ± <b>${dm?numHTML(dm,2):'—'}</b></div><div>y切片 <b>${numHTML(g.c,5)}</b> ± <b>${dm?numHTML(db,2):'—'}</b></div>`;
+    if(dm)h+=`<div class="num">傾き ${concise(g.m,dm)}</div><div class="num">切片 ${db>0?concise(g.c,db):numHTML(g.c,5)}</div>`;
+    else h+='<div>直線上の起点を選び、傾きの幅を決めてください。</div>';
+  }else h='<div>2点を置いて中心線を決めると、傾きと y 切片がここに出ます。</div>';
+  $('lineOut').innerHTML=h;
+}
+(function(){
+  const cv=$('cv');let drag=false;
+  const handle=e=>{if(!G)return;const r=cv.getBoundingClientRect();
+    const X=G.xlo+(e.clientX-r.left-G.L)/G.W*(G.xhi-G.xlo),Y=G.yhi-(e.clientY-r.top-G.T)/G.H*(G.yhi-G.ylo),ln=S.line;
+    if(S.tool==='p1'){ln.x1=sig(X,5);ln.y1=sig(Y,5);}
+    else if(S.tool==='p2'){ln.x2=sig(X,5);ln.y2=sig(Y,5);}
+    else{const g=lineGeom();if(!g)return;
+      if(S.tool==='pivot')ln.x0=sig(X,5);
+      else{if(ln.x0==null)return;const dx=X-ln.x0;if(Math.abs(dx)<(G.xhi-G.xlo)*.01)return;ln.dm=Math.abs((Y-(g.c+g.m*ln.x0))/dx-g.m);}}
+    syncLine();draw();};
+  cv.addEventListener('pointerdown',e=>{drag=true;try{cv.setPointerCapture(e.pointerId);}catch(_){ }handle(e);e.preventDefault();});
+  cv.addEventListener('pointermove',e=>{if(drag)handle(e);});
+  const up=()=>{if(!drag)return;drag=false;if(S.tool==='p1'&&S.line.x1!=null)setTool('p2');else if(S.tool==='p2'&&lineGeom())setTool('pivot');else if(S.tool==='pivot'&&S.line.x0!=null)setTool('width');};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  document.querySelectorAll('.steps button').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
+  [['inX1','x1'],['inY1','y1'],['inX2','x2'],['inY2','y2'],['inX0','x0'],['inDM','dm']].forEach(([id,k])=>$(id).addEventListener('change',()=>{
+    const v=cellNum($(id).value);S.line[k]=isFinite(v)?(k==='dm'?Math.abs(v):v):null;syncLine();draw();}));
+  $('btnClearLine').addEventListener('click',()=>{S.line=blankLine();setTool('p1');syncLine();draw();});
+  const reset=()=>{S.line=blankLine();setTool('p1');syncLine();draw();};
+  $('selX').addEventListener('change',reset);$('selY').addEventListener('change',reset);$('chkZero').addEventListener('change',draw);
+  if(window.ResizeObserver)new ResizeObserver(draw).observe(cv);else window.addEventListener('resize',draw);
+  try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);}catch(_){}
+  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+})();
+
+/* ---- calculator UI ---- */
+let justEval=false;
+const KEYS=[['sin','sin(','fn'],['cos','cos(','fn'],['tan','tan(','fn'],['ln','ln(','fn'],['log','log(','fn'],
+  ['sin⁻¹','asin(','fn'],['cos⁻¹','acos(','fn'],['tan⁻¹','atan(','fn'],['eˣ','ℯ^(','fn'],['10ˣ','10^(','fn'],
+  ['x²','^2','fn'],['√','√(','fn'],['xʸ','^','fn'],['1/x','^(-1)','fn'],['π','π','fn'],
+  ['(','(',''],[')',')',''],['×10ˣ','E',''],['DEL','#del',''],['AC','#ac',''],
+  ['7','7','dig'],['8','8','dig'],['9','9','dig'],['÷','÷',''],['Ans','Ans',''],
+  ['4','4','dig'],['5','5','dig'],['6','6','dig'],['×','×',''],['e','ℯ',''],
+  ['1','1','dig'],['2','2','dig'],['3','3','dig'],['−','-',''],['(−)','-',''],
+  ['0','0','dig'],['.','.','dig'],['→セル','#cell','cell'],['+','+',''],['=','#eq','eq']];
+$('keys').innerHTML=KEYS.map((k,i)=>`<button type="button" class="${k[2]}" data-i="${i}"${k[1]==='#cell'?' title="計算結果を選択中のメモ欄に入れる"':''}>${k[0]}</button>`).join('');
+function calcInsert(tok){
+  const el=$('calcExpr');
+  if(justEval){justEval=false;el.value=/^(\+|-|×|÷|\^)/.test(tok)&&tok!=='-'?'Ans':'';el.setSelectionRange(el.value.length,el.value.length);}
+  const s=el.selectionStart??el.value.length,e=el.selectionEnd??el.value.length;el.setRangeText(tok,s,e,'end');
+}
+function calcRun(){
+  const el=$('calcExpr');if(!el.value.trim())return false;
+  try{const v=calcEval(el.value);calcAns=v;const t=calcFmt(v);$('calcRes').textContent=t.replace('-','−');
+    const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=el.value+' = '+t;b.dataset.v=t;li.appendChild(b);
+    const hs=$('calcHist');hs.prepend(li);while(hs.children.length>5)hs.lastChild.remove();justEval=true;return true;
+  }catch(err){$('calcRes').textContent='式を確認してください';return false;}
+}
+function toCell(){
+  if($('calcExpr').value.trim()&&!justEval&&!calcRun())return;
+  const t=S.target;if(!t){$('cellTarget').textContent='先にメモ欄をクリックして入力先を選んでください';return;}
+  const v=String(Number(calcAns.toPrecision(6))).replace('e+','e');S.cells[t.r][t.c]=v;$(`m${t.r}_${t.c}`).value=v;
+  if(t.r+1<S.prob.x.length)S.target={r:t.r+1,c:t.c};showTarget();draw();
+}
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=KEYS[+b.dataset.i][1],el=$('calcExpr');
+  if(k==='#ac'){el.value='';$('calcRes').textContent='0';justEval=false;}
+  else if(k==='#del'){justEval=false;const s=el.selectionStart,en=el.selectionEnd;if(s!==en)el.setRangeText('',s,en,'end');else if(s>0)el.setRangeText('',s-1,s,'end');}
+  else if(k==='#eq')calcRun();else if(k==='#cell')toCell();else calcInsert(k);});
+$('calcExpr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(calcRun())$('calcExpr').select();}});
+$('calcExpr').addEventListener('input',()=>{justEval=false;});
+$('calcHist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)calcInsert(b.dataset.v);});
+function setAng(d){calcDeg=d;$('angDeg').setAttribute('aria-pressed',d);$('angRad').setAttribute('aria-pressed',!d);}
+$('angDeg').addEventListener('click',()=>setAng(true));$('angRad').addEventListener('click',()=>setAng(false));
+
+/* ---- answer / grading ---- */
+function preview(i){const el=$('prev'+i),s=$('ans'+i).value;if(!s.trim()){el.textContent='';el.className='prev';return;}
+  const p=parseAns(s);if(!p){el.textContent='書式を読み取れません';el.className='prev bad';return;}
+  el.className='prev';el.innerHTML='= '+numHTML(p.v,6)+' ± '+numHTML(p.u,2)+'　表記：'+concise(p.v,p.u)+(p.bad?'　<span style="color:var(--accent)">括弧内（誤差の有効数字）が 1〜19 でないため −10 点</span>':'')+(p.mis?'　<span style="color:var(--accent)">値と誤差の末尾の桁がそろっていないため −10 点</span>':'');}
+async function grade(){
+  if(S.graded)return;const T=TYPES[S.type],p=S.prob,n=p.x.length,err=$('ansErr');err.textContent='';
+  const ans=T.names.map((k,i)=>parseAns($('ans'+i).value));
+  const bad=ans.findIndex(a=>!a);if(bad>=0){err.textContent=`${T.names[bad]} の回答を「値(誤差)」の形で入力してください。例：5.32(11)*10^4`;return;}
+  const opt={method:'exact'};
+  const ref=T.ref(p.x,p.y,opt),sc=ans.map((a,i)=>scoreCoef(a,{val:ref.coefs[i][0],unc:ref.coefs[i][1]}));
+  const total=Math.round(sc.reduce((s,v)=>s+v.total,0)/sc.length);
+  const rank=total>=90?'免許皆伝':total>=75?'師範代':total>=55?'有段者':total>=30?'入門':'修行あるのみ';
+  S.graded=true;$('btnGrade').disabled=true;T.names.forEach((k,i)=>$('ans'+i).disabled=true);
+  const st=loadStats(),ms=st[S.mode]||{n:0,sum:0,best:0};ms.n++;ms.sum+=total;ms.best=Math.max(ms.best,total);st[S.mode]=ms;saveStats(st);
+  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,ctl={skip:RM};curCtl=ctl;
+  const E=T.ex,EX=p.x.map(E.fx),EY=p.x.map((v,i)=>E.fy(v,p.y[i])),er=ols(EX,EY),nm=T.names.map(k=>'<i>'+k+'</i>');
+  const mapTxt=E.map.map((k,i)=>k==='m'?`傾きが ${nm[i]}`:k==='c'?`切片が ${nm[i]}`:`${nm[i]} = e<sup>切片</sup>（誤差は Δ${nm[i]} = ${nm[i]}·Δ切片）`).join('，');
+  const explHTML=`<h2>解説</h2><p>${E.d}</p><div class="eq">${E.eq}</div>
+    <p>横軸に <span class="math">${E.lx}</span>，縦軸に <span class="math">${E.ly}</span> をとってプロットすると直線になり，${mapTxt} です。</p>
+    <div class="exgrid"><canvas id="exCv" aria-label="線形化したデータと最小二乗直線"></canvas>
+    <div class="exnum"><div>最小二乗法（全 ${er.n} 点）の結果</div><div>傾き <b>${concise(er.m,er.um)}</b></div><div>切片 <b>${concise(er.c,er.uc)}</b></div>
+    <div style="color:var(--ink-2)">誤差は 95% 信頼区間（標準誤差 × t<sub>0.975</sub>(${er.n-2}) = ${er.t}）</div>
+    ${T.names.map((k,i)=>`<div>${nm[i]} = <b>${concise(ref.coefs[i][0],ref.coefs[i][1])}</b>　<span style="color:var(--ink-2)">真の値 ${numHTML(p.truth[i],3)}</span></div>`).join('')}</div></div>`;
+  S.ex={X:EX,Y:EY,r:er,lxP:plainFormula(E.lx),lyP:plainFormula(E.ly)};
+  const sec=$('secResult'),P='<td class="num pend"',D='>…</td>';
+  sec.innerHTML=`<h2>採点結果（${S.mode==='iron'?'鉄人':'通常'}モード）</h2>
+    <div class="scorehead"><div class="big"><span id="resTotal">0</span><small> / 100</small></div><div class="bar tot"><span id="resBar"></span></div><div class="rank" id="resRank" hidden>${rank}</div></div>
+    <div class="scroll"><table class="res"><thead><tr><th>係数</th><th>あなたの答え</th><th>模範解答（95%）</th><th>真の値</th><th>中心値</th><th>誤差</th><th>包含</th><th>小計</th><th>講評</th></tr></thead><tbody>${
+      T.names.map((k,i)=>`<tr><td class="num"><i>${k}</i></td>${P} id="r${i}a"${D}${P} id="r${i}r"${D}${P} id="r${i}t"${D}${P} id="r${i}c"${D}${P} id="r${i}e"${D}${P} id="r${i}v"${D}${P} id="r${i}s"${D}<td id="r${i}g"></td></tr>`).join('')}</tbody></table></div>
+    <div class="expl" id="resNotes" hidden>${explHTML}</div>
+    <div style="margin-top:14px;display:flex;gap:10px"><button type="button" class="btn" id="btnSkip">演出をスキップ</button><button type="button" class="btn primary" id="btnNext" hidden>次の問題へ</button><a class="btn" id="btnShare" hidden target="_blank" rel="noopener">結果を X（Twitter）で共有</a></div>`;
+  $('btnShare').href=shareURL(T.f,total,rank);
+  sec.hidden=false;$('btnNext').addEventListener('click',newProblem);$('btnSkip').addEventListener('click',()=>{ctl.skip=true;});
+  sec.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'});
+  const sleep=t=>new Promise(r=>setTimeout(r,t));
+  const wait=async t=>{const t0=performance.now();while(!ctl.skip&&performance.now()-t0<t)await sleep(30);};
+  const count=async(el,to,t)=>{const t0=performance.now();for(;;){const k=ctl.skip?1:Math.min(1,(performance.now()-t0)/t);el.textContent=Math.round(to*k);if(k>=1)break;await sleep(30);}};
+  const cell=async(id,html)=>{const el=$(id);if(!el)return;el.className='num now';el.innerHTML=html;await wait(550);el.className='num';};
+  const pts=async(id,val,max,t)=>{const el=$(id);if(!el)return;el.className='num now';
+    el.innerHTML=`<span class="sv">0</span><span class="mx"> /${max}</span><div class="bar"><span></span></div>`;
+    const b=el.querySelector('.bar span');b.offsetWidth;b.style.width=(val/max*100)+'%';
+    await count(el.querySelector('.sv'),Math.round(val),t||500);await wait(300);el.className='num';};
+  const tag=(i,t)=>{const el=$('r'+i+'g');if(el)el.insertAdjacentHTML('beforeend',`<span class="tag ${t[0]}">${t[1]}</span>`);};
+  await wait(400);
+  for(let i=0;i<T.names.length;i++){
+    const s=sc[i],r=ref.coefs[i],inTrue=Math.abs(p.truth[i]-r[0])<=r[1];
+    await cell(`r${i}a`,concise(ans[i].v,ans[i].u));
+    await cell(`r${i}r`,concise(r[0],r[1]));
+    await cell(`r${i}t`,numHTML(p.truth[i],3)+(inTrue?'':' <span class="tag warn">区間外</span>'));
+    await pts(`r${i}c`,s.acc,60);
+    tag(i,s.z<.5?['ok','中心値はほぼ一致']:s.z<1?['ok','中心値は模範解答の誤差内']:s.z<2?['warn','中心値がややずれている']:['bad','中心値が大きくずれている']);
+    await pts(`r${i}e`,s.err,30);
+    tag(i,s.ratio>1.6?['warn',`誤差が大きすぎ（${s.ratio.toFixed(1)} 倍）`]:s.ratio<.625?['warn',`誤差が小さすぎ（${s.ratio.toFixed(2)} 倍）`]:['ok','誤差の大きさは妥当']);
+    await pts(`r${i}v`,s.cov,10,200);
+    if(!s.cov)tag(i,['bad','自分の誤差範囲に模範解答が入らない']);
+    if(ans[i].bad)tag(i,['bad','誤差の表記が規則違反（−10 点）']);
+    if(ans[i].mis)tag(i,['bad','値と誤差の桁が不ぞろい（−10 点）']);
+    await pts(`r${i}s`,s.total,100,700);
+  }
+  if(curCtl!==ctl||!$('resTotal'))return;
+  {const el=$('resTotal'),bar=$('resBar'),t0=performance.now();
+    for(;;){const k=ctl.skip?1:Math.min(1,(performance.now()-t0)/1400),e=1-(1-k)**3;el.textContent=Math.round(total*e);bar.style.width=(total*e)+'%';if(k>=1)break;await sleep(30);}}
+  await wait(350);if(curCtl!==ctl||!$('resRank'))return;
+  $('resRank').hidden=false;if(!ctl.skip)$('resRank').classList.add('pop');
+  $('resNotes').hidden=false;drawExpl();$('btnNext').hidden=false;$('btnShare').hidden=false;$('btnSkip').hidden=true;showStats();
+}
+const PAGE_URL='https://sirius.sirius256asteria.workers.dev/game/liner-fitting-dojo';
+function plainFormula(html){
+  const d=document.createElement('div');d.innerHTML=html;const w=t=>/[ +]/.test(t)?'('+t+')':t;
+  d.querySelectorAll('.frac').forEach(f=>f.replaceWith(w(f.children[0].textContent)+'/'+w(f.children[1].textContent)));
+  for(let e;(e=[...d.querySelectorAll('sup')].find(x=>!x.querySelector('sup')));){const t=e.textContent;e.replaceWith(t==='2'?'²':t==='3'?'³':'^'+(t.length>1?'('+t+')':t));}
+  return d.textContent;
+}
+function shareURL(f,total,rank){
+  const text=`直線フィット道場（${S.mode==='iron'?'鉄人':'通常'}モード）で ${total}点【${rank}】\n出題：${plainFormula(f)}\n`;
+  return 'https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(PAGE_URL)+'&hashtags='+encodeURIComponent('直線フィット道場');
+}
+$('btnGrade').addEventListener('click',grade);
+$('btnNew').addEventListener('click',newProblem);
+function setMode(m){if(S.mode===m)return;S.mode=m;$('modeNormal').setAttribute('aria-pressed',m==='normal');$('modeIron').setAttribute('aria-pressed',m==='iron');newProblem();}
+$('modeNormal').addEventListener('click',()=>setMode('normal'));$('modeIron').addEventListener('click',()=>setMode('iron'));
+newProblem();
+</script>
+
+</body></html>
