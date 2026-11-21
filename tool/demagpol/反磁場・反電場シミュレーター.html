@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>反磁場・反電場シミュレーター</title>
+<script>
+window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' }, startup: { typeset: true } };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" async></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --bg:#f4f2ee; --panel:#ffffff; --ink:#1d2330; --muted:#5f6878; --line:#dcd8d0;
+  --accent:#c2410c; --accent2:#0f5e9c; --soft:#faf8f4;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;font-size:14px;line-height:1.5}
+header{padding:14px 20px 10px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+header h1{font-size:18px;margin:0;letter-spacing:.02em}
+header .sub{color:var(--muted);font-size:12.5px}
+.modeSwitch{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.modeSwitch button{border:0;background:var(--soft);padding:6px 12px;font:inherit;cursor:pointer;color:var(--muted)}
+.modeSwitch button.on{background:var(--ink);color:#fff}
+.wrap{display:grid;grid-template-columns:340px 1fr;gap:14px;padding:14px;max-width:1600px;margin:0 auto}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;padding:10px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:none;display:flex;align-items:center;gap:8px}
+.side{display:flex;flex-direction:column;gap:12px}
+.main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.views{grid-template-columns:1fr}}
+select,input[type=number],input[type=text]{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);min-width:0}
+input[type=number]{width:100%;font-family:var(--mono);font-size:12.5px}
+button.btn{font:inherit;border:1px solid var(--line);background:var(--soft);border-radius:7px;padding:5px 10px;cursor:pointer;color:var(--ink)}
+button.btn:hover{border-color:#b9b3a8}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary.dirty{box-shadow:0 0 0 3px #c2410c33}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row label{color:var(--muted);font-size:12.5px}
+.presets{display:flex;flex-wrap:wrap;gap:5px}
+.presets button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:3px 10px;cursor:pointer}
+.presets button:hover{border-color:var(--accent);color:var(--accent)}
+.prim{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;background:var(--soft)}
+.prim.sub{border-style:dashed;background:#fbf3f0}
+.prim .top{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.prim .top select{flex:1}
+.prim .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}
+.grid3{display:grid;grid-template-columns:62px 1fr 1fr 1fr;gap:4px 5px;align-items:center}
+.grid3 span{font-size:11.5px;color:var(--muted)}
+.sl{display:grid;grid-template-columns:70px 1fr 54px;gap:8px;align-items:center;margin:4px 0}
+.sl label{font-size:12.5px;color:var(--muted)}
+.sl output{font-family:var(--mono);font-size:12px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent)}
+#view3d{width:100%;height:440px;border-radius:8px;overflow:hidden;background:#11151d;position:relative;touch-action:none}
+@media (max-width:900px){#view3d{height:320px}}
+#view3d .legend{position:absolute;left:10px;bottom:8px;color:#cfd6e4;font-size:11.5px;pointer-events:none}
+.sliceBox{position:relative}
+#slice{width:100%;display:block;border-radius:6px;background:#0d1016;cursor:crosshair;image-rendering:auto}
+#cbar{width:100%;height:34px;display:block;margin-top:6px}
+#readout{font-family:var(--mono);font-size:12px;color:var(--muted);min-height:18px;margin-top:4px;white-space:pre-wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--soft);padding:4px 9px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--accent2);color:#fff}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+table.t{border-collapse:collapse;font-family:var(--mono);font-size:12.5px;width:100%}
+table.t td,table.t th{padding:3px 6px;text-align:right;border-bottom:1px solid #eee9e0}
+table.t th{color:var(--muted);font-weight:500;font-family:inherit}
+.big{font-family:var(--mono);font-size:20px;font-weight:600}
+.muted{color:var(--muted);font-size:12.5px}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.bar{height:4px;background:#eee;border-radius:2px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
+.kv b{font-family:var(--mono);font-weight:600;text-align:right}
+.theory{font-size:13.5px;line-height:1.75}
+.theory p{margin:6px 0}
+.err{color:#b91c1c}
+.good{color:#15803d}
+details summary{cursor:pointer;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">反磁場シミュレーター</h1>
+  <span class="sub">形状をつくって一様に磁化させ，表面磁荷が生む反磁場と反磁場係数テンソルを数値計算します</span>
+  <div class="modeSwitch"><button id="modeMag" class="on">磁性体（M → H）</button><button id="modeEl">誘電体（P → E）</button></div>
+</header>
+
+<div class="wrap">
+<aside class="side">
+  <div class="card">
+    <h2>プリセット形状</h2>
+    <div class="presets" id="presets"></div>
+  </div>
+
+  <div class="card">
+    <h2>モデリング <span class="muted" style="font-weight:400">（上から順に 追加／減算）</span></h2>
+    <div id="primList"></div>
+    <div class="row">
+      <button class="btn" id="addPrim">＋ プリミティブを追加</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0">寸法 a, b, c：直方体＝半辺長，楕円体＝半軸長，円柱＝断面の半軸 a, b と半長 c，トーラス＝大半径 a と管半径 b．回転は x→y→z 軸まわりの順（度）．</p>
+  </div>
+
+  <div class="card">
+    <h2>励起（場の源）</h2>
+    <span class="seg" id="srcSeg" style="margin-bottom:8px"><button data-s="spont" class="on" id="sSpont">自発磁化</button><button data-s="uniform" id="sUni">一様外部場</button><button data-s="dipole" id="sDip">点双極子</button></span>
+    <p class="muted" id="srcTxt" style="margin:2px 0 8px"></p>
+    <div class="row" id="chiRow" style="margin-bottom:6px">
+      <label id="chiLbl">磁化率 \(\chi\)</label><input type="number" id="chi" value="100" step="any" style="width:110px">
+      <span class="muted" id="chiNote"></span>
+    </div>
+    <div id="dipRow" style="display:none;margin-bottom:6px">
+      <div class="grid3"><span id="dipPosLbl">位置</span><input type="number" step="0.05" id="dpx" value="0"><input type="number" step="0.05" id="dpy" value="0"><input type="number" step="0.05" id="dpz" value="1"></div>
+      <div class="row" style="margin-top:4px"><button class="btn" id="dipTop">物体の上へ</button><button class="btn" id="dipSide">物体の横へ</button></div>
+    </div>
+    <h2 id="mHead" style="margin-top:8px">磁化の向き</h2>
+    <div class="sl"><label>θ（z から）</label><input type="range" id="theta" min="0" max="180" step="1" value="0"><output id="thetaO">0°</output></div>
+    <div class="sl"><label>φ（x から）</label><input type="range" id="phi" min="-180" max="180" step="1" value="0"><output id="phiO">0°</output></div>
+    <div class="row" style="margin-top:4px">
+      <button class="btn" data-dir="x">x</button><button class="btn" data-dir="y">y</button><button class="btn" data-dir="z">z</button><button class="btn" data-dir="d">(1,1,1)</button>
+      <span class="muted" id="mvec"></span>
+    </div>
+    <p class="muted" style="margin:6px 0 0">向きを変えても再計算は不要です（x, y, z 方向の応答を保持して重ね合わせるため即時更新）．</p>
+  </div>
+
+  <div class="card">
+    <h2>計算設定</h2>
+    <div class="row" style="margin-bottom:6px">
+      <label>ボクセル分割</label>
+      <select id="nsel"><option>16</option><option>24</option><option selected>32</option><option>40</option><option>48</option><option>64</option></select>
+      <label>断面解像度</label>
+      <select id="rsel"><option>40</option><option selected>64</option><option>90</option><option>120</option></select>
+    </div>
+    <div class="sl"><label>表示余白</label><input type="range" id="pad" min="0.1" max="1.5" step="0.05" value="0.6"><output id="padO">0.60</output></div>
+    <div class="row">
+      <button class="btn primary" id="run">計算する</button>
+      <div class="status" style="flex:1"><span id="stTxt">待機中</span><div class="bar"><i id="stBar"></i></div></div>
+    </div>
+    <p class="muted" style="margin:8px 0 0" id="geomInfo"></p>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="views">
+    <div class="card">
+      <h2>3D ビュー <span class="muted" style="font-weight:400">ドラッグで回転・ホイール/ピンチで拡大</span></h2>
+      <div id="view3d"><div class="legend" id="legend3d"></div></div>
+      <div class="row" style="margin-top:8px">
+        <label><input type="checkbox" id="clip" checked> 断面で切断表示</label>
+        <label><input type="checkbox" id="showVox" checked> 物体を表示</label>
+        <label><input type="checkbox" id="showPlane" checked> 断面を表示</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>断面の場</h2>
+      <div class="row" style="margin-bottom:6px">
+        <span class="seg" id="axisSeg"><button data-a="0">x 断面</button><button data-a="1" class="on">y 断面</button><button data-a="2">z 断面</button></span>
+        <span class="seg" id="qSeg"></span>
+      </div>
+      <div class="sl"><label>断面位置</label><input type="range" id="spos" min="0" max="1000" step="1" value="500"><output id="sposO"></output></div>
+      <div class="sliceBox"><canvas id="slice" width="600" height="600"></canvas></div>
+      <canvas id="cbar" width="600" height="34"></canvas>
+      <div class="row" style="justify-content:space-between">
+        <label><input type="checkbox" id="arrows" checked> 矢印（面内成分）</label>
+        <label><input type="checkbox" id="logc"> 対数スケール</label>
+      </div>
+      <div id="readout">断面上にカーソルを置くと値を表示</div>
+    </div>
+  </div>
+
+  <div class="results">
+    <div class="card">
+      <h2 id="nHead">反磁場係数テンソル \(\mathsf N\)</h2>
+      <table class="t" id="ntab"></table>
+      <div class="kv" style="margin-top:8px">
+        <span>主値（固有値）</span><b id="eig">–</b>
+        <span>トレース \(\mathrm{tr}\,\mathsf N\)</span><b id="trace">–</b>
+        <span id="nmLbl">M 方向の係数 \(N_m=\hat{\mathbf m}\cdot\mathsf N\hat{\mathbf m}\)</span><b id="nm">–</b>
+      </div>
+      <div id="analytic" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="indCard" style="display:none">
+      <h2 id="indHead">誘導応答</h2>
+      <div id="indBody" class="muted">計算待ち</div>
+    </div>
+
+    <div class="card" id="enCard">
+      <h2>内部の場とエネルギー</h2>
+      <div class="kv">
+        <span id="lblMean">内部平均 \(\langle\mathbf H_d\rangle/M\)</span><b id="hmean">–</b>
+        <span id="parLbl">M 方向成分の平均</span><b id="hpar">–</b>
+        <span>不均一さ（標準偏差/平均）</span><b id="hstd">–</b>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label id="msLbl">飽和磁化 \(M_s\) [kA/m]</label>
+        <input type="number" id="ms" value="1710" style="width:100px">
+      </div>
+      <div class="kv" style="margin-top:6px">
+        <span id="eLbl">静磁エネルギー密度 \(\tfrac{\mu_0}{2}M_s^2N_m\)</span><b id="edens">–</b>
+        <span id="kLbl">形状異方性 \(\tfrac{\mu_0}{2}M_s^2(N_{\max}-N_{\min})\)</span><b id="kshape">–</b>
+        <span id="hdLbl">内部反磁場の大きさ \(\mu_0 H_d\)</span><b id="hdabs">–</b>
+      </div>
+    </div>
+
+    <div class="card" id="chiCard">
+      <h2 id="chiHead">外部磁場中の線形磁性体（一様近似）</h2>
+      <p class="muted" style="margin:0">左の \(\chi\) を使用．</p>
+      <p class="muted" id="chiTxt" style="margin:6px 0">\(\mathbf M=\chi(\mathsf I+\chi\mathsf N)^{-1}\mathbf H_0\) より，見かけの磁化率 \(\chi_{\mathrm{app}}=\hat{\mathbf m}\cdot\chi(\mathsf I+\chi\mathsf N)^{-1}\hat{\mathbf m}\)（外場を \(\hat{\mathbf m}\) 方向に印加）．楕円体では厳密，それ以外は近似．</p>
+      <div class="kv">
+        <span>\(\chi_{\mathrm{app}}\)（\(\hat{\mathbf m}\) 方向）</span><b id="chiApp">–</b>
+        <span>上限 \(1/N_m\)</span><b id="chiLim">–</b>
+        <span id="inLbl">内部場 \(H_{\mathrm{in}}/H_0\)</span><b id="hin">–</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="card theory" id="theory">
+    <h2>計算方法</h2>
+    <div id="thMag">
+    <p>一様磁化 \(\mathbf M\) の物体では体積磁荷 \(-\nabla\cdot\mathbf M\) は 0 で，表面にだけ磁荷 \(\sigma_m=\mathbf M\cdot\mathbf n\) が現れます．反磁場はこの表面磁荷による Coulomb 型の場です：</p>
+    <p>\[\mathbf H_d(\mathbf r)=\frac{1}{4\pi}\oint_S \frac{\sigma_m(\mathbf r')\,(\mathbf r-\mathbf r')}{|\mathbf r-\mathbf r'|^3}\,dS'\]</p>
+    <p>物体の内部平均から反磁場係数テンソルを \(\langle\mathbf H_d\rangle_V=-\mathsf N\mathbf M\) で定義します（magnetometric な定義）．常に \(\mathrm{tr}\,\mathsf N=1\) が成り立ち，球では \(N=1/3\)，無限に薄い膜の法線方向では \(N=1\) です．磁束密度は \(\mathbf B=\mu_0(\mathbf H_d+\mathbf M)\) です．</p>
+    </div>
+    <div id="thEl" style="display:none">
+    <p>一様分極 \(\mathbf P\) の誘電体では表面に分極電荷 \(\sigma_b=\mathbf P\cdot\mathbf n\) が現れ，それが反電場（減分極場）をつくります：</p>
+    <p>\[\mathbf E_d(\mathbf r)=\frac{1}{4\pi\varepsilon_0}\oint_S \frac{\sigma_b(\mathbf r')\,(\mathbf r-\mathbf r')}{|\mathbf r-\mathbf r'|^3}\,dS'\]</p>
+    <p>内部平均を \(\langle\mathbf E_d\rangle_V=-\mathsf N\mathbf P/\varepsilon_0\) と書くと，\(\mathsf N\) は磁性体の反磁場係数と同じ幾何学的テンソル（減分極係数）です．電束密度は \(\mathbf D=\varepsilon_0\mathbf E_d+\mathbf P\) です．</p>
+    </div>
+    <p id="thInd"><b>外部源による誘導．</b>線形な物体では \(\mathbf M=\chi(\mathbf H_0+\mathbf H_d[\mathbf M])\)（誘電体では \(\mathbf P/\varepsilon_0=\chi_e(\mathbf E_0+\mathbf E_d[\mathbf P])\)）が成り立ちます．外場 \(\mathbf H_0\) は一様場か，点双極子 \(\mathbf m\) がつくる \(\mathbf H_0(\mathbf r)=\frac{1}{4\pi}\frac{3(\mathbf m\cdot\hat{\mathbf r})\hat{\mathbf r}-\mathbf m}{r^3}\) です．誘導磁化は一般に一様でないので，ボクセルごとの磁化 \(\mathbf M_i\) を未知数として \((\mathsf I+\chi\mathsf N)\mathbf M=\chi\mathbf H_0\) を解きます（\(\mathsf N\) はボクセル間の静磁相互作用．近接セルはセル平均，畳み込みは FFT，解法は共役勾配法）．双極子が受ける力は \(\mathbf F=\mu_0\nabla(\mathbf m\cdot\mathbf H_{\mathrm{ind}})\)，相互作用エネルギーは \(U=-\tfrac{\mu_0}{2}\mathbf m\cdot\mathbf H_{\mathrm{ind}}\) です．χ が大きいと角や縁に磁化が集中するため，階段近似の誤差が出やすくなります（球で χ=10 なら約 1%）．</p>
+    <p><b>数値手法．</b>プリミティブの和・差で定義した物体を，外接直方体にフィットした \(n^3\) のボクセルで近似します．露出したボクセル面を同じ符号の面ごとに長方形へ結合し，一様に帯電した長方形がつくる場の解析式（対数と \(\arctan\) の閉じた形）を足し合わせます．各点で \(\mathbf H_d=\mathsf G(\mathbf r)\mathbf M\) となる \(3\times3\) 行列 \(\mathsf G\) を求め，\(\mathsf N=-\langle\mathsf G\rangle_V\) を内部ボクセル中心での平均で計算します．楕円体（数値積分）と直方体（Aharoni の厳密式）は理論値と比較できます．階段状の近似のため，曲面をもつ形状では分割数を増やすほど精度が上がります．</p>
+  </div>
+</main>
+</div>
+
+<script type="text/plain" id="workerSrc">
+// ===== Demagnetizing-field engine (runs in a Web Worker) =====
+// Body = union/subtraction of primitives, voxelized on an n^3 grid fitted to its bounding box.
+// Uniform M -> surface charge sigma = M.n on exposed voxel faces (merged into rectangles).
+// Field of each uniformly charged rectangle is evaluated analytically.
+// G(r) is the 3x3 matrix with H(r) = G(r) M  (units of M).  N = -<G>_V.
+
+var FOURPI = 4 * Math.PI;
+var state = null;
+
+function rotMat(rx, ry, rz) {
+  var a = rx * Math.PI / 180, b = ry * Math.PI / 180, c = rz * Math.PI / 180;
+  var ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+  // R = Rz * Ry * Rx (row-major)
+  return [
+    cc * cb, cc * sb * sa - sc * ca, cc * sb * ca + sc * sa,
+    sc * cb, sc * sb * sa + cc * ca, sc * sb * ca - cc * sa,
+    -sb, cb * sa, cb * ca
+  ];
+}
+
+function prepPrim(p) {
+  var R = rotMat(p.rx || 0, p.ry || 0, p.rz || 0);
+  return { type: p.type, op: p.op, c: [p.cx, p.cy, p.cz], a: Math.abs(p.a), b: Math.abs(p.b), cc: Math.abs(p.c), R: R };
+}
+
+function insidePrim(q, x, y, z) {
+  var dx = x - q.c[0], dy = y - q.c[1], dz = z - q.c[2], R = q.R;
+  // local = R^T d
+  var lx = R[0] * dx + R[3] * dy + R[6] * dz;
+  var ly = R[1] * dx + R[4] * dy + R[7] * dz;
+  var lz = R[2] * dx + R[5] * dy + R[8] * dz;
+  var a = q.a, b = q.b, c = q.cc;
+  switch (q.type) {
+    case 'box': return Math.abs(lx) <= a && Math.abs(ly) <= b && Math.abs(lz) <= c;
+    case 'ellipsoid': return (lx * lx) / (a * a) + (ly * ly) / (b * b) + (lz * lz) / (c * c) <= 1;
+    case 'cylinder': return (lx * lx) / (a * a) + (ly * ly) / (b * b) <= 1 && Math.abs(lz) <= c;
+    case 'torus': var r = Math.sqrt(lx * lx + ly * ly) - a; return r * r + lz * lz <= b * b;
+  }
+  return false;
+}
+
+function localExtent(q) {
+  if (q.type === 'torus') return [q.a + q.b, q.a + q.b, q.b];
+  return [q.a, q.b, q.cc];
+}
+
+function primBBox(q) {
+  var e = localExtent(q), mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (var s = 0; s < 8; s++) {
+    var l = [(s & 1 ? 1 : -1) * e[0], (s & 2 ? 1 : -1) * e[1], (s & 4 ? 1 : -1) * e[2]];
+    for (var i = 0; i < 3; i++) {
+      var w = q.c[i] + q.R[i * 3] * l[0] + q.R[i * 3 + 1] * l[1] + q.R[i * 3 + 2] * l[2];
+      if (w < mn[i]) mn[i] = w; if (w > mx[i]) mx[i] = w;
+    }
+  }
+  return [mn, mx];
+}
+
+function voxelize(prims, n, mn, mx) {
+  var d = [(mx[0] - mn[0]) / n, (mx[1] - mn[1]) / n, (mx[2] - mn[2]) / n];
+  var occ = new Uint8Array(n * n * n), count = 0;
+  for (var k = 0; k < n; k++) {
+    var z = mn[2] + (k + 0.5) * d[2];
+    for (var j = 0; j < n; j++) {
+      var y = mn[1] + (j + 0.5) * d[1];
+      for (var i = 0; i < n; i++) {
+        var x = mn[0] + (i + 0.5) * d[0], v = false;
+        for (var p = 0; p < prims.length; p++) {
+          var q = prims[p];
+          if (q.op === 'sub') { if (v && insidePrim(q, x, y, z)) v = false; }
+          else if (!v && insidePrim(q, x, y, z)) v = true;
+        }
+        if (v) { occ[i + n * (j + n * k)] = 1; count++; }
+      }
+    }
+  }
+  return { occ: occ, d: d, count: count };
+}
+
+// Build merged charged rectangles. face record: axis, sign, plane, a1min, a1max, a2min, a2max
+function buildFaces(occ, n, mn, d) {
+  var faces = [];
+  function at(i, j, k) { if (i < 0 || j < 0 || k < 0 || i >= n || j >= n || k >= n) return 0; return occ[i + n * (j + n * k)]; }
+  var mask = new Int8Array(n * n);
+  for (var ax = 0; ax < 3; ax++) {
+    var t1 = (ax + 1) % 3, t2 = (ax + 2) % 3;
+    for (var kp = 0; kp <= n; kp++) {
+      for (var sg = -1; sg <= 1; sg += 2) {
+        var any = false;
+        for (var b = 0; b < n; b++) for (var a = 0; a < n; a++) {
+          var idx = [0, 0, 0]; idx[t1] = a; idx[t2] = b;
+          idx[ax] = kp - 1; var lo = at(idx[0], idx[1], idx[2]);
+          idx[ax] = kp; var hi = at(idx[0], idx[1], idx[2]);
+          var m = (sg > 0) ? (lo && !hi) : (hi && !lo);
+          mask[a + n * b] = m ? 1 : 0; if (m) any = true;
+        }
+        if (!any) continue;
+        var plane = mn[ax] + kp * d[ax];
+        for (var b2 = 0; b2 < n; b2++) {
+          for (var a2 = 0; a2 < n;) {
+            if (!mask[a2 + n * b2]) { a2++; continue; }
+            var w = 1; while (a2 + w < n && mask[a2 + w + n * b2]) w++;
+            var h = 1, ok = true;
+            while (b2 + h < n && ok) {
+              for (var t = 0; t < w; t++) if (!mask[a2 + t + n * (b2 + h)]) { ok = false; break; }
+              if (ok) h++;
+            }
+            for (var hh = 0; hh < h; hh++) for (var ww = 0; ww < w; ww++) mask[a2 + ww + n * (b2 + hh)] = 0;
+            faces.push(ax, sg, plane, mn[t1] + a2 * d[t1], mn[t1] + (a2 + w) * d[t1], mn[t2] + b2 * d[t2], mn[t2] + (b2 + h) * d[t2]);
+            a2 += w;
+          }
+        }
+      }
+    }
+  }
+  return new Float64Array(faces);
+}
+
+function Lg(v, R, q) { return v >= 0 ? Math.log(v + R) : Math.log(q) - Math.log(R - v); }
+
+// accumulate G at point P (px,py,pz) into out[off..off+8]  (row = field comp, col = M comp)
+function fieldG(F, nf, px, py, pz, out, off) {
+  var P = [px, py, pz];
+  var g = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (var f = 0; f < nf; f++) {
+    var o = f * 7, ax = F[o], s = F[o + 1];
+    var t1 = ax === 0 ? 1 : (ax === 1 ? 2 : 0), t2 = ax === 0 ? 2 : (ax === 1 ? 0 : 1);
+    var u1 = F[o + 3] - P[t1], u2 = F[o + 4] - P[t1], v1 = F[o + 5] - P[t2], v2 = F[o + 6] - P[t2];
+    var w = P[ax] - F[o + 2];
+    if (w > -1e-12 && w < 1e-12) w = 1e-12;
+    var w2 = w * w, uu1 = u1 * u1, uu2 = u2 * u2, vv1 = v1 * v1, vv2 = v2 * v2;
+    var R11 = Math.sqrt(uu1 + vv1 + w2), R12 = Math.sqrt(uu1 + vv2 + w2), R21 = Math.sqrt(uu2 + vv1 + w2), R22 = Math.sqrt(uu2 + vv2 + w2);
+    var qa = uu2 + w2, qb = uu1 + w2;
+    var Eu = Lg(v2, R22, qa) - Lg(v1, R21, qa) - Lg(v2, R12, qb) + Lg(v1, R11, qb);
+    var qc = vv2 + w2, qd = vv1 + w2;
+    var Ev = Lg(u2, R22, qc) - Lg(u1, R12, qc) - Lg(u2, R21, qd) + Lg(u1, R11, qd);
+    var Ew = Math.atan(u2 * v2 / (w * R22)) + Math.atan(u1 * v1 / (w * R11)) - Math.atan(u1 * v2 / (w * R12)) - Math.atan(u2 * v1 / (w * R21));
+    g[t1 * 3 + ax] += s * Eu; g[t2 * 3 + ax] += s * Ev; g[ax * 3 + ax] += s * Ew;
+  }
+  for (var i = 0; i < 9; i++) out[off + i] = g[i] / FOURPI;
+}
+
+function nudge(p, mn, dd) {
+  var f = (p - mn) / dd, r = Math.round(f), fr = f - r;
+  if (Math.abs(fr) < 0.06) return mn + (r + (fr >= 0 ? 0.13 : -0.13)) * dd;
+  return p;
+}
+
+function runGeom(msg, post) {
+  var prims = msg.prims.map(prepPrim), n = msg.n;
+  if (!prims.some(function (q) { return q.op !== 'sub'; })) { post({ type: 'error', msg: '「追加」のプリミティブがありません' }); return; }
+  var mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  prims.forEach(function (q) { if (q.op === 'sub') return; var bb = primBBox(q); for (var i = 0; i < 3; i++) { mn[i] = Math.min(mn[i], bb[0][i]); mx[i] = Math.max(mx[i], bb[1][i]); } });
+  post({ type: 'progress', p: 0.02, label: 'ボクセル化' });
+  // pass 1 (coarse) -> tight bbox
+  var v1 = voxelize(prims, n, mn, mx);
+  if (v1.count === 0) { post({ type: 'error', msg: '物体が空です（減算で全部消えた可能性）' }); return; }
+  var lo = [n, n, n], hi = [-1, -1, -1];
+  for (var k = 0; k < n; k++) for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) if (v1.occ[i + n * (j + n * k)]) {
+    var id = [i, j, k]; for (var t = 0; t < 3; t++) { if (id[t] < lo[t]) lo[t] = id[t]; if (id[t] > hi[t]) hi[t] = id[t]; }
+  }
+  var mn2 = [], mx2 = [];
+  for (var t2 = 0; t2 < 3; t2++) { mn2[t2] = mn[t2] + lo[t2] * v1.d[t2]; mx2[t2] = mn[t2] + (hi[t2] + 1) * v1.d[t2]; }
+  var vox = voxelize(prims, n, mn2, mx2);
+  if (vox.count === 0) vox = v1, mn2 = mn, mx2 = mx;
+  post({ type: 'progress', p: 0.1, label: '表面磁荷の抽出' });
+  var F = buildFaces(vox.occ, n, mn2, vox.d), nf = F.length / 7;
+  // interior sample points
+  var idxs = [];
+  for (var q = 0; q < vox.occ.length; q++) if (vox.occ[q]) idxs.push(q);
+  var maxS = Math.max(msg.samples || 2000, Math.floor(1.2e7 / Math.max(nf, 1))), seed = 12345;
+  if (maxS > 40000) maxS = 40000;
+  if (idxs.length > maxS) {
+    for (var s = 0; s < maxS; s++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; var r = s + (seed % (idxs.length - s)); var tmp = idxs[s]; idxs[s] = idxs[r]; idxs[r] = tmp; }
+    idxs.length = maxS;
+  }
+  var ns = idxs.length, Gint = new Float32Array(ns * 9), tmpG = new Float64Array(9), Nt = new Float64Array(9);
+  for (var a = 0; a < ns; a++) {
+    var ii = idxs[a] % n, jj = Math.floor(idxs[a] / n) % n, kk = Math.floor(idxs[a] / (n * n));
+    fieldG(F, nf, mn2[0] + (ii + 0.5) * vox.d[0], mn2[1] + (jj + 0.5) * vox.d[1], mn2[2] + (kk + 0.5) * vox.d[2], tmpG, 0);
+    for (var e = 0; e < 9; e++) { Gint[a * 9 + e] = tmpG[e]; Nt[e] -= tmpG[e] / ns; }
+    if (a % 100 === 0) post({ type: 'progress', p: 0.1 + 0.9 * a / ns, label: '反磁場テンソルを計算中' });
+  }
+  state = { F: F, nf: nf, occ: vox.occ, n: n, mn: mn2, mx: mx2, d: vox.d };
+  post({ type: 'geom', occ: vox.occ, n: n, mn: mn2, mx: mx2, d: vox.d, count: vox.count, nf: nf, N: Array.from(Nt), ns: ns, Gint: Gint, volume: vox.count * vox.d[0] * vox.d[1] * vox.d[2] });
+}
+
+function runSlice(msg, post) {
+  if (!state) return;
+  var ax = msg.axis, t1 = ax === 0 ? 1 : 0, t2 = ax === 2 ? 1 : 2; // (u,v): x->(y,z), y->(x,z), z->(x,y)
+  var rmn = msg.rmn, rmx = msg.rmx, nu = msg.nu, nv = msg.nv, S = state;
+  var G = new Float32Array(nu * nv * 9), inside = new Uint8Array(nu * nv), tmp = new Float64Array(9);
+  var coord = nudge(msg.coord, S.mn[ax], S.d[ax]);
+  for (var jv = 0; jv < nv; jv++) {
+    for (var iu = 0; iu < nu; iu++) {
+      var P = [0, 0, 0];
+      P[ax] = coord;
+      P[t1] = nudge(rmn[t1] + (iu + 0.5) * (rmx[t1] - rmn[t1]) / nu, S.mn[t1], S.d[t1]);
+      P[t2] = nudge(rmn[t2] + (jv + 0.5) * (rmx[t2] - rmn[t2]) / nv, S.mn[t2], S.d[t2]);
+      var idx = jv * nu + iu;
+      fieldG(S.F, S.nf, P[0], P[1], P[2], G, idx * 9);
+      var vi = [0, 0, 0], inb = true;
+      for (var t = 0; t < 3; t++) { vi[t] = Math.floor((P[t] - S.mn[t]) / S.d[t]); if (vi[t] < 0 || vi[t] >= S.n) inb = false; }
+      inside[idx] = inb ? S.occ[vi[0] + S.n * (vi[1] + S.n * vi[2])] : 0;
+    }
+    if (jv % 4 === 0) post({ type: 'progress', p: jv / nv, label: '断面の場を計算中' });
+  }
+  post({ type: 'slice', id: msg.id, G: G, inside: inside, nu: nu, nv: nv, axis: ax, coord: coord, rmn: rmn, rmx: rmx });
+}
+
+if (typeof self !== 'undefined' && typeof self.postMessage === 'function' && typeof module === 'undefined') {
+  self.onmessage = function (e) {
+    var post = function (m) { self.postMessage(m); };
+    try { var t = e.data.type; if (t === 'geom') runGeom(e.data, post); else if (t === 'induce') runInduce(e.data, post); else if (t === 'slice') { if (e.data.kind === 'ind') runSliceInd(e.data, post); else runSlice(e.data, post); } }
+    catch (err) { post({ type: 'error', msg: String(err) }); }
+  };
+}
+
+
+// ===== Induced response of a linear body: (I + chi N) M = chi H0, solved voxel-wise =====
+// Interaction kernel K(Delta) = field at offset Delta from a uniformly magnetized cell (point-evaluated),
+// applied by zero-padded FFT convolution; system solved with conjugate gradients.
+
+var IND = null;
+var GL2 = { x: [-0.5773502691896257, 0.5773502691896257], w: [1, 1] };
+var GL4 = { x: [-0.8611363115940526, -0.3399810435848563, 0.3399810435848563, 0.8611363115940526], w: [0.3478548451374538, 0.6521451548625461, 0.6521451548625461, 0.3478548451374538] };
+var GL6 = { x: [-0.9324695142031521, -0.6612093864662645, -0.2386191860831969, 0.2386191860831969, 0.6612093864662645, 0.9324695142031521], w: [0.1713244923791704, 0.3607615730481386, 0.4679139345726910, 0.4679139345726910, 0.3607615730481386, 0.1713244923791704] };
+// field averaged over the target cell (centered at offset) -> Newell-type cell-averaged interaction
+function cellAvgG(cf, d, ox, oy, oz, Q, out) {
+  var g = new Float64Array(9), acc = new Float64Array(9), m = Q.x.length;
+  for (var a = 0; a < m; a++) for (var b = 0; b < m; b++) for (var c = 0; c < m; c++) {
+    var w = Q.w[a] * Q.w[b] * Q.w[c] / 8;
+    fieldG(cf, 6, ox + Q.x[a] * d[0] / 2, oy + Q.x[b] * d[1] / 2, oz + Q.x[c] * d[2] / 2, g, 0);
+    for (var e = 0; e < 9; e++) acc[e] += w * g[e];
+  }
+  for (var e2 = 0; e2 < 9; e2++) out[e2] = acc[e2];
+}
+
+function cellFaces(d) {
+  var F = [], h = [d[0] / 2, d[1] / 2, d[2] / 2];
+  for (var ax = 0; ax < 3; ax++) {
+    var t1 = (ax + 1) % 3, t2 = (ax + 2) % 3;
+    for (var s = -1; s <= 1; s += 2) F.push(ax, s, s * h[ax], -h[t1], h[t1], -h[t2], h[t2]);
+  }
+  return new Float64Array(F);
+}
+
+function makeFFT(L) {
+  var lg = Math.round(Math.log2(L)), rev = new Uint32Array(L), c = new Float64Array(L / 2), s = new Float64Array(L / 2);
+  for (var i = 0; i < L; i++) { var r = 0; for (var b = 0; b < lg; b++) r |= ((i >> b) & 1) << (lg - 1 - b); rev[i] = r; }
+  for (var k = 0; k < L / 2; k++) { c[k] = Math.cos(2 * Math.PI * k / L); s[k] = Math.sin(2 * Math.PI * k / L); }
+  return { L: L, rev: rev, c: c, s: s, tr: new Float64Array(L), ti: new Float64Array(L) };
+}
+function fft1(P, re, im, inv) {
+  var L = P.L, rev = P.rev;
+  for (var i = 0; i < L; i++) { var j = rev[i]; if (j > i) { var t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (var size = 2; size <= L; size <<= 1) {
+    var half = size >> 1, step = L / size;
+    for (var st = 0; st < L; st += size) {
+      for (var k = 0; k < half; k++) {
+        var wr = P.c[k * step], wi = inv ? P.s[k * step] : -P.s[k * step];
+        var a = st + k, b = a + half;
+        var xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+      }
+    }
+  }
+}
+// 3D FFT on L^3 arrays; data nonzero only in [0,n)^3 (forward) / output needed only there (inverse)
+function fft3(P, re, im, inv, n) {
+  var L = P.L, L2 = L * L, tr = P.tr, ti = P.ti, i, j, k, o;
+  var order = inv ? [2, 1, 0] : [0, 1, 2];
+  for (var pass = 0; pass < 3; pass++) {
+    var ax = order[pass], stride = ax === 0 ? 1 : (ax === 1 ? L : L2);
+    for (var p = 0; p < L; p++) for (var q = 0; q < L; q++) {
+      // the two free indices (p,q) map to the other two axes
+      var a1, a2; // indices along other axes (lower axis first)
+      if (ax === 0) { a1 = p; a2 = q; } else if (ax === 1) { a1 = p; a2 = q; } else { a1 = p; a2 = q; }
+      var idx = [0, 0, 0], others = ax === 0 ? [1, 2] : (ax === 1 ? [0, 2] : [0, 1]);
+      idx[others[0]] = a1; idx[others[1]] = a2;
+      // pruning
+      if (!inv) {
+        if (ax === 0 && (idx[1] >= n || idx[2] >= n)) continue;
+        if (ax === 1 && idx[2] >= n) continue;
+      } else {
+        if (ax === 0 && (idx[1] >= n || idx[2] >= n)) continue;
+        if (ax === 1 && idx[2] >= n) continue;
+      }
+      var base = idx[0] + L * idx[1] + L2 * idx[2];
+      for (i = 0, o = base; i < L; i++, o += stride) { tr[i] = re[o]; ti[i] = im[o]; }
+      fft1(P, tr, ti, inv);
+      for (i = 0, o = base; i < L; i++, o += stride) { re[o] = tr[i]; im[o] = ti[i]; }
+    }
+  }
+}
+
+function setupInduce(post) {
+  var S = state, n = S.n, L = 1; while (L < 2 * n - 1) L <<= 1;
+  var key = n + ':' + S.d.join(',');
+  if (IND && IND.key === key) return IND;
+  var P = makeFFT(L), N3 = L * L * L, cf = cellFaces(S.d), g = new Float64Array(9);
+  var comps = [0, 4, 8, 1, 2, 5]; // xx yy zz xy xz yz
+  var Kr = comps.map(function () { return new Float64Array(N3); });
+  for (var c = -(n - 1); c <= n - 1; c++) for (var b = -(n - 1); b <= n - 1; b++) for (var a = -(n - 1); a <= n - 1; a++) {
+    var ma = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
+    if (ma <= 4) cellAvgG(cf, S.d, a * S.d[0], b * S.d[1], c * S.d[2], ma <= 1 ? GL6 : (ma <= 2 ? GL4 : GL2), g);
+    else fieldG(cf, 6, a * S.d[0], b * S.d[1], c * S.d[2], g, 0);
+    var id = ((a + L) % L) + L * (((b + L) % L) + L * ((c + L) % L));
+    for (var t = 0; t < 6; t++) Kr[t][id] = g[comps[t]];
+  }
+  post({ type: 'progress', p: 0.05, label: '相互作用核を FFT 中' });
+  var Kh = Kr.map(function (arr) { var im = new Float64Array(N3); fft3(P, arr, im, false, L); return arr; }); // real part kept (kernel is even)
+  IND = { key: key, L: L, P: P, Kh: Kh, cf: cf,
+    Ar: new Float64Array(N3), Ai: new Float64Array(N3), Br: new Float64Array(N3), Bi: new Float64Array(N3),
+    Cr: new Float64Array(N3), Ci: new Float64Array(N3), Dr: new Float64Array(N3), Di: new Float64Array(N3) };
+  return IND;
+}
+
+// H = K * M  (fields on n^3 grid, arrays of length 3*n^3 interleaved)
+function convolve(M, H) {
+  var S = state, n = S.n, I = IND, L = I.L, L2 = L * L, N3 = L * L2;
+  var Ar = I.Ar, Ai = I.Ai, Br = I.Br, Bi = I.Bi, Cr = I.Cr, Ci = I.Ci, Dr = I.Dr, Di = I.Di;
+  Ar.fill(0); Ai.fill(0); Br.fill(0); Bi.fill(0);
+  for (var k = 0; k < n; k++) for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) {
+    var v = i + n * (j + n * k), o = i + L * j + L2 * k;
+    Ar[o] = M[3 * v]; Ai[o] = M[3 * v + 1]; Br[o] = M[3 * v + 2];
+  }
+  fft3(I.P, Ar, Ai, false, n); fft3(I.P, Br, Bi, false, n);
+  var Kxx = I.Kh[0], Kyy = I.Kh[1], Kzz = I.Kh[2], Kxy = I.Kh[3], Kxz = I.Kh[4], Kyz = I.Kh[5], m = L - 1;
+  for (var c = 0; c < L; c++) { var nc = (L - c) & m;
+    for (var b = 0; b < L; b++) { var nb = (L - b) & m;
+      for (var a = 0; a < L; a++) {
+        var q = a + L * b + L2 * c, q2 = ((L - a) & m) + L * nb + L2 * nc;
+        var ar = Ar[q], ai = Ai[q], cr = Ar[q2], ci = -Ai[q2];
+        var Xr = (ar + cr) / 2, Xi = (ai + ci) / 2, Yr = (ai - ci) / 2, Yi = -(ar - cr) / 2;
+        var Zr = Br[q], Zi = Bi[q];
+        var hxr = Kxx[q] * Xr + Kxy[q] * Yr + Kxz[q] * Zr, hxi = Kxx[q] * Xi + Kxy[q] * Yi + Kxz[q] * Zi;
+        var hyr = Kxy[q] * Xr + Kyy[q] * Yr + Kyz[q] * Zr, hyi = Kxy[q] * Xi + Kyy[q] * Yi + Kyz[q] * Zi;
+        var hzr = Kxz[q] * Xr + Kyz[q] * Yr + Kzz[q] * Zr, hzi = Kxz[q] * Xi + Kyz[q] * Yi + Kzz[q] * Zi;
+        Cr[q] = hxr - hyi; Ci[q] = hxi + hyr; Dr[q] = hzr; Di[q] = hzi;
+      }
+    }
+  }
+  fft3(I.P, Cr, Ci, true, n); fft3(I.P, Dr, Di, true, n);
+  var sc = 1 / N3;
+  for (var k2 = 0; k2 < n; k2++) for (var j2 = 0; j2 < n; j2++) for (var i2 = 0; i2 < n; i2++) {
+    var v2 = i2 + n * (j2 + n * k2), o2 = i2 + L * j2 + L2 * k2;
+    H[3 * v2] = Cr[o2] * sc; H[3 * v2 + 1] = Ci[o2] * sc; H[3 * v2 + 2] = Dr[o2] * sc;
+  }
+}
+
+function dipoleField(rx, ry, rz, mx, my, mz, out) {
+  var r2 = rx * rx + ry * ry + rz * rz, r = Math.sqrt(r2), r5 = r2 * r2 * r;
+  var md = mx * rx + my * ry + mz * rz, f = 1 / (4 * Math.PI);
+  out[0] = f * (3 * md * rx / r5 - mx / (r2 * r)); out[1] = f * (3 * md * ry / r5 - my / (r2 * r)); out[2] = f * (3 * md * rz / r5 - mz / (r2 * r));
+}
+
+function sourceField(src, k, x, y, z, out) {
+  if (src.kind === 'uniform') { out[0] = k === 0 ? 1 : 0; out[1] = k === 1 ? 1 : 0; out[2] = k === 2 ? 1 : 0; return; }
+  dipoleField(x - src.pos[0], y - src.pos[1], z - src.pos[2], k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0, out);
+}
+
+// Field at arbitrary point from voxel magnetizations Mb[k] (k = 0..2): out[row*3+k]
+function evalInduced(Mb, px, py, pz, out, off) {
+  var S = state, n = S.n, d = S.d, occ = S.occ, cf = IND.cf, V = d[0] * d[1] * d[2], g = new Float64Array(9), kd = new Float64Array(9);
+  var acc = [0, 0, 0, 0, 0, 0, 0, 0, 0], list = S.occList;
+  for (var t = 0; t < list.length; t++) {
+    var v = list[t], i = v % n, j = ((v / n) | 0) % n, k = (v / (n * n)) | 0;
+    var rx = px - (S.mn[0] + (i + 0.5) * d[0]), ry = py - (S.mn[1] + (j + 0.5) * d[1]), rz = pz - (S.mn[2] + (k + 0.5) * d[2]);
+    var K;
+    if (Math.abs(rx) < 3 * d[0] && Math.abs(ry) < 3 * d[1] && Math.abs(rz) < 3 * d[2]) { fieldG(cf, 6, rx, ry, rz, g, 0); K = g; }
+    else {
+      var r2 = rx * rx + ry * ry + rz * rz, rr = Math.sqrt(r2), f = V / (4 * Math.PI * r2 * rr), ux = rx / rr, uy = ry / rr, uz = rz / rr;
+      K = kd; K[0] = f * (3 * ux * ux - 1); K[4] = f * (3 * uy * uy - 1); K[8] = f * (3 * uz * uz - 1);
+      K[1] = K[3] = f * 3 * ux * uy; K[2] = K[6] = f * 3 * ux * uz; K[5] = K[7] = f * 3 * uy * uz;
+    }
+    for (var s = 0; s < 3; s++) {
+      var M = Mb[s], mx = M[3 * v], my = M[3 * v + 1], mz = M[3 * v + 2];
+      acc[s] += K[0] * mx + K[1] * my + K[2] * mz;
+      acc[3 + s] += K[3] * mx + K[4] * my + K[5] * mz;
+      acc[6 + s] += K[6] * mx + K[7] * my + K[8] * mz;
+    }
+  }
+  for (var e = 0; e < 9; e++) out[off + e] = acc[e];
+}
+
+function runInduce(msg, post) {
+  if (!state) return;
+  var S = state, n = S.n, n3 = n * n * n, chi = msg.chi, src = msg.src, occ = S.occ;
+  if (!(chi > -1)) { post({ type: 'error', msg: '磁化率は −1 より大きくしてください' }); return; }
+  S.occList = []; for (var v = 0; v < n3; v++) if (occ[v]) S.occList.push(v);
+  if (src.kind === 'dipole') {
+    var vi = [0, 0, 0], inb = true;
+    for (var t = 0; t < 3; t++) { vi[t] = Math.floor((src.pos[t] - S.mn[t]) / S.d[t]); if (vi[t] < 0 || vi[t] >= n) inb = false; }
+    if (inb && occ[vi[0] + n * (vi[1] + n * vi[2])]) { post({ type: 'error', msg: '双極子が物体の内部にあります．物体の外に置いてください' }); return; }
+  }
+  post({ type: 'progress', p: 0.01, label: '相互作用核を計算中' });
+  setupInduce(post);
+  var Mb = [], iters = [], res = [], h0 = new Float64Array(3), b = new Float64Array(3 * n3);
+  var x = new Float64Array(3 * n3), r = new Float64Array(3 * n3), p = new Float64Array(3 * n3), Ap = new Float64Array(3 * n3), H = new Float64Array(3 * n3);
+  function applyA(inp, out) { // out = (I + chi N) inp = inp - chi K*inp on occupied voxels
+    convolve(inp, H);
+    for (var v = 0; v < n3; v++) for (var c = 0; c < 3; c++) { var q = 3 * v + c; out[q] = occ[v] ? inp[q] - chi * H[q] : 0; }
+  }
+  function dotv(a, c) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i] * c[i]; return s; }
+  var maxit = msg.maxit || 400, tol = msg.tol || 1e-5;
+  for (var k = 0; k < 3; k++) {
+    for (var v2 = 0; v2 < n3; v2++) {
+      if (!occ[v2]) { b[3 * v2] = b[3 * v2 + 1] = b[3 * v2 + 2] = 0; continue; }
+      var i = v2 % n, j = ((v2 / n) | 0) % n, kk = (v2 / (n * n)) | 0;
+      sourceField(src, k, S.mn[0] + (i + 0.5) * S.d[0], S.mn[1] + (j + 0.5) * S.d[1], S.mn[2] + (kk + 0.5) * S.d[2], h0);
+      for (var c = 0; c < 3; c++) b[3 * v2 + c] = chi * h0[c];
+    }
+    var g0 = 1 / (1 + chi / 3);
+    for (var q = 0; q < 3 * n3; q++) x[q] = b[q] * g0;
+    applyA(x, Ap);
+    for (var q2 = 0; q2 < 3 * n3; q2++) { r[q2] = b[q2] - Ap[q2]; p[q2] = r[q2]; }
+    var bn = Math.sqrt(dotv(b, b)) || 1, rr = dotv(r, r), it = 0;
+    while (it < maxit && Math.sqrt(rr) / bn > tol) {
+      applyA(p, Ap);
+      var alpha = rr / dotv(p, Ap);
+      for (var q3 = 0; q3 < 3 * n3; q3++) { x[q3] += alpha * p[q3]; r[q3] -= alpha * Ap[q3]; }
+      var rr2 = dotv(r, r), beta = rr2 / rr; rr = rr2;
+      for (var q4 = 0; q4 < 3 * n3; q4++) p[q4] = r[q4] + beta * p[q4];
+      it++;
+      if (it % 3 === 0) post({ type: 'progress', p: (k + Math.min(0.99, Math.log(bn / Math.sqrt(rr)) / Math.log(1 / tol))) / 3, label: '誘導' + (msg.el ? '分極' : '磁化') + 'を反復計算中（' + 'xyz'[k] + ' 成分の源，' + it + ' 回）' });
+    }
+    iters.push(it); res.push(Math.sqrt(rr) / bn);
+    Mb.push(Float32Array.from(x));
+  }
+  // total induced moments
+  var Vc = S.d[0] * S.d[1] * S.d[2], mom = new Array(9).fill(0);
+  for (var k2 = 0; k2 < 3; k2++) for (var v3 = 0; v3 < n3; v3++) if (occ[v3]) for (var c2 = 0; c2 < 3; c2++) mom[c2 * 3 + k2] += Mb[k2][3 * v3 + c2] * Vc;
+  S.Mb = Mb; S.src = src;
+  var out = { type: 'induce', Mb: Mb, iters: iters, res: res, mom: mom, src: src, chi: chi };
+  if (src.kind === 'dipole') {
+    // induced field at the source and its gradient: dH[i*9 + row*3 + k] = d_i H_row^{(k)}
+    var hs = new Float64Array(9), hp = new Float64Array(9), hm = new Float64Array(9), hh = 1e-3 * Math.max(S.mx[0] - S.mn[0], S.mx[1] - S.mn[1], S.mx[2] - S.mn[2]);
+    evalInduced(Mb, src.pos[0], src.pos[1], src.pos[2], hs, 0);
+    var dH = new Array(27);
+    for (var ax = 0; ax < 3; ax++) {
+      var pp = src.pos.slice(), pm = src.pos.slice(); pp[ax] += hh; pm[ax] -= hh;
+      evalInduced(Mb, pp[0], pp[1], pp[2], hp, 0); evalInduced(Mb, pm[0], pm[1], pm[2], hm, 0);
+      for (var e = 0; e < 9; e++) dH[ax * 9 + e] = (hp[e] - hm[e]) / (2 * hh);
+    }
+    out.Hs = Array.from(hs); out.dH = dH;
+  }
+  post(out);
+}
+
+function runSliceInd(msg, post) {
+  if (!state || !state.Mb) return;
+  var S = state, ax = msg.axis, t1 = ax === 0 ? 1 : 0, t2 = ax === 2 ? 1 : 2;
+  var rmn = msg.rmn, rmx = msg.rmx, nu = msg.nu, nv = msg.nv, src = S.src;
+  var G = new Float32Array(nu * nv * 9), G0 = new Float32Array(nu * nv * 9), vox = new Int32Array(nu * nv), inside = new Uint8Array(nu * nv);
+  var tmp = new Float64Array(9), h0 = new Float64Array(3);
+  var coord = nudge(msg.coord, S.mn[ax], S.d[ax]);
+  for (var jv = 0; jv < nv; jv++) {
+    for (var iu = 0; iu < nu; iu++) {
+      var P = [0, 0, 0]; P[ax] = coord;
+      P[t1] = nudge(rmn[t1] + (iu + 0.5) * (rmx[t1] - rmn[t1]) / nu, S.mn[t1], S.d[t1]);
+      P[t2] = nudge(rmn[t2] + (jv + 0.5) * (rmx[t2] - rmn[t2]) / nv, S.mn[t2], S.d[t2]);
+      var idx = jv * nu + iu;
+      evalInduced(S.Mb, P[0], P[1], P[2], tmp, 0);
+      for (var e = 0; e < 9; e++) G[idx * 9 + e] = tmp[e];
+      for (var k = 0; k < 3; k++) { sourceField(src, k, P[0], P[1], P[2], h0); G0[idx * 9 + k] = h0[0]; G0[idx * 9 + 3 + k] = h0[1]; G0[idx * 9 + 6 + k] = h0[2]; }
+      var vi = [0, 0, 0], inb = true;
+      for (var t = 0; t < 3; t++) { vi[t] = Math.floor((P[t] - S.mn[t]) / S.d[t]); if (vi[t] < 0 || vi[t] >= S.n) inb = false; }
+      var vv = inb ? vi[0] + S.n * (vi[1] + S.n * vi[2]) : -1;
+      inside[idx] = (vv >= 0 && S.occ[vv]) ? 1 : 0; vox[idx] = inside[idx] ? vv : -1;
+    }
+    if (jv % 4 === 0) post({ type: 'progress', p: jv / nv, label: '断面の場を計算中' });
+  }
+  post({ type: 'slice', kind: 'ind', id: msg.id, G: G, G0: G0, vox: vox, inside: inside, nu: nu, nv: nv, axis: ax, coord: coord, rmn: rmn, rmx: rmx });
+}
+
+</script>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+// ---------------- state ----------------
+var S = {
+  mode: 'mag', src: 'spont', prims: [], n: 32, pad: 0.6,
+  theta: 0, phi: 0, axis: 1, spos: 0.5, q: 'H',
+  geom: null, ind: null, slice: null
+};
+var uid = 1;
+function P(type, op, c, s, r){ return { id: uid++, type: type, op: op, cx: c[0], cy: c[1], cz: c[2], a: s[0], b: s[1], c: s[2], rx: (r||[0,0,0])[0], ry: (r||[0,0,0])[1], rz: (r||[0,0,0])[2] }; }
+
+var PRESETS = [
+  { name: '球', prims: function(){ return [P('ellipsoid','add',[0,0,0],[0.8,0.8,0.8])]; }, th: 0 },
+  { name: '立方体', prims: function(){ return [P('box','add',[0,0,0],[0.7,0.7,0.7])]; }, th: 0 },
+  { name: '直方体 1:2:3', prims: function(){ return [P('box','add',[0,0,0],[0.3,0.6,0.9])]; }, th: 90, ph: 0 },
+  { name: '薄膜', prims: function(){ return [P('box','add',[0,0,0],[1,1,0.05])]; }, th: 0 },
+  { name: '針（細長い円柱）', prims: function(){ return [P('cylinder','add',[0,0,0],[0.1,0.1,1])]; }, th: 0 },
+  { name: '円板', prims: function(){ return [P('cylinder','add',[0,0,0],[1,1,0.12])]; }, th: 90, ph: 0 },
+  { name: '扁長楕円体', prims: function(){ return [P('ellipsoid','add',[0,0,0],[0.4,0.4,1])]; }, th: 90, ph: 0 },
+  { name: '扁平楕円体', prims: function(){ return [P('ellipsoid','add',[0,0,0],[1,1,0.3])]; }, th: 0 },
+  { name: '円柱（縦横比 1）', prims: function(){ return [P('cylinder','add',[0,0,0],[0.5,0.5,0.5])]; }, th: 0 },
+  { name: '中空円筒', prims: function(){ return [P('cylinder','add',[0,0,0],[0.6,0.6,0.8]), P('cylinder','sub',[0,0,0],[0.45,0.45,1])]; }, th: 90, ph: 0 },
+  { name: '穴あき立方体', prims: function(){ return [P('box','add',[0,0,0],[0.7,0.7,0.7]), P('cylinder','sub',[0,0,0],[0.3,0.3,0.8])]; }, th: 0 },
+  { name: 'リング（トーラス）', prims: function(){ return [P('torus','add',[0,0,0],[0.7,0.22,0])]; }, th: 90, ph: 0 },
+  { name: 'L 字', prims: function(){ return [P('box','add',[0.1,-0.6,0],[0.8,0.2,0.2]), P('box','add',[-0.5,0.2,0],[0.2,0.6,0.2])]; }, th: 90, ph: 0 },
+  { name: '傾いた棒', prims: function(){ return [P('box','add',[0,0,0],[0.9,0.2,0.2],[0,0,30])]; }, th: 90, ph: 0 },
+  { name: '球殻', prims: function(){ return [P('ellipsoid','add',[0,0,0],[0.8,0.8,0.8]), P('ellipsoid','sub',[0,0,0],[0.55,0.55,0.55])]; }, th: 0 }
+];
+
+function induced(){ return S.src !== 'spont'; }
+function dipPos(){ return [parseFloat($('dpx').value)||0, parseFloat($('dpy').value)||0, parseFloat($('dpz').value)||0]; }
+function chiVal(){ var c = parseFloat($('chi').value); return isFinite(c) ? c : 0; }
+function srcSpec(){ return S.src === 'dipole' ? { kind: 'dipole', pos: dipPos() } : { kind: 'uniform' }; }
+
+// ---------------- worker pipeline ----------------
+var worker = new Worker(URL.createObjectURL(new Blob([$('workerSrc').textContent], { type: 'text/javascript' })));
+var busy = false, flags = { geom: true, ind: true, slice: true }, lastJob = null;
+worker.onmessage = function(e){
+  var m = e.data;
+  if (m.type === 'progress'){ $('stTxt').textContent = m.label; $('stBar').style.width = (100*m.p).toFixed(0)+'%'; return; }
+  busy = false;
+  if (m.type === 'error'){
+    $('stTxt').innerHTML = '<span class="err">'+m.msg+'</span>'; $('stBar').style.width='0';
+    if (lastJob === 'induce'){ S.ind = null; S.indErr = m.msg; flags.slice = false; updateResults(); colorVoxels(); updateSource3D(); }
+    pump(); return;
+  }
+  if (m.type === 'geom'){ S.geom = m; S.ind = null; onGeom(); flags.ind = true; flags.slice = true; }
+  else if (m.type === 'induce'){ S.ind = m; S.indErr = null; flags.slice = true; updateResults(); colorVoxels(); updateSource3D(); }
+  else if (m.type === 'slice'){ S.slice = m; drawSlice(); updatePlane(); }
+  if (!busy){ $('stTxt').textContent = '完了'; $('stBar').style.width = '100%'; }
+  pump();
+};
+function pump(){
+  if (busy) return;
+  if (flags.geom){
+    flags.geom = false; busy = true; lastJob = 'geom'; $('run').classList.remove('dirty');
+    S.n = +$('nsel').value;
+    worker.postMessage({ type: 'geom', prims: S.prims.map(function(p){ return Object.assign({}, p); }), n: S.n, samples: 2500 });
+    return;
+  }
+  if (!S.geom) return;
+  if (induced() && flags.ind){
+    flags.ind = false;
+    if (S.n > 32){ S.ind = null; S.indErr = '誘導の計算はボクセル分割 32 以下で行えます（計算設定で 32 以下を選んでください）'; $('stTxt').innerHTML = '<span class="err">'+S.indErr+'</span>'; updateResults(); return; }
+    busy = true; lastJob = 'induce'; S.indErr = null;
+    worker.postMessage({ type: 'induce', chi: chiVal(), src: srcSpec(), el: S.mode === 'el' });
+    return;
+  }
+  if (flags.slice){
+    if (induced() && !S.ind) return;
+    flags.slice = false; busy = true; lastJob = 'slice';
+    var R = region(), ax = S.axis, uv = uvAxes(ax);
+    var Lu = R.mx[uv[0]]-R.mn[uv[0]], Lv = R.mx[uv[1]]-R.mn[uv[1]], res = +$('rsel').value, nu, nv;
+    if (Lu >= Lv){ nu = res; nv = Math.max(12, Math.round(res*Lv/Lu)); } else { nv = res; nu = Math.max(12, Math.round(res*Lu/Lv)); }
+    var coord = R.mn[ax] + S.spos * (R.mx[ax]-R.mn[ax]);
+    worker.postMessage({ type: 'slice', kind: induced() ? 'ind' : 'spont', axis: ax, coord: coord, rmn: R.mn, rmx: R.mx, nu: nu, nv: nv });
+  }
+}
+var pumpTimer = null;
+function later(ms){ clearTimeout(pumpTimer); pumpTimer = setTimeout(pump, ms); }
+function needGeom(delay){ flags.geom = flags.ind = flags.slice = true; $('run').classList.add('dirty'); later(delay == null ? 900 : delay); }
+function needInd(delay){ if (!induced()) return; flags.ind = flags.slice = true; later(delay == null ? 700 : delay); }
+function needSlice(){ flags.slice = true; later(120); }
+
+function region(){
+  var g = S.geom, ext = Math.max(g.mx[0]-g.mn[0], g.mx[1]-g.mn[1], g.mx[2]-g.mn[2]), pad = S.pad * ext;
+  var mn = [g.mn[0]-pad, g.mn[1]-pad, g.mn[2]-pad], mx = [g.mx[0]+pad, g.mx[1]+pad, g.mx[2]+pad];
+  if (S.src === 'dipole'){ var p = dipPos(), m2 = 0.25*ext; for (var i=0;i<3;i++){ mn[i] = Math.min(mn[i], p[i]-m2); mx[i] = Math.max(mx[i], p[i]+m2); } }
+  return { mn: mn, mx: mx };
+}
+function uvAxes(ax){ return ax === 0 ? [1,2] : (ax === 1 ? [0,2] : [0,1]); }
+
+// ---------------- primitives UI ----------------
+var TYPE_LBL = { box: '直方体', ellipsoid: '楕円体', cylinder: '円柱', torus: 'トーラス' };
+function renderPrims(){
+  var el = $('primList'); el.innerHTML = '';
+  S.prims.forEach(function(p, idx){
+    var d = document.createElement('div'); d.className = 'prim' + (p.op === 'sub' ? ' sub' : '');
+    var opts = Object.keys(TYPE_LBL).map(function(k){ return '<option value="'+k+'"'+(k===p.type?' selected':'')+'>'+TYPE_LBL[k]+'</option>'; }).join('');
+    d.innerHTML =
+      '<div class="top"><select data-k="type">'+opts+'</select>'+
+      '<select data-k="op" style="flex:0 0 auto"><option value="add"'+(p.op==='add'?' selected':'')+'>追加 ∪</option><option value="sub"'+(p.op==='sub'?' selected':'')+'>減算 −</option></select>'+
+      '<button class="x" title="削除">×</button></div>'+
+      '<div class="grid3">'+
+      '<span>中心</span>'+num('cx',p.cx)+num('cy',p.cy)+num('cz',p.cz)+
+      '<span>寸法 a,b,c</span>'+num('a',p.a)+num('b',p.b)+num('c',p.c)+
+      '<span>回転 [°]</span>'+num('rx',p.rx,5)+num('ry',p.ry,5)+num('rz',p.rz,5)+
+      '</div>';
+    d.querySelectorAll('[data-k]').forEach(function(inp){
+      inp.addEventListener('change', function(){
+        var k = inp.dataset.k;
+        p[k] = (k === 'type' || k === 'op') ? inp.value : (parseFloat(inp.value) || 0);
+        if (k === 'op' || k === 'type') renderPrims();
+        needGeom();
+      });
+    });
+    d.querySelector('.x').addEventListener('click', function(){ S.prims.splice(idx,1); renderPrims(); needGeom(); });
+    el.appendChild(d);
+  });
+}
+function num(k, v, step){ return '<input type="number" step="'+(step||0.05)+'" data-k="'+k+'" value="'+(+v).toFixed(3).replace(/\.?0+$/,'')+'">'; }
+$('addPrim').onclick = function(){ S.prims.push(P('box','add',[0,0,0],[0.3,0.3,0.3])); renderPrims(); needGeom(); };
+$('run').onclick = function(){ needGeom(0); };
+
+function loadPreset(pr){
+  S.prims = pr.prims(); renderPrims();
+  setDir(pr.th != null ? pr.th : 0, pr.ph != null ? pr.ph : 0);
+  S.spos = 0.5; $('spos').value = 500;
+  S.placeDipole = true;
+  needGeom(0);
+}
+PRESETS.forEach(function(pr){ var b = document.createElement('button'); b.textContent = pr.name; b.onclick = function(){ loadPreset(pr); }; $('presets').appendChild(b); });
+
+// ---------------- source ----------------
+function setSrc(s){
+  S.src = s;
+  document.querySelectorAll('#srcSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.s === s); });
+  $('dipRow').style.display = s === 'dipole' ? '' : 'none';
+  if (s === 'dipole' && S.geom && S.placeDipole !== false){ placeDipole('top'); }
+  buildQSeg(); labels();
+  if (induced()){ S.ind = null; flags.ind = true; }
+  flags.slice = true; S.slice = null;
+  updateResults(); colorVoxels(); updateSource3D(); updateArrow();
+  later(50);
+}
+document.querySelectorAll('#srcSeg button').forEach(function(b){ b.onclick = function(){ setSrc(b.dataset.s); }; });
+function placeDipole(where){
+  var g = S.geom; if (!g) return;
+  var c = [(g.mn[0]+g.mx[0])/2, (g.mn[1]+g.mx[1])/2, (g.mn[2]+g.mx[2])/2], ext = Math.max(g.mx[0]-g.mn[0], g.mx[1]-g.mn[1], g.mx[2]-g.mn[2]);
+  var p = where === 'top' ? [c[0], c[1], g.mx[2] + 0.3*ext] : [g.mx[0] + 0.3*ext, c[1], c[2]];
+  $('dpx').value = +p[0].toFixed(3); $('dpy').value = +p[1].toFixed(3); $('dpz').value = +p[2].toFixed(3);
+  S.placeDipole = false;
+  if (S.axis === 1){ S.spos = (p[1] - region().mn[1]) / (region().mx[1] - region().mn[1]); $('spos').value = Math.round(S.spos*1000); }
+}
+$('dipTop').onclick = function(){ placeDipole('top'); onDipMove(0); };
+$('dipSide').onclick = function(){ placeDipole('side'); onDipMove(0); };
+['dpx','dpy','dpz'].forEach(function(id){ $(id).addEventListener('input', function(){ S.placeDipole = false; onDipMove(); }); });
+function onDipMove(delay){ updateSource3D(); needInd(delay); }
+$('chi').addEventListener('input', function(){ updateResults(); needInd(); });
+
+// ---------------- direction ----------------
+function mhat(){ var t = S.theta*Math.PI/180, f = S.phi*Math.PI/180; return [Math.sin(t)*Math.cos(f), Math.sin(t)*Math.sin(f), Math.cos(t)]; }
+function setDir(th, ph){ S.theta = th; S.phi = ph; $('theta').value = th; $('phi').value = ph; onDir(); }
+function onDir(){
+  $('thetaO').textContent = S.theta + '°'; $('phiO').textContent = S.phi + '°';
+  var m = mhat(); $('mvec').textContent = '(' + m.map(function(v){ return (Math.abs(v)<5e-4?0:v).toFixed(3); }).join(', ') + ')';
+  updateArrow(); updateSource3D(); updateResults(); drawSlice(); updatePlane(); colorVoxels();
+}
+$('theta').oninput = function(){ S.theta = +this.value; onDir(); };
+$('phi').oninput = function(){ S.phi = +this.value; onDir(); };
+document.querySelectorAll('[data-dir]').forEach(function(b){ b.onclick = function(){
+  var d = b.dataset.dir; if (d==='x') setDir(90,0); else if (d==='y') setDir(90,90); else if (d==='z') setDir(0,0); else setDir(Math.round(Math.acos(1/Math.sqrt(3))*180/Math.PI),45);
+}; });
+
+// ---------------- labels / mode ----------------
+function setTex(id, html){ var el = $(id); if (!el) return; el.innerHTML = html; if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([el]).catch(function(){}); }
+function L(){ // symbols for the current mode
+  var mag = S.mode === 'mag';
+  return mag ? { M: 'M', H: 'H', Hd: 'H_d', B: 'B', src0: 'H₀', dip: 'm', mu: 'μ₀', ttl: '反磁場' }
+             : { M: 'P', H: 'E', Hd: 'E_d', B: 'D', src0: 'E₀', dip: 'p', mu: '1/ε₀', ttl: '反電場' };
+}
+function buildQSeg(){
+  var l = L(), opts;
+  if (!induced()) opts = [['H', l.Hd + '（反' + (S.mode==='mag'?'磁場':'電場') + '）'], ['B', l.B], ['Hm', l.Hd + '·' + (S.mode==='mag'?'m̂':'p̂')]];
+  else opts = [['Hind', '誘導場'], ['Htot', '全' + (S.mode==='mag'?'磁場':'電場') + ' ' + l.H], ['B', l.B], ['M', '誘導' + l.M]];
+  if (!opts.some(function(o){ return o[0] === S.q; })) S.q = opts[0][0];
+  $('qSeg').innerHTML = opts.map(function(o){ return '<button data-q="'+o[0]+'"'+(o[0]===S.q?' class="on"':'')+'>'+o[1]+'</button>'; }).join('');
+  $('qSeg').querySelectorAll('button').forEach(function(b){ b.onclick = function(){ S.q = b.dataset.q; buildQSeg(); drawSlice(); updatePlane(); }; });
+}
+function labels(){
+  var mag = S.mode === 'mag', l = L();
+  $('modeMag').classList.toggle('on', mag); $('modeEl').classList.toggle('on', !mag);
+  $('title').textContent = mag ? '反磁場シミュレーター' : '反電場シミュレーター';
+  document.querySelector('header .sub').textContent = mag ? '形状をつくり，一様磁化または外部磁場・スピンによる誘導磁化がつくる反磁場を数値計算します' : '形状をつくり，一様分極または外部電場・電気双極子による誘導分極がつくる反電場を数値計算します';
+  $('sSpont').textContent = mag ? '自発磁化' : '自発分極';
+  $('sUni').textContent = mag ? '一様外部磁場' : '一様外部電場';
+  $('sDip').textContent = mag ? '磁気スピン' : '電気双極子';
+  var st = { spont: mag ? '物体が一様な磁化 \\(\\mathbf M\\) をもつ（永久磁石）．' : '物体が一様な分極 \\(\\mathbf P\\) をもつ（エレクトレット・強誘電体）．',
+             uniform: mag ? '一様な外部磁場 \\(\\mathbf H_0\\)（大きさ 1）中に磁化率 \\(\\chi\\) の物体を置き，誘導磁化を解く．' : '一様な外部電場 \\(\\mathbf E_0\\)（大きさ 1）中に感受率 \\(\\chi_e\\) の誘電体を置き，誘導分極を解く．',
+             dipole: mag ? '点磁気双極子（スピン）\\(\\mathbf m\\)（\\(|\\mathbf m|=1\\)）の外部磁場で誘導磁化を解く．' : '点電気双極子 \\(\\mathbf p\\)（\\(|\\mathbf p|=1\\)）の外部電場で誘導分極を解く．' };
+  setTex('srcTxt', st[S.src]);
+  setTex('chiLbl', mag ? '磁化率 \\(\\chi\\)' : '電気感受率 \\(\\chi_e\\)');
+  $('chiNote').textContent = induced() ? (mag ? '（反磁性は負，> −1）' : '（ε_r − 1）') : '（右の一様近似の計算に使用）';
+  $('mHead').textContent = S.src === 'spont' ? (mag ? '磁化 M の向き' : '分極 P の向き') : (S.src === 'uniform' ? (mag ? '外部磁場 H₀ の向き' : '外部電場 E₀ の向き') : (mag ? 'スピン m の向き' : '双極子 p の向き'));
+  $('dipPosLbl').textContent = (mag ? 'スピン' : '双極子') + '位置';
+  $('legend3d').textContent = (induced() ? (S.src === 'uniform' ? '水色矢印＝' + l.src0 : '黄＝' + (mag ? 'スピン m' : '双極子 p')) + '　物体の色＝誘導' + l.M + ' の大きさ' : '赤矢印＝' + l.M) + '　軸：x 赤／y 緑／z 青';
+  $('thMag').style.display = mag ? '' : 'none'; $('thEl').style.display = mag ? 'none' : '';
+  setTex('nHead', mag ? '反磁場係数テンソル \\(\\mathsf N\\)' : '減分極係数テンソル \\(\\mathsf N\\)');
+  setTex('nmLbl', mag ? 'M 方向の係数 \\(N_m=\\hat{\\mathbf m}\\cdot\\mathsf N\\hat{\\mathbf m}\\)' : 'P 方向の係数 \\(N_p=\\hat{\\mathbf p}\\cdot\\mathsf N\\hat{\\mathbf p}\\)');
+  setTex('lblMean', mag ? '内部平均 \\(\\langle\\mathbf H_d\\rangle/M\\)' : '内部平均 \\(\\langle\\mathbf E_d\\rangle/(P/\\varepsilon_0)\\)');
+  $('parLbl').textContent = mag ? 'M 方向成分の平均' : 'P 方向成分の平均';
+  setTex('msLbl', mag ? '飽和磁化 \\(M_s\\) [kA/m]' : '分極 \\(P\\) [μC/cm²]');
+  setTex('eLbl', mag ? '静磁エネルギー密度 \\(\\tfrac{\\mu_0}{2}M_s^2N_m\\)' : '静電エネルギー密度 \\(\\tfrac{1}{2\\varepsilon_0}P^2N_m\\)');
+  setTex('kLbl', mag ? '形状異方性 \\(\\tfrac{\\mu_0}{2}M_s^2(N_{\\max}-N_{\\min})\\)' : '異方性 \\(\\tfrac{1}{2\\varepsilon_0}P^2(N_{\\max}-N_{\\min})\\)');
+  setTex('hdLbl', mag ? '内部反磁場の大きさ \\(\\mu_0 \\langle H_d\\rangle\\)' : '内部反電場の大きさ \\(\\langle E_d\\rangle\\)');
+  setTex('chiHead', mag ? '外部磁場中の線形磁性体（一様近似）' : '外部電場中の線形誘電体（一様近似）');
+  setTex('chiTxt', mag ? '\\(\\mathbf M=\\chi(\\mathsf I+\\chi\\mathsf N)^{-1}\\mathbf H_0\\) より，見かけの磁化率 \\(\\chi_{\\mathrm{app}}=\\hat{\\mathbf m}\\cdot\\chi(\\mathsf I+\\chi\\mathsf N)^{-1}\\hat{\\mathbf m}\\)．楕円体では厳密，それ以外は近似（厳密な解は「一様外部磁場」で計算）．'
+                      : '\\(\\mathbf P=\\varepsilon_0\\chi_e(\\mathsf I+\\chi_e\\mathsf N)^{-1}\\mathbf E_0\\) より，見かけの感受率 \\(\\chi_{\\mathrm{app}}=\\hat{\\mathbf p}\\cdot\\chi_e(\\mathsf I+\\chi_e\\mathsf N)^{-1}\\hat{\\mathbf p}\\)．楕円体では厳密，それ以外は近似（厳密な解は「一様外部電場」で計算）．');
+  setTex('inLbl', mag ? '内部場 \\(H_{\\mathrm{in}}/H_0\\)' : '内部場 \\(E_{\\mathrm{in}}/E_0\\)');
+  $('indCard').style.display = induced() ? '' : 'none';
+  $('enCard').style.display = induced() ? 'none' : '';
+  $('chiCard').style.display = induced() ? 'none' : '';
+  $('indHead').textContent = '誘導応答（' + (S.src === 'uniform' ? (mag ? '一様外部磁場' : '一様外部電場') : (mag ? '磁気スピン' : '電気双極子')) + '）';
+}
+function setMode(md){
+  S.mode = md; var mag = md === 'mag';
+  $('ms').value = mag ? 1710 : 26;
+  $('chi').value = mag ? 100 : 10;
+  buildQSeg(); labels();
+  if (induced()) needInd(0);
+  updateResults(); drawSlice(); updatePlane();
+}
+$('modeMag').onclick = function(){ if (S.mode !== 'mag') setMode('mag'); };
+$('modeEl').onclick = function(){ if (S.mode !== 'el') setMode('el'); };
+
+// ---------------- math helpers ----------------
+function matvec(M, v){ return [M[0]*v[0]+M[1]*v[1]+M[2]*v[2], M[3]*v[0]+M[4]*v[1]+M[5]*v[2], M[6]*v[0]+M[7]*v[1]+M[8]*v[2]]; }
+function dot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+function cross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function inv3(m){
+  var a=m[0],b=m[1],c=m[2],d=m[3],e=m[4],f=m[5],g=m[6],h=m[7],i=m[8];
+  var A=e*i-f*h, B=-(d*i-f*g), C=d*h-e*g, det=a*A+b*B+c*C;
+  return [A/det, -(b*i-c*h)/det, (b*f-c*e)/det, B/det, (a*i-c*g)/det, -(a*f-c*d)/det, C/det, -(a*h-b*g)/det, (a*e-b*d)/det];
+}
+function eigSym(M){
+  var a = [[M[0],(M[1]+M[3])/2,(M[2]+M[6])/2],[(M[1]+M[3])/2,M[4],(M[5]+M[7])/2],[(M[2]+M[6])/2,(M[5]+M[7])/2,M[8]]];
+  for (var sweep=0; sweep<50; sweep++){
+    var off = a[0][1]*a[0][1]+a[0][2]*a[0][2]+a[1][2]*a[1][2]; if (off < 1e-20) break;
+    for (var p=0;p<2;p++) for (var q=p+1;q<3;q++){
+      if (Math.abs(a[p][q]) < 1e-15) continue;
+      var th = (a[q][q]-a[p][p])/(2*a[p][q]), t = (th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1)), c = 1/Math.sqrt(t*t+1), s = t*c;
+      for (var k=0;k<3;k++){ var akp=a[k][p], akq=a[k][q]; a[k][p]=c*akp-s*akq; a[k][q]=s*akp+c*akq; }
+      for (var k2=0;k2<3;k2++){ var apk=a[p][k2], aqk=a[q][k2]; a[p][k2]=c*apk-s*aqk; a[q][k2]=s*apk+c*aqk; }
+    }
+  }
+  return [a[0][0],a[1][1],a[2][2]].sort(function(x,y){ return x-y; });
+}
+function fmt(v, d){ d = d==null?4:d; if (!isFinite(v)) return '–'; if (Math.abs(v) < 0.5*Math.pow(10,-d)) v = 0; return v.toFixed(d); }
+function fmtE(v){ if (!isFinite(v)) return '–'; var a = Math.abs(v); if (a === 0) return '0'; if (a >= 0.01 && a < 1e5) return v.toPrecision(4); return v.toExponential(3); }
+function vecS(v, d){ return '(' + v.map(function(x){ return fmt(x, d==null?4:d); }).join(', ') + ')'; }
+function vecE(v){ var mx = Math.max(Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2])); return '(' + v.map(function(x){ return Math.abs(x) < 1e-7*mx ? '0' : fmtE(x); }).join(', ') + ')'; }
+
+function ellipsoidN(a, b, c){
+  var S0 = Math.max(a,b,c)*Math.max(a,b,c), K = 4000, h = 1/K, r = [0,0,0], ax = [a,b,c];
+  for (var k = 0; k <= K; k++){
+    var x = k*h; if (x >= 1) continue;
+    var s = S0*x/(1-x), J = S0/((1-x)*(1-x)), D = Math.sqrt((a*a+s)*(b*b+s)*(c*c+s));
+    var w = (k===0||k===K) ? 1 : (k%2 ? 4 : 2);
+    for (var i=0;i<3;i++) r[i] += w * J / ((ax[i]*ax[i]+s)*D);
+  }
+  return r.map(function(v){ return a*b*c/2 * v*h/3; });
+}
+function aharoni(a, b, c){
+  var R=Math.sqrt(a*a+b*b+c*c), ab=Math.hypot(a,b), bc=Math.hypot(b,c), ac=Math.hypot(a,c), Lg=Math.log;
+  var v=(b*b-c*c)/(2*b*c)*Lg((R-a)/(R+a))+(a*a-c*c)/(2*a*c)*Lg((R-b)/(R+b))+b/(2*c)*Lg((ab+a)/(ab-a))+a/(2*c)*Lg((ab+b)/(ab-b))
+   +c/(2*a)*Lg((bc-b)/(bc+b))+c/(2*b)*Lg((ac-a)/(ac+a))+2*Math.atan(a*b/(c*R))+(a*a*a+b*b*b-2*c*c*c)/(3*a*b*c)
+   +(a*a+b*b-2*c*c)/(3*a*b*c)*R+c/(a*b)*(ac+bc)-(ab*ab*ab+bc*bc*bc+ac*ac*ac)/(3*a*b*c);
+  return v/Math.PI;
+}
+function singleRef(){ // analytic reference for single unrotated ellipsoid/box
+  if (S.prims.length !== 1) return null; var p = S.prims[0];
+  if (p.op !== 'add' || p.rx || p.ry || p.rz) return null;
+  var A = Math.abs(p.a), B = Math.abs(p.b), C = Math.abs(p.c);
+  if (p.type === 'ellipsoid') return { type: 'ellipsoid', N: ellipsoidN(A,B,C) };
+  if (p.type === 'box') return { type: 'box', N: [aharoni(B,C,A), aharoni(C,A,B), aharoni(A,B,C)] };
+  return null;
+}
+
+// ---------------- results ----------------
+function updateResults(){
+  var g = S.geom; if (!g) return;
+  var N = g.N, m = mhat(), mag = S.mode === 'mag', l = L();
+  var h = '<tr><th></th><th>x</th><th>y</th><th>z</th></tr>';
+  ['x','y','z'].forEach(function(r,i){ h += '<tr><th>'+r+'</th>'+[0,1,2].map(function(j){ return '<td>'+fmt(N[i*3+j])+'</td>'; }).join('')+'</tr>'; });
+  $('ntab').innerHTML = h;
+  var ev = eigSym(N);
+  $('eig').textContent = ev.map(function(v){ return fmt(v,4); }).join(', ');
+  $('trace').textContent = fmt(N[0]+N[4]+N[8], 4);
+  var Nm = dot(m, matvec(N, m)); $('nm').textContent = fmt(Nm, 4);
+  var ref = singleRef(), an;
+  if (ref){
+    var th = ref.N, nm = [N[0],N[4],N[8]];
+    an = '<table class="t"><tr><th>理論値との比較</th><th>N<sub>xx</sub></th><th>N<sub>yy</sub></th><th>N<sub>zz</sub></th></tr>'+
+      '<tr><th>数値</th>'+nm.map(function(v){ return '<td>'+fmt(v)+'</td>'; }).join('')+'</tr>'+
+      '<tr><th>'+(ref.type==='ellipsoid'?'楕円体（厳密）':'Aharoni（厳密）')+'</th>'+th.map(function(v){ return '<td>'+fmt(v)+'</td>'; }).join('')+'</tr>'+
+      '<tr><th>差</th>'+nm.map(function(v,i){ return '<td>'+(v-th[i]>=0?'+':'')+fmt(v-th[i])+'</td>'; }).join('')+'</tr></table>'+
+      '<p class="muted" style="margin:4px 0 0">'+(ref.type==='ellipsoid'?'楕円体の内部場は厳密に一様．差は主にボクセルの階段近似によるもので，分割数を増やすと小さくなります．':'直方体はボクセルで厳密に表せるので，差は体積平均の標本誤差だけです．')+'</p>';
+  } else an = '<p class="muted" style="margin:0">単一の（回転なし）楕円体または直方体のとき，理論値との比較を表示します．</p>';
+  $('analytic').innerHTML = an;
+  // spontaneous: interior stats & energy
+  var ns = g.ns, Gi = g.Gint, mean = [0,0,0], par = [], sp = 0;
+  for (var s=0;s<ns;s++){ var o=s*9, H=[Gi[o]*m[0]+Gi[o+1]*m[1]+Gi[o+2]*m[2], Gi[o+3]*m[0]+Gi[o+4]*m[1]+Gi[o+5]*m[2], Gi[o+6]*m[0]+Gi[o+7]*m[1]+Gi[o+8]*m[2]];
+    mean[0]+=H[0]/ns; mean[1]+=H[1]/ns; mean[2]+=H[2]/ns; par.push(H); }
+  var mabs = Math.hypot(mean[0],mean[1],mean[2]);
+  for (var s2=0;s2<ns;s2++){ var d0=par[s2][0]-mean[0], d1=par[s2][1]-mean[1], d2=par[s2][2]-mean[2]; sp += (d0*d0+d1*d1+d2*d2)/ns; }
+  $('hmean').textContent = vecS(mean, 3);
+  $('hpar').textContent = fmt(dot(mean,m),4);
+  $('hstd').textContent = mabs > 1e-9 ? (100*Math.sqrt(sp)/mabs).toFixed(1)+' %' : '–';
+  var ms = parseFloat($('ms').value) || 0, mu0 = 4e-7*Math.PI, eps0 = 8.8541878128e-12;
+  if (mag){
+    var Ms = ms*1e3;
+    $('edens').textContent = fmtE(0.5*mu0*Ms*Ms*Nm/1e3) + ' kJ/m³'; $('kshape').textContent = fmtE(0.5*mu0*Ms*Ms*(ev[2]-ev[0])/1e3) + ' kJ/m³';
+    $('hdabs').textContent = fmtE(mu0*Ms*mabs) + ' T';
+  } else {
+    var Pp = ms*1e-2;
+    $('edens').textContent = fmtE(Pp*Pp*Nm/(2*eps0)/1e6) + ' MJ/m³'; $('kshape').textContent = fmtE(Pp*Pp*(ev[2]-ev[0])/(2*eps0)/1e6) + ' MJ/m³';
+    $('hdabs').textContent = fmtE(Pp*mabs/eps0/1e6) + ' MV/m';
+  }
+  var chi = chiVal();
+  var Iv = inv3([1+chi*N[0], chi*N[1], chi*N[2], chi*N[3], 1+chi*N[4], chi*N[5], chi*N[6], chi*N[7], 1+chi*N[8]]);
+  var chiApprox = dot(m, matvec(Iv, m)) * chi;
+  $('chiApp').textContent = fmtE(chiApprox);
+  $('chiLim').textContent = Nm > 1e-9 ? fmtE(1/Nm) : '∞';
+  $('hin').textContent = fmtE(dot(m, matvec(Iv, m)));
+  if (induced()) updateIndResults(chiApprox, ref);
+}
+
+function updateIndResults(chiApprox, ref){
+  var el = $('indBody'), mag = S.mode === 'mag', l = L(), I = S.ind, g = S.geom, m = mhat();
+  if (S.indErr){ el.innerHTML = '<span class="err">' + S.indErr + '</span>'; return; }
+  if (!I){ el.innerHTML = '<span class="muted">計算中…</span>'; return; }
+  var V = g.volume, chi = I.chi, mom = I.mom, h = '';
+  var it = '反復 ' + I.iters.join(' / ') + ' 回（x/y/z 源），相対残差 ≤ ' + Math.max.apply(null, I.res).toExponential(1);
+  var mvec = matvec(mom, m);
+  // per-direction magnitudes
+  var Mb = I.Mb, n3 = g.occ.length, Mavg = [0,0,0], Mmax = 0, cnt = 0;
+  for (var v = 0; v < n3; v++) if (g.occ[v]){ var M = [0,0,0]; for (var k=0;k<3;k++){ M[0]+=m[k]*Mb[k][3*v]; M[1]+=m[k]*Mb[k][3*v+1]; M[2]+=m[k]*Mb[k][3*v+2]; }
+    Mavg[0]+=M[0]; Mavg[1]+=M[1]; Mavg[2]+=M[2]; cnt++; var a = Math.hypot(M[0],M[1],M[2]); if (a > Mmax) Mmax = a; }
+  Mavg = Mavg.map(function(x){ return x/cnt; });
+  if (I.src.kind === 'uniform'){
+    var u = mag ? 'H₀' : 'E₀', uM = mag ? 'M' : 'P/ε₀';
+    var chiApp = mom.map(function(x){ return x / V; });
+    h += '<table class="t"><tr><th>有効' + (mag?'磁化率':'感受率') + 'テンソル</th><th>x</th><th>y</th><th>z</th></tr>';
+    ['x','y','z'].forEach(function(r,i){ h += '<tr><th>'+r+'</th>'+[0,1,2].map(function(j){ var cv = chiApp[i*3+j], cmx = Math.max(Math.abs(chiApp[0]), Math.abs(chiApp[4]), Math.abs(chiApp[8])); return '<td>'+(Math.abs(cv) < 1e-7*cmx ? '0' : fmtE(cv))+'</td>'; }).join('')+'</tr>'; });
+    h += '</table><p class="muted" style="margin:4px 0 8px">\\(\\langle'+(mag?'\\mathbf M':'\\mathbf P/\\varepsilon_0')+'\\rangle=\\chi_{\\mathrm{eff}}'+(mag?'\\mathbf H_0':'\\mathbf E_0')+'\\)（全誘導モーメント／体積）</p>';
+    h += '<div class="kv">';
+    h += '<span>'+u+' 方向の有効値 \\(\\hat{\\mathbf h}\\cdot\\chi_{\\mathrm{eff}}\\hat{\\mathbf h}\\)</span><b>'+fmtE(dot(m, matvec(chiApp, m)))+'</b>';
+    h += '<span>一様近似 \\(\\chi(\\mathsf I+\\chi\\mathsf N)^{-1}\\)</span><b>'+fmtE(chiApprox)+'</b>';
+    if (ref && ref.type === 'ellipsoid'){ var ex = 0; for (var i=0;i<3;i++) ex += m[i]*m[i]*chi/(1+chi*ref.N[i]); h += '<span>楕円体の厳密解</span><b>'+fmtE(ex)+'</b>'; }
+    h += '<span>誘導モーメント / ('+u+'·ℓ³)</span><b>'+vecE(mvec)+'</b>';
+    h += '<span>平均 '+uM+' / '+u+'</span><b>'+vecE(Mavg)+'</b>';
+    h += '<span>最大 |'+uM+'| / '+u+'</span><b>'+fmtE(Mmax)+'</b>';
+    h += '</div>';
+  } else {
+    var sp = I.src.pos, Hs = matvec(I.Hs, m), F = [0,0,0];
+    for (var a=0;a<3;a++) for (var j=0;j<3;j++) for (var k2=0;k2<3;k2++) F[a] += m[j]*m[k2]*I.dH[a*9+j*3+k2];
+    var c = [(g.mn[0]+g.mx[0])/2, (g.mn[1]+g.mx[1])/2, (g.mn[2]+g.mx[2])/2], dvec = [c[0]-sp[0], c[1]-sp[1], c[2]-sp[2]], dl = Math.hypot(dvec[0],dvec[1],dvec[2]);
+    var Fr = dl > 0 ? dot(F, dvec)/dl : 0, U = -0.5*dot(m, Hs), tq = cross(m, Hs);
+    var sym = mag ? 'm' : 'p', fu = mag ? 'μ₀m²/ℓ⁴' : 'p²/(ε₀ℓ⁴)', eu = mag ? 'μ₀m²/ℓ³' : 'p²/(ε₀ℓ³)', hu = mag ? 'm/ℓ³' : 'p/(ε₀ℓ³)';
+    h += '<div class="kv">';
+    h += '<span>誘導モーメント / '+sym+'</span><b>'+vecE(mvec)+'</b>';
+    h += '<span>'+sym+' 位置での誘導場 / ('+hu+')</span><b>'+vecE(Hs)+'</b>';
+    h += '<span>'+sym+' が受ける力 / ('+fu+')</span><b>'+vecE(F)+'</b>';
+    h += '<span>物体の向きの成分</span><b>'+fmtE(Fr)+(Math.abs(Fr) > 1e-12 ? (Fr > 0 ? '　<span class="good">引力</span>' : '　<span class="err">斥力</span>') : '')+'</b>';
+    h += '<span>トルク '+sym+'×'+(mag?'μ₀H':'E')+'_ind / ('+eu+')</span><b>'+vecE(tq)+'</b>';
+    h += '<span>相互作用エネルギー \\(U\\) / ('+eu+')</span><b>'+fmtE(U)+'</b>';
+    h += '<span>最大 |'+(mag?'M':'P/ε₀')+'| / ('+hu+')</span><b>'+fmtE(Mmax)+'</b>';
+    h += '</div><p class="muted" style="margin:6px 0 0">'+(mag ? '常磁性・強磁性（χ&gt;0）は引き寄せ，反磁性（χ&lt;0）は押し返します．' : '誘電体（χ_e&gt;0）は双極子を常に引き寄せます．')+'単位：長さ ℓ は座標の単位，'+sym+' は双極子モーメントの大きさ．</p>';
+  }
+  h += '<p class="muted" style="margin:6px 0 0">' + it + '</p>';
+  el.innerHTML = h;
+  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([el]).catch(function(){});
+}
+$('ms').oninput = updateResults;
+
+// ---------------- slice drawing ----------------
+function viridis(t){
+  t = Math.max(0, Math.min(1, t));
+  var c = [[68,1,84],[72,40,120],[62,74,137],[49,104,142],[38,130,142],[31,158,137],[53,183,121],[109,205,89],[180,222,44],[253,231,37]];
+  var x = t*(c.length-1), i = Math.min(c.length-2, Math.floor(x)), f = x - i;
+  return [c[i][0]+(c[i+1][0]-c[i][0])*f, c[i][1]+(c[i+1][1]-c[i][1])*f, c[i][2]+(c[i+1][2]-c[i][2])*f];
+}
+function rdbu(t){
+  t = Math.max(-1, Math.min(1, t));
+  var c = [[5,48,97],[33,102,172],[67,147,195],[146,197,222],[209,229,240],[247,247,247],[253,219,199],[244,165,130],[214,96,77],[178,24,43],[103,0,31]];
+  var x = (t+1)/2*(c.length-1), i = Math.min(c.length-2, Math.floor(x)), f = x - i;
+  return [c[i][0]+(c[i+1][0]-c[i][0])*f, c[i][1]+(c[i+1][1]-c[i][1])*f, c[i][2]+(c[i+1][2]-c[i][2])*f];
+}
+var off = document.createElement('canvas'), fieldCache = null;
+function mv9(G, o, m){ return [G[o]*m[0]+G[o+1]*m[1]+G[o+2]*m[2], G[o+3]*m[0]+G[o+4]*m[1]+G[o+5]*m[2], G[o+6]*m[0]+G[o+7]*m[1]+G[o+8]*m[2]]; }
+function fieldAt(idx, m){
+  var sl = S.slice;
+  if (sl.kind !== 'ind'){
+    var F = mv9(sl.G, idx*9, m);
+    if (S.q === 'B' && sl.inside[idx]){ F[0]+=m[0]; F[1]+=m[1]; F[2]+=m[2]; }
+    return F;
+  }
+  var Hi = mv9(sl.G, idx*9, m);
+  if (S.q === 'Hind') return Hi;
+  var M = [0,0,0], v = sl.vox[idx];
+  if (v >= 0 && S.ind){ var Mb = S.ind.Mb; for (var k=0;k<3;k++){ M[0]+=m[k]*Mb[k][3*v]; M[1]+=m[k]*Mb[k][3*v+1]; M[2]+=m[k]*Mb[k][3*v+2]; } }
+  if (S.q === 'M') return M;
+  var H0 = mv9(sl.G0, idx*9, m), H = [H0[0]+Hi[0], H0[1]+Hi[1], H0[2]+Hi[2]];
+  if (S.q === 'Htot') return H;
+  return [H[0]+M[0], H[1]+M[1], H[2]+M[2]];
+}
+function percentile(arr, p){ var a = Array.from(arr).filter(isFinite).sort(function(x,y){ return x-y; }); return a.length ? a[Math.min(a.length-1, Math.floor(p*a.length))] : 1; }
+function sliceValid(){ var sl = S.slice; if (!sl) return false; if ((sl.kind === 'ind') !== induced()) return false; if (sl.kind === 'ind' && !S.ind) return false; return true; }
+
+function drawSlice(){
+  var cv = $('slice'), ctx = cv.getContext('2d');
+  if (!sliceValid()){ return; }
+  var sl = S.slice, m = mhat(), nu = sl.nu, nv = sl.nv, uv = uvAxes(sl.axis);
+  var Lu = sl.rmx[uv[0]]-sl.rmn[uv[0]], Lv = sl.rmx[uv[1]]-sl.rmn[uv[1]];
+  var W = 600, H = Math.round(W*Lv/Lu); if (H > 600){ H = 600; W = Math.round(600*Lu/Lv); }
+  if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  cv.style.aspectRatio = W + ' / ' + H;
+  var N = nu*nv, vals = new Float32Array(N), Fs = new Array(N);
+  for (var i=0;i<N;i++){ var F = fieldAt(i, m); Fs[i] = F; vals[i] = S.q === 'Hm' ? dot(F, m) : Math.hypot(F[0],F[1],F[2]); }
+  var logc = $('logc').checked, vmax;
+  if (S.q === 'Hm') vmax = percentile(vals.map(Math.abs), 0.985) || 1;
+  else if (S.q === 'M'){ var inv = []; for (var q=0;q<N;q++) if (sl.inside[q]) inv.push(vals[q]); vmax = percentile(inv, 0.99) || 1; }
+  else vmax = percentile(vals, 0.985) || 1;
+  var vmin = logc ? vmax*1e-3 : 0;
+  fieldCache = { Fs: Fs, vals: vals, vmax: vmax, vmin: vmin, logc: logc, W: W, H: H };
+  off.width = nu; off.height = nv;
+  var oc = off.getContext('2d'), img = oc.createImageData(nu, nv);
+  for (var jv=0;jv<nv;jv++) for (var iu=0;iu<nu;iu++){
+    var idx = jv*nu+iu, v = vals[idx], col;
+    if (S.q === 'Hm'){
+      var t = v/vmax; if (logc){ var s = t<0?-1:1, aa = Math.abs(v); t = aa < vmin ? 0 : s*Math.log(aa/vmin)/Math.log(vmax/vmin); }
+      col = rdbu(t);
+    } else if (S.q === 'M' && !sl.inside[idx]) col = [22,26,34];
+    else {
+      var t2 = logc ? (v<=vmin?0:Math.log(v/vmin)/Math.log(vmax/vmin)) : v/vmax;
+      col = viridis(t2);
+    }
+    var p = ((nv-1-jv)*nu+iu)*4; img.data[p]=col[0]; img.data[p+1]=col[1]; img.data[p+2]=col[2]; img.data[p+3]=255;
+  }
+  oc.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(off, 0, 0, W, H);
+  var cw = W/nu, ch = H/nv, ins = sl.inside;
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.6; ctx.beginPath();
+  for (var j=0;j<nv;j++) for (var i2=0;i2<nu;i2++){
+    var a = ins[j*nu+i2];
+    if (i2+1<nu && ins[j*nu+i2+1] !== a){ var x = (i2+1)*cw; ctx.moveTo(x, H-j*ch); ctx.lineTo(x, H-(j+1)*ch); }
+    if (j+1<nv && ins[(j+1)*nu+i2] !== a){ var y = H-(j+1)*ch; ctx.moveTo(i2*cw, y); ctx.lineTo((i2+1)*cw, y); }
+  }
+  ctx.stroke();
+  if ($('arrows').checked){
+    var step = Math.max(1, Math.round(Math.max(nu,nv)/22)), Lr = step*Math.min(cw,ch)*0.9;
+    for (var jj=Math.floor(step/2); jj<nv; jj+=step) for (var ii=Math.floor(step/2); ii<nu; ii+=step){
+      var id2 = jj*nu+ii; if (S.q === 'M' && !ins[id2]) continue;
+      var F2 = Fs[id2], fu = F2[uv[0]], fv = F2[uv[1]], mg = Math.hypot(fu,fv);
+      if (mg < 1e-12) continue;
+      var len = Lr*Math.min(1, Math.sqrt(mg/vmax)), cx = (ii+0.5)*cw, cy = H-(jj+0.5)*ch, dx = fu/mg*len, dy = -fv/mg*len;
+      drawArrow(ctx, cx-dx/2, cy-dy/2, cx+dx/2, cy+dy/2);
+    }
+  }
+  var l = L(), mu = m[uv[0]], mvv = m[uv[1]], mm = Math.hypot(mu,mvv), an = ['x','y','z'];
+  ctx.font = '600 13px system-ui, sans-serif';
+  var lbl = S.src === 'spont' ? l.M : (S.src === 'uniform' ? l.src0 : l.dip);
+  var colS = S.src === 'spont' ? '#ff6b3d' : (S.src === 'uniform' ? '#5fd3f3' : '#ffd23f');
+  if (S.src !== 'dipole'){
+    if (mm > 0.05){ drawArrow(ctx, 22, H-22, 22+mu/mm*34*Math.max(mm,.35), H-22-mvv/mm*34*Math.max(mm,.35), colS, 3); ctx.fillStyle = colS; ctx.fillText(lbl+'（面内射影）', 62, H-14); }
+    else { ctx.strokeStyle = colS; ctx.fillStyle = colS; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(24, H-24, 6, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(24,H-24,2,0,7); ctx.fill(); ctx.fillText(lbl+' は断面に垂直', 38, H-19); }
+  } else {
+    var dp = dipPos(), px = (dp[uv[0]]-sl.rmn[uv[0]])/Lu*W, py = H - (dp[uv[1]]-sl.rmn[uv[1]])/Lv*H;
+    var inPlane = Math.abs(dp[sl.axis]-sl.coord) < 0.04*Math.max(Lu,Lv);
+    ctx.strokeStyle = colS; ctx.fillStyle = colS; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); inPlane ? ctx.fill() : ctx.stroke();
+    if (mm > 0.05) drawArrow(ctx, px - mu/mm*16*mm, py + mvv/mm*16*mm, px + mu/mm*22*mm, py - mvv/mm*22*mm, colS, 2.5);
+    ctx.fillStyle = colS; ctx.fillText(lbl + (inPlane ? '' : '（断面外，投影）'), px + 10, py - 10);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '12px system-ui, sans-serif';
+  ctx.fillText(an[uv[0]] + ' →', W-34, H-8); ctx.fillText('↑ ' + an[uv[1]], 8, 34);
+  drawCbar();
+  $('sposO').textContent = an[sl.axis] + '=' + sl.coord.toFixed(3);
+}
+function drawArrow(ctx, x0, y0, x1, y1, col, lw){
+  var dx = x1-x0, dy = y1-y0, l = Math.hypot(dx,dy); if (l < 1.5) return;
+  var hx = dx/l, hy = dy/l, hs = Math.min(7, 0.4*l+2);
+  ctx.strokeStyle = col || 'rgba(255,255,255,0.92)'; ctx.fillStyle = col || 'rgba(255,255,255,0.92)'; ctx.lineWidth = lw || 1.3;
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1-hx*hs*0.6, y1-hy*hs*0.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1-hx*hs-hy*hs*0.5, y1-hy*hs+hx*hs*0.5); ctx.lineTo(x1-hx*hs+hy*hs*0.5, y1-hy*hs-hx*hs*0.5); ctx.closePath(); ctx.fill();
+}
+function unitTxt(){
+  var mag = S.mode === 'mag';
+  if (!induced()) return { H: mag ? 'M' : 'P/ε₀', B: mag ? 'μ₀M' : 'P' }[S.q === 'B' ? 'B' : 'H'];
+  if (S.src === 'uniform') return mag ? (S.q === 'B' ? 'μ₀H₀' : 'H₀') : (S.q === 'B' ? 'ε₀E₀' : 'E₀');
+  return mag ? (S.q === 'B' ? 'μ₀m/ℓ³' : 'm/ℓ³') : (S.q === 'B' ? 'p/ℓ³' : 'p/(ε₀ℓ³)');
+}
+function qName(){
+  var mag = S.mode === 'mag';
+  return { H: mag ? 'H_d' : 'E_d', B: mag ? 'B' : 'D', Hm: mag ? 'H_d·m̂' : 'E_d·p̂', Hind: mag ? 'H_ind' : 'E_ind', Htot: mag ? 'H' : 'E', M: mag ? 'M' : 'P/ε₀' }[S.q];
+}
+function drawCbar(){
+  var cv = $('cbar'), ctx = cv.getContext('2d'), W = cv.width = cv.clientWidth*2 || 600, H = cv.height = 68, fc = fieldCache;
+  ctx.clearRect(0,0,W,H); if (!fc) return;
+  var x0 = 20, x1 = W-20;
+  for (var x = x0; x < x1; x++){
+    var t = (x-x0)/(x1-x0), col = S.q === 'Hm' ? rdbu(2*t-1) : viridis(t);
+    ctx.fillStyle = 'rgb('+col.map(Math.round).join(',')+')'; ctx.fillRect(x, 4, 1, 22);
+  }
+  ctx.fillStyle = '#5f6878'; ctx.font = '22px system-ui, sans-serif'; ctx.textBaseline = 'top';
+  var lo, mid, hi;
+  if (S.q === 'Hm'){ lo = '−'+fc.vmax.toPrecision(3); hi = '+'+fc.vmax.toPrecision(3); mid = '0'; }
+  else { lo = fc.logc ? fc.vmin.toPrecision(2) : '0'; hi = fc.vmax.toPrecision(3); mid = fc.logc ? (Math.sqrt(fc.vmin*fc.vmax)).toPrecision(2) : (fc.vmax/2).toPrecision(3); }
+  var nm = S.q === 'Hm' ? qName() : '|' + qName() + '|';
+  ctx.textAlign = 'left'; ctx.fillText(lo, x0, 32); ctx.textAlign = 'right'; ctx.fillText(hi + ' ≥', x1, 32);
+  ctx.textAlign = 'center'; ctx.fillText(nm + ' / (' + unitTxt() + ')   中央 ' + mid, W/2, 32);
+}
+$('slice').addEventListener('mousemove', function(e){
+  var sl = S.slice, fc = fieldCache; if (!sliceValid() || !fc) return;
+  var r = this.getBoundingClientRect(), fx = (e.clientX - r.left)/r.width, fy = 1 - (e.clientY - r.top)/r.height;
+  var iu = Math.min(sl.nu-1, Math.max(0, Math.floor(fx*sl.nu))), jv = Math.min(sl.nv-1, Math.max(0, Math.floor(fy*sl.nv)));
+  var uv = uvAxes(sl.axis), idx = jv*sl.nu+iu, F = fc.Fs[idx], an = ['x','y','z'];
+  var pu = sl.rmn[uv[0]] + (iu+0.5)*(sl.rmx[uv[0]]-sl.rmn[uv[0]])/sl.nu, pv = sl.rmn[uv[1]] + (jv+0.5)*(sl.rmx[uv[1]]-sl.rmn[uv[1]])/sl.nv;
+  $('readout').textContent = an[uv[0]]+'='+pu.toFixed(3)+'  '+an[uv[1]]+'='+pv.toFixed(3)+'  '+(sl.inside[idx]?'［内部］':'［外部］')+'\n'+qName()+' / ('+unitTxt()+') = ('+F.map(function(v){ return (v>=0?' ':'')+fmtE(v); }).join(', ')+')  |…| = '+fmtE(Math.hypot(F[0],F[1],F[2]));
+});
+document.querySelectorAll('#axisSeg button').forEach(function(b){ b.onclick = function(){
+  document.querySelectorAll('#axisSeg button').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on');
+  S.axis = +b.dataset.a; S.spos = defaultSpos(); $('spos').value = Math.round(S.spos*1000); needSlice(); updateClip();
+}; });
+$('spos').oninput = function(){ S.spos = this.value/1000; updateClip(); if (S.geom){ var R = region(); $('sposO').textContent = ['x','y','z'][S.axis]+'='+(R.mn[S.axis]+S.spos*(R.mx[S.axis]-R.mn[S.axis])).toFixed(3); } needSlice(); };
+$('arrows').onchange = function(){ drawSlice(); updatePlane(); };
+$('logc').onchange = function(){ drawSlice(); updatePlane(); };
+$('rsel').onchange = needSlice;
+$('nsel').onchange = function(){ needGeom(); };
+$('pad').oninput = function(){ S.pad = +this.value; $('padO').textContent = S.pad.toFixed(2); needSlice(); };
+function defaultSpos(){
+  if (!S.geom) return 0.5;
+  var R = region(), g = S.geom, ax = S.axis, c = (g.mn[ax]+g.mx[ax])/2;
+  if (S.src === 'dipole') c = dipPos()[ax];
+  return (c - R.mn[ax])/(R.mx[ax]-R.mn[ax]);
+}
+
+// ---------------- 3D ----------------
+var three = null;
+function init3D(){
+  if (!window.THREE) { $('view3d').insertAdjacentHTML('beforeend','<p style="color:#fff;padding:16px">3D ライブラリを読み込めませんでした．断面図と数値結果は利用できます．</p>'); return; }
+  var el = $('view3d'), renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+  renderer.localClippingEnabled = true;
+  el.appendChild(renderer.domElement);
+  var scene = new THREE.Scene(); scene.background = new THREE.Color(0x11151d);
+  var cam = new THREE.PerspectiveCamera(40, 1, 0.01, 100); cam.up.set(0,0,1); cam.position.set(3.2, -3.6, 2.4);
+  var ctr = new THREE.OrbitControls(cam, renderer.domElement); ctr.enableDamping = true;
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  var dl = new THREE.DirectionalLight(0xffffff, 0.8); dl.position.set(2,-3,4); scene.add(dl);
+  var dl2 = new THREE.DirectionalLight(0xffffff, 0.3); dl2.position.set(-3,2,-2); scene.add(dl2);
+  var clipPlane = new THREE.Plane(new THREE.Vector3(0,0,-1), 0);
+  var mat = new THREE.MeshStandardMaterial({ color: 0xb8c4d6, roughness: 0.55, metalness: 0.1, transparent: true, opacity: 0.55, clippingPlanes: [], side: THREE.DoubleSide });
+  var tex = new THREE.CanvasTexture($('slice')); tex.minFilter = THREE.LinearFilter;
+  var pmat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, opacity: 0.93 });
+  var plane = new THREE.Mesh(new THREE.PlaneGeometry(1,1), pmat); scene.add(plane);
+  var group = new THREE.Group(); scene.add(group);
+  function mkArrow(col){
+    var a = new THREE.ArrowHelper(new THREE.Vector3(0,0,1), new THREE.Vector3(), 1, col, 0.25, 0.12);
+    [a.line, a.cone].forEach(function(o){ o.material.depthTest = false; o.material.transparent = true; o.renderOrder = 10; });
+    return a;
+  }
+  var arrow = mkArrow(0xff6b3d); scene.add(arrow);
+  var srcGroup = new THREE.Group(); scene.add(srcGroup);
+  var dipArrow = mkArrow(0xffd23f), dipBall = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+  srcGroup.add(dipArrow); srcGroup.add(dipBall);
+  var uniArrows = []; for (var i=0;i<5;i++){ var ua = mkArrow(0x5fd3f3); uniArrows.push(ua); srcGroup.add(ua); }
+  var axes = new THREE.AxesHelper(0.5); scene.add(axes);
+  three = { renderer: renderer, scene: scene, cam: cam, ctr: ctr, mat: mat, plane: plane, tex: tex, group: group, arrow: arrow, axes: axes, clip: clipPlane,
+            dipArrow: dipArrow, dipBall: dipBall, uniArrows: uniArrows, center: new THREE.Vector3(), size: 1, mesh: null, surf: null };
+  function resize(){ var w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); cam.aspect = w/h; cam.updateProjectionMatrix(); }
+  window.addEventListener('resize', resize); resize();
+  (function loop(){ requestAnimationFrame(loop); ctr.update(); renderer.render(scene, cam); })();
+}
+function buildVoxels(){
+  if (!three) return; var g = S.geom, n = g.n, occ = g.occ;
+  while (three.group.children.length){ var c = three.group.children.pop(); c.geometry && c.geometry.dispose(); }
+  var list = [];
+  function at(i,j,k){ if (i<0||j<0||k<0||i>=n||j>=n||k>=n) return 0; return occ[i+n*(j+n*k)]; }
+  for (var k=0;k<n;k++) for (var j=0;j<n;j++) for (var i=0;i<n;i++) if (occ[i+n*(j+n*k)]){
+    if (!(at(i-1,j,k)&&at(i+1,j,k)&&at(i,j-1,k)&&at(i,j+1,k)&&at(i,j,k-1)&&at(i,j,k+1))) list.push(i+n*(j+n*k));
+  }
+  var geo = new THREE.BoxGeometry(g.d[0], g.d[1], g.d[2]), cnt = list.length;
+  var mesh = new THREE.InstancedMesh(geo, three.mat, cnt), M4 = new THREE.Matrix4(), col = new THREE.Color(1,1,1);
+  for (var q=0;q<cnt;q++){ var v = list[q], ii = v % n, jj = Math.floor(v/n) % n, kk = Math.floor(v/(n*n));
+    M4.makeTranslation(g.mn[0]+(ii+0.5)*g.d[0], g.mn[1]+(jj+0.5)*g.d[1], g.mn[2]+(kk+0.5)*g.d[2]); mesh.setMatrixAt(q, M4); mesh.setColorAt(q, col); }
+  mesh.instanceMatrix.needsUpdate = true; mesh.visible = $('showVox').checked;
+  three.group.add(mesh); three.mesh = mesh; three.surf = list;
+  var ext = Math.max(g.mx[0]-g.mn[0], g.mx[1]-g.mn[1], g.mx[2]-g.mn[2]);
+  var c3 = new THREE.Vector3((g.mn[0]+g.mx[0])/2, (g.mn[1]+g.mx[1])/2, (g.mn[2]+g.mx[2])/2);
+  three.group.add(new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(g.mn[0],g.mn[1],g.mn[2]), new THREE.Vector3(g.mx[0],g.mx[1],g.mx[2])), 0x4b5568));
+  var refit = Math.abs(ext - three.size) / Math.max(ext, three.size) > 0.25 || three.center.distanceTo(c3) > 0.3*ext;
+  three.center.copy(c3); three.size = ext;
+  three.axes.position.set(g.mn[0]-0.15*ext, g.mn[1]-0.15*ext, g.mn[2]-0.15*ext); three.axes.scale.setScalar(ext*0.6);
+  if (refit || !three.fitted){
+    var dir = three.cam.position.clone().sub(three.ctr.target).normalize();
+    three.ctr.target.copy(c3); three.cam.position.copy(c3).add(dir.multiplyScalar(ext*3.6)); three.fitted = true;
+  }
+  colorVoxels(); updateArrow(); updateClip(); updateSource3D();
+}
+function colorVoxels(){
+  if (!three || !three.mesh) return;
+  var mesh = three.mesh, list = three.surf, col = new THREE.Color();
+  if (induced() && S.ind && S.ind.Mb && S.geom && S.ind.Mb[0].length === 3*S.geom.occ.length){
+    var Mb = S.ind.Mb, m = mhat(), mags = new Float32Array(list.length);
+    for (var q=0;q<list.length;q++){ var v = list[q], M = [0,0,0]; for (var k=0;k<3;k++){ M[0]+=m[k]*Mb[k][3*v]; M[1]+=m[k]*Mb[k][3*v+1]; M[2]+=m[k]*Mb[k][3*v+2]; } mags[q] = Math.hypot(M[0],M[1],M[2]); }
+    var mx = percentile(mags, 0.98) || 1;
+    for (var q2=0;q2<list.length;q2++){ var c = viridis(mags[q2]/mx); col.setRGB(c[0]/255, c[1]/255, c[2]/255); mesh.setColorAt(q2, col); }
+    three.mat.color.set(0xffffff); three.mat.opacity = 0.9;
+  } else {
+    col.setRGB(1,1,1); for (var q3=0;q3<list.length;q3++) mesh.setColorAt(q3, col);
+    three.mat.color.set(0xb8c4d6); three.mat.opacity = 0.55;
+  }
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
+function updateArrow(){
+  if (!three || !S.geom) return; var m = mhat();
+  three.arrow.visible = S.src === 'spont';
+  three.arrow.position.copy(three.center).sub(new THREE.Vector3(m[0],m[1],m[2]).multiplyScalar(three.size*0.45));
+  three.arrow.setDirection(new THREE.Vector3(m[0],m[1],m[2])); three.arrow.setLength(three.size*0.9, three.size*0.16, three.size*0.08);
+}
+function updateSource3D(){
+  if (!three || !S.geom) return;
+  var m = mhat(), md = new THREE.Vector3(m[0],m[1],m[2]), ext = three.size;
+  var dip = S.src === 'dipole', uni = S.src === 'uniform';
+  three.dipArrow.visible = three.dipBall.visible = dip;
+  three.uniArrows.forEach(function(a){ a.visible = uni; });
+  if (dip){
+    var p = dipPos(), pv = new THREE.Vector3(p[0],p[1],p[2]), L0 = 0.32*ext;
+    three.dipBall.position.copy(pv); three.dipBall.scale.setScalar(0.035*ext);
+    three.dipArrow.position.copy(pv).sub(md.clone().multiplyScalar(L0/2)); three.dipArrow.setDirection(md); three.dipArrow.setLength(L0, 0.1*ext, 0.05*ext);
+  }
+  if (uni){
+    // arrows on a plane perpendicular to H0, upstream of the body
+    var t1 = new THREE.Vector3(1,0,0); if (Math.abs(md.dot(t1)) > 0.9) t1.set(0,1,0);
+    t1.sub(md.clone().multiplyScalar(md.dot(t1))).normalize(); var t2 = md.clone().cross(t1);
+    var offs = [[0,0],[1,0],[-1,0],[0,1],[0,-1]], Lu = 0.45*ext;
+    three.uniArrows.forEach(function(a, i){
+      var o = offs[i], pos = three.center.clone().sub(md.clone().multiplyScalar(0.95*ext)).add(t1.clone().multiplyScalar(o[0]*0.45*ext)).add(t2.clone().multiplyScalar(o[1]*0.45*ext));
+      a.position.copy(pos); a.setDirection(md); a.setLength(Lu, 0.1*ext, 0.05*ext);
+    });
+  }
+}
+function updateClip(){
+  if (!three || !S.geom) return;
+  var R = region(), ax = S.axis, c = R.mn[ax] + S.spos*(R.mx[ax]-R.mn[ax]), nrm = new THREE.Vector3(); nrm.setComponent(ax, -1);
+  three.clip.set(nrm, c);
+  three.mat.clippingPlanes = $('clip').checked ? [three.clip] : []; three.mat.needsUpdate = true;
+}
+function updatePlane(){
+  if (!three || !sliceValid()) return;
+  var sl = S.slice, ax = sl.axis, uv = uvAxes(ax), p = three.plane;
+  var Lu = sl.rmx[uv[0]]-sl.rmn[uv[0]], Lv = sl.rmx[uv[1]]-sl.rmn[uv[1]];
+  p.geometry.dispose(); p.geometry = new THREE.PlaneGeometry(Lu, Lv);
+  var e = [new THREE.Vector3(1,0,0), new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,1)];
+  var ex = e[uv[0]], ey = e[uv[1]], ez = ex.clone().cross(ey);
+  p.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ex, ey, ez));
+  var pos = [0,0,0]; pos[ax] = sl.coord; pos[uv[0]] = (sl.rmn[uv[0]]+sl.rmx[uv[0]])/2; pos[uv[1]] = (sl.rmn[uv[1]]+sl.rmx[uv[1]])/2;
+  p.position.set(pos[0], pos[1], pos[2]); p.visible = $('showPlane').checked;
+  three.tex.needsUpdate = true;
+}
+$('clip').onchange = updateClip;
+$('showVox').onchange = function(){ if (three && three.mesh) three.mesh.visible = this.checked; };
+$('showPlane').onchange = function(){ if (three) three.plane.visible = this.checked; };
+
+function onGeom(){
+  var g = S.geom;
+  $('geomInfo').innerHTML = '外接箱 ' + [0,1,2].map(function(i){ return (g.mx[i]-g.mn[i]).toFixed(2); }).join(' × ') + '，ボクセル ' + g.count.toLocaleString() + ' 個，帯電長方形 ' + g.nf.toLocaleString() + ' 枚，平均の標本点 ' + g.ns.toLocaleString() + ' 点';
+  if (S.placeDipole) placeDipole('top');
+  buildVoxels(); updateResults();
+  S.spos = defaultSpos(); $('spos').value = Math.round(S.spos*1000);
+}
+
+// ---------------- start ----------------
+init3D();
+buildQSeg(); labels();
+loadPreset(PRESETS[8]);
+})();
+</script>
+</body>
+</html>
