@@ -177,6 +177,13 @@ kbd.k{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border
 .field small{color:var(--muted)}
 .field input[type=text],.field input[type=url],.field input[type=number],.field textarea{border:1px solid var(--line);border-radius:5px;padding:6px 9px;background:var(--code-bg)}
 .field textarea{font-family:var(--mono);font-size:12.5px;min-height:96px;resize:vertical}
+.modal.wide{width:min(780px,100%)}
+#ltxSrc{min-height:300px;max-height:55vh;line-height:1.5;tab-size:2;white-space:pre;overflow:auto}
+.ltx-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.ltx-row small{color:var(--muted)}
+.ltx-opts{display:grid;gap:6px}
+.ltx-warn{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.ltx-warn li{line-height:1.55}
 .radio{display:grid;gap:8px}
 .radio label{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
 .radio label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
@@ -223,6 +230,23 @@ body.site .plain-only{display:none}
 body.site #docTitle{flex:0 1 240px}
 .paper.site #ed h2{counter-increment:h2n}
 .paper.site #ed h2::before{content:"#" counter(h2n);font-family:var(--mono);font-size:.55em;font-weight:500;color:var(--muted);margin-right:.6em;vertical-align:middle}
+.blog-opt{margin-top:10px;font-family:var(--ui);font-size:13px}
+.blog-switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--ink)}
+.blog-switch input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+.blog-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--code-bg)}
+.blog-fields[hidden]{display:none}
+.blog-fields label{display:grid;gap:4px;color:var(--muted);font-size:12px}
+.blog-fields label.wide,.blog-fields .wide{grid-column:1 / -1}
+.blog-fields input{font:inherit;font-size:13.5px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:6px 8px;min-width:0}
+.blog-fields input:focus{outline:none;border-color:var(--accent)}
+.blog-suggest{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.blog-suggest .lbl{color:var(--muted);font-size:12px}
+.blog-suggest button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:1px 10px;cursor:pointer}
+.blog-suggest button:hover{border-color:var(--accent);color:var(--accent)}
+.blog-suggest button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.blog-actions{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.blog-hint{color:var(--muted);font-size:12px;line-height:1.5}
+@media (max-width: 600px){.blog-fields{grid-template-columns:minmax(0,1fr)}}
 .paper.site #ed h2[data-toc="no"]::after{content:"目次外";font-family:var(--ui);font-size:.5em;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 .6em;margin-left:.6em;vertical-align:middle}
 
 @media (max-width: 820px){
@@ -240,6 +264,11 @@ body.site #docTitle{flex:0 1 240px}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#060914">
 </head>
 <body>
 <header class="top">
@@ -261,7 +290,8 @@ body.site #docTitle{flex:0 1 240px}
   <div class="group">
     <button class="btn ghost" id="btnNew" type="button">新規</button>
     <button class="btn" id="btnOpen" type="button">開く…</button>
-    <input type="file" id="fileOpen" accept=".html,.htm,.xhtml,.txt,.md" hidden>
+    <input type="file" id="fileOpen" accept=".html,.htm,.xhtml,.txt,.md,.tex" hidden>
+    <button class="btn" id="btnLatex" type="button" title="LaTeX のソースを HTML に変換して取り込みます">LaTeX から変換…</button>
     <label class="inline" for="fmt">書き出し
       <select id="fmt">
         <option value="tex">TeX \( \) \[ \]（MathJax）</option>
@@ -320,6 +350,20 @@ body.site #docTitle{flex:0 1 240px}
       <div class="site-head">
         <span class="home">ホーム</span>
         <input id="h1Input" type="text" aria-label="大見出し（空欄ならタイトルと同じ）" title="大見出し。空欄ならタイトルと同じになります">
+        <div class="blog-opt">
+          <label class="blog-switch"><input type="checkbox" id="blogOn"> ブログを作成する</label>
+          <div class="blog-fields" id="blogFields" hidden>
+            <label>記事の URL <input id="blogUrl" type="text" placeholder="/blog/3/" autocomplete="off" spellcheck="false"></label>
+            <label>公開日 <input id="blogDate" type="date"></label>
+            <label class="wide">タグ（カンマ区切り） <input id="blogTags" type="text" placeholder="物理, 体験記" autocomplete="off"></label>
+            <div class="blog-suggest wide" id="blogSuggest" hidden></div>
+            <label class="wide">一覧に出す説明（省略可） <input id="blogSummary" type="text" placeholder="記事の内容を一言で" autocomplete="off"></label>
+            <div class="blog-actions wide">
+              <button class="btn" id="btnPostEntry" type="button">posts.js への追記をコピー</button>
+              <span class="blog-hint">書き出す HTML にタグとブログ用の 2 行が入ります。一覧と検索に載せるには、コピーした内容を <code>/blog/posts.js</code> に貼ってください。</span>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="paper-grid">
         <aside class="toc" aria-label="目次">
@@ -393,6 +437,880 @@ body.site #docTitle{flex:0 1 240px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script>
+/*
+  LaTeX → HTML 変換 (数式 HTML エディタ用)
+  ------------------------------------------------------------
+  latexToHTML(source, options) → { html, title, author, date, macros, warnings, stats }
+
+  ・数式は <span class="mx" data-tex="…"> (エディタの数式ノード) にする.
+    番号付きの式は \tag{n} を付け, \label / \ref / \eqref を解決する.
+  ・節, リスト, 定理環境, 図表, 脚注, 参考文献など, 文書でよく使う命令を HTML にする.
+  ・\newcommand などの定義は macros (エディタのマクロ設定の書式) として返す.
+  ・知らない命令は中身だけ残し, warnings に名前を挙げる.
+*/
+(function (root) {
+  'use strict';
+
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escAttr = s => esc(s).replace(/"/g, '&quot;');
+
+  // 段落・ブロックの区切りに使う印 (本文に現れない文字)
+  const PAR = '\u0001P\u0001';
+  const B0 = '\u0001B<', B1 = '>B\u0001';
+  const block = html => B0 + html + B1;
+  const REF = (kind, key) => `\u0002${kind}:${key}\u0002`;
+
+  const THEOREM_DEFAULTS = {
+    theorem: '定理', thm: '定理', lemma: '補題', lem: '補題', proposition: '命題', prop: '命題',
+    corollary: '系', cor: '系', definition: '定義', defn: '定義', dfn: '定義', def: '定義',
+    example: '例', ex: '例', remark: '注意', rem: '注意', note: '注', exercise: '演習',
+    problem: '問題', prob: '問題', question: '問', claim: '主張', conjecture: '予想',
+    fact: '事実', observation: '観察', assumption: '仮定', hypothesis: '仮説', notation: '記法',
+    solution: '解', answer: '答'
+  };
+
+  const MATH_ENVS = new Set([
+    'equation', 'equation*', 'align', 'align*', 'gather', 'gather*', 'multline', 'multline*',
+    'flalign', 'flalign*', 'alignat', 'alignat*', 'eqnarray', 'eqnarray*', 'displaymath', 'math'
+  ]);
+
+  // 引数ごと読み捨てる命令: 名前 → [任意引数を読むか, 必須引数の数]
+  const DROP = {
+    documentclass: [1, 1], usepackage: [1, 1], RequirePackage: [1, 1], pagestyle: [0, 1], thispagestyle: [0, 1],
+    setlength: [0, 2], addtolength: [0, 2], setcounter: [0, 2], addtocounter: [0, 2], stepcounter: [0, 1],
+    vspace: [0, 1], 'vspace*': [0, 1], hspace: [0, 1], 'hspace*': [0, 1], vskip: [0, 0], hskip: [0, 0],
+    bibliographystyle: [0, 1], bibliography: [0, 1], addbibresource: [0, 1], graphicspath: [0, 1],
+    numberwithin: [0, 2], geometry: [0, 1], hypersetup: [0, 1], definecolor: [0, 3], pagenumbering: [0, 1],
+    renewenvironment: [0, 3], newenvironment: [1, 3], newcounter: [1, 1], setstretch: [0, 1], linespread: [0, 1],
+    theoremstyle: [0, 1], allowdisplaybreaks: [1, 0], input: [0, 1], include: [0, 1], index: [0, 1],
+    addcontentsline: [0, 3], markboth: [0, 2], markright: [0, 1], nocite: [0, 1], fontsize: [0, 2],
+    selectfont: [0, 0], counterwithin: [0, 2], counterwithout: [0, 2], captionsetup: [1, 1], lstset: [0, 1],
+    setmainfont: [1, 1], setsansfont: [1, 1], setmonofont: [1, 1], setCJKmainfont: [1, 1], tableofcontents: [0, 0],
+    listoffigures: [0, 0], listoftables: [0, 0], maketitle: [0, 0], newpage: [0, 0], clearpage: [0, 0],
+    cleardoublepage: [0, 0], pagebreak: [1, 0], nopagebreak: [1, 0], linebreak: [1, 0], nolinebreak: [1, 0],
+    noindent: [0, 0], indent: [0, 0], centering: [0, 0], raggedright: [0, 0], raggedleft: [0, 0],
+    smallskip: [0, 0], medskip: [0, 0], bigskip: [0, 0], vfill: [0, 0], hfill: [0, 0], null: [0, 0],
+    protect: [0, 0], relax: [0, 0], normalsize: [0, 0], small: [0, 0], footnotesize: [0, 0],
+    scriptsize: [0, 0], tiny: [0, 0], large: [0, 0], Large: [0, 0], LARGE: [0, 0], huge: [0, 0],
+    Huge: [0, 0], normalfont: [0, 0], appendix: [0, 0], frontmatter: [0, 0], mainmatter: [0, 0],
+    backmatter: [0, 0], makeatletter: [0, 0], makeatother: [0, 0], label: [0, 1], phantomsection: [0, 0],
+    FloatBarrier: [0, 0], sloppy: [0, 0], fussy: [0, 0], onecolumn: [0, 0], twocolumn: [1, 0],
+    leavevmode: [0, 0], strut: [0, 0], nobreak: [0, 0], ignorespaces: [0, 0], unskip: [0, 0], par: [0, 0]
+  };
+
+  const SYMBOLS = {
+    LaTeX: 'LaTeX', TeX: 'TeX', LaTeXe: 'LaTeX2ε', ldots: '…', dots: '…', textellipsis: '…',
+    textbackslash: '\\', textasciitilde: '~', textasciicircum: '^', textbar: '|', textless: '<',
+    textgreater: '>', textunderscore: '_', textendash: '–', textemdash: '—', textquoteleft: '‘',
+    textquoteright: '’', textquotedblleft: '“', textquotedblright: '”', textbullet: '•', textperiodcentered: '·',
+    textdegree: '°', textregistered: '®', texttrademark: '™', textcopyright: '©', copyright: '©',
+    S: '§', P: '¶', dag: '†', ddag: '‡', pounds: '£', euro: '€', yen: '¥', checkmark: '✓',
+    ss: 'ß', ae: 'æ', AE: 'Æ', oe: 'œ', OE: 'Œ', aa: 'å', AA: 'Å', o: 'ø', O: 'Ø', l: 'ł', L: 'Ł',
+    i: 'ı', j: 'ȷ', today: null, quad: ' ', qquad: '  ', enspace: ' ',
+    thinspace: ' ', negthinspace: '', ',': ' ', ';': ' ', ':': ' ', '!': '',
+    ' ': ' ', '/': '', '@': '', '-': '', '&': '&', '%': '%', '$': '$', '#': '#', '_': '_',
+    '{': '{', '}': '}', '\\': null, newline: null
+  };
+
+  const ACCENTS = { "'": '́', '`': '̀', '^': '̂', '"': '̈', '~': '̃', '=': '̄',
+    '.': '̇', u: '̆', v: '̌', H: '̋', c: '̧', d: '̣', b: '̱', r: '̊', k: '̨' };
+
+  function latexToHTML(input, options) {
+    const opt = Object.assign({ numberSections: true, lang: 'ja' }, options || {});
+    const warnings = new Set();
+    const unknownCmds = new Set();
+    const unknownEnvs = new Set();
+    const macros = [];          // エディタに渡すマクロ (1 行 1 定義)
+    const textMacros = {};      // 本文中で展開するマクロ: name → { n, def, body }
+    const theorems = {};        // env → { name, counter, numbered }
+    const counters = {};
+    const labels = {};          // key → 番号の文字列
+    const cites = {};           // key → 番号
+    const footnotes = [];
+    const stats = { headings: 0, math: 0, figures: 0, tables: 0 };
+    const meta = { title: '', author: '', date: '' };
+
+    const verbs = [];           // \verb や verbatim の中身 (先に退避)
+    const VERB = n => `\u0003${n}\u0003`;
+
+    let src = String(input || '').replace(/\r\n?/g, '\n');
+
+    /* ---------- 1. verbatim 類を退避 ---------- */
+    src = src.replace(/\\begin\{(verbatim\*?|Verbatim|lstlisting|minted|alltt|comment)\}(\[[^\]\n]*\])?(\{[^}\n]*\})?([\s\S]*?)\\end\{\1\}/g,
+      (m, env, o, lang, body) => {
+        if (env === 'comment') return '';
+        let l = '';
+        if (env === 'minted' && lang) l = lang.slice(1, -1);
+        else if (env === 'lstlisting' && o) { const mm = o.match(/language\s*=\s*\{?([\w+#-]+)/i); if (mm) l = mm[1]; }
+        verbs.push({ block: true, text: body.replace(/^\n/, '').replace(/\n\s*$/, ''), lang: l });
+        return VERB(verbs.length - 1);
+      });
+    src = src.replace(/\\(verb|lstinline)\*?([^a-zA-Z\s{])([^\n]*?)\2/g, (m, c, d, body) => {
+      verbs.push({ block: false, text: body });
+      return VERB(verbs.length - 1);
+    });
+
+    /* ---------- 2. コメントを消す ---------- */
+    src = src.split('\n').map(line => {
+      let out = '', i = 0;
+      while (i < line.length) {
+        const c = line[i];
+        if (c === '\\') { out += line.slice(i, i + 2); i += 2; continue; }
+        if (c === '%') return { text: out, cut: true };
+        out += c; i++;
+      }
+      return { text: out, cut: false };
+    }).reduce((acc, l, idx, arr) => {
+      // 行末の % は改行ごと消し, 次の行頭の空白も詰める (TeX と同じ)
+      if (idx > 0 && arr[idx - 1].cut) return acc + l.text.replace(/^[ \t]+/, '');
+      return acc + (idx > 0 ? '\n' : '') + l.text;
+    }, '');
+
+    /* ---------- 3. プリアンブルと本文 ---------- */
+    let pre = '', body = src;
+    const bd = src.indexOf('\\begin{document}');
+    if (bd >= 0) {
+      pre = src.slice(0, bd);
+      const ed = src.indexOf('\\end{document}', bd);
+      body = src.slice(bd + '\\begin{document}'.length, ed >= 0 ? ed : undefined);
+    }
+
+    /* ---------- 小さな読み取り器 ---------- */
+    function skipSpaces(s, i) { while (i < s.length && /[ \t\n]/.test(s[i])) i++; return i; }
+    // s[i] が '{' のとき, 対応する '}' の位置を返す
+    function matchBrace(s, i, open = '{', close = '}') {
+      let d = 0;
+      for (let j = i; j < s.length; j++) {
+        const c = s[j];
+        if (c === '\\') { j++; continue; }
+        if (c === open) d++;
+        else if (c === close) { d--; if (d === 0) return j; }
+      }
+      return -1;
+    }
+    // 必須引数: {…} か 1 トークン. 返り値 [中身, 次の位置]
+    function readArg(s, i) {
+      const j = skipSpaces(s, i);
+      if (s[j] === '{') {
+        const e = matchBrace(s, j);
+        if (e < 0) return [s.slice(j + 1), s.length];
+        return [s.slice(j + 1, e), e + 1];
+      }
+      if (s[j] === '\\') {
+        const m = s.slice(j).match(/^\\([a-zA-Z@]+\*?|.)/);
+        return m ? [m[0], j + m[0].length] : ['', j];
+      }
+      return j < s.length ? [s[j], j + 1] : ['', j];
+    }
+    // 任意引数 […]: 返り値 [中身 or null, 次の位置]
+    function readOpt(s, i) {
+      const j = skipSpaces(s, i);
+      if (s[j] !== '[') return [null, i];
+      let d = 0;
+      for (let k = j; k < s.length; k++) {
+        const c = s[k];
+        if (c === '\\') { k++; continue; }
+        if (c === '{') d++;
+        else if (c === '}') d--;
+        else if (c === ']' && d === 0) return [s.slice(j + 1, k), k + 1];
+      }
+      return [null, i];
+    }
+    // \begin{env} の中身の終わり (入れ子対応). i は \begin{env} の直後
+    function findEnd(s, i, env) {
+      const esc = env.replace(/[*]/g, '\\*');
+      const re = new RegExp(`\\\\(begin|end)\\s*\\{${esc}\\}`, 'g');
+      re.lastIndex = i;
+      let d = 1, m;
+      while ((m = re.exec(s))) {
+        if (m[1] === 'begin') d++;
+        else if (--d === 0) return [m.index, re.lastIndex];
+      }
+      return [s.length, s.length];
+    }
+    // 最上位の区切り (波括弧・環境の外) で分割
+    function splitTop(s, sep) {
+      const parts = []; let d = 0, envD = 0, last = 0;
+      for (let i = 0; i < s.length; i++) {
+        const c = s[i];
+        if (c === '\\') {
+          if (s.startsWith('\\begin', i)) envD++;
+          else if (s.startsWith('\\end', i)) envD--;
+          if (d === 0 && envD === 0 && s.startsWith(sep, i) && (sep !== '\\\\' || true)) {
+            parts.push(s.slice(last, i)); i += sep.length - 1; last = i + 1; continue;
+          }
+          i++; continue;
+        }
+        if (c === '{') d++;
+        else if (c === '}') d--;
+        else if (d === 0 && envD === 0 && s.startsWith(sep, i)) { parts.push(s.slice(last, i)); i += sep.length - 1; last = i + 1; }
+      }
+      parts.push(s.slice(last));
+      return parts;
+    }
+
+    /* ---------- 4. 定義の読み取り (プリアンブルと本文の両方) ---------- */
+    function takeDefinitions(s) {
+      let out = '', i = 0;
+      const re = /\\(newcommand|renewcommand|providecommand|DeclareMathOperator|DeclareRobustCommand|def|newtheorem|title|author|date)(\*?)/g;
+      let m;
+      while ((m = re.exec(s))) {
+        // 直後が英字なら別の命令 (\definecolor など)
+        if (/[a-zA-Z]/.test(s[re.lastIndex] || '')) continue;
+        out += s.slice(i, m.index);
+        let j = re.lastIndex;
+        const cmd = m[1], star = m[2];
+        if (cmd === 'newcommand' || cmd === 'renewcommand' || cmd === 'providecommand' || cmd === 'DeclareRobustCommand') {
+          let name; [name, j] = readArg(s, j); name = name.trim();
+          let n, dflt; [n, j] = readOpt(s, j); [dflt, j] = readOpt(s, j);
+          let def; [def, j] = readArg(s, j);
+          n = n ? parseInt(n, 10) || 0 : 0;
+          addMacro(name, n, def, dflt);
+        } else if (cmd === 'DeclareMathOperator') {
+          let name; [name, j] = readArg(s, j);
+          let def; [def, j] = readArg(s, j);
+          addMacro(name.trim(), 0, star ? `\\operatorname*{${def}}` : `\\operatorname{${def}}`);
+        } else if (cmd === 'def') {
+          const mm = s.slice(j).match(/^\s*(\\[a-zA-Z@]+)((?:#\d)*)\s*/);
+          if (!mm) { out += m[0]; i = j; continue; }
+          j += mm[0].length;
+          let def; [def, j] = readArg(s, j);
+          addMacro(mm[1], (mm[2] || '').length / 2, def);
+        } else if (cmd === 'newtheorem') {
+          let env; [env, j] = readArg(s, j);
+          let shared; [shared, j] = readOpt(s, j);
+          let name; [name, j] = readArg(s, j);
+          let within; [within, j] = readOpt(s, j);
+          env = env.trim();
+          theorems[env] = { name: name.trim(), counter: shared ? shared.trim() : env, numbered: !star };
+        } else {
+          let o; [o, j] = readOpt(s, j);
+          let v; [v, j] = readArg(s, j);
+          meta[cmd] = v;
+        }
+        i = j;
+        re.lastIndex = j;
+      }
+      return out + s.slice(i);
+    }
+    function addMacro(name, n, def, dflt) {
+      if (!/^\\[a-zA-Z@]+$/.test(name)) { warnings.add(`読み取れない定義: ${name}`); return; }
+      const oneLine = def.replace(/\s*\n\s*/g, ' ');
+      if (dflt != null) warnings.add(`${name} の任意引数の既定値は数式内では使えません`);
+      macros.push(`\\newcommand{${name}}${n ? `[${n}]` : ''}{${oneLine}}`);
+      textMacros[name.slice(1)] = { n, def: oneLine, dflt };
+    }
+    pre = takeDefinitions(pre);
+    body = takeDefinitions(body);
+    if (/\\begin\{proof\}/.test(body) || Object.keys(theorems).length) { /* 定理環境あり */ }
+
+    /* ---------- 5. 番号 ---------- */
+    let secNo = [0, 0, 0];
+    const next = name => (counters[name] = (counters[name] || 0) + 1);
+    let lastLabelTarget = null; // 直前の番号 (\label で使う)
+
+    /* ---------- 6. 本文の変換 ---------- */
+    let depth = 0;
+    function parse(s, mode) {
+      if (++depth > 200) { depth--; warnings.add('入れ子が深すぎる箇所を省略しました'); return ''; }
+      let out = '', i = 0;
+      const n = s.length;
+      while (i < n) {
+        const c = s[i];
+
+        // 退避した verbatim
+        if (c === '\u0003') {
+          const e = s.indexOf('\u0003', i + 1);
+          const v = verbs[+s.slice(i + 1, e)];
+          if (v.block) out += block(`<pre><code${v.lang ? ` class="language-${escAttr(v.lang)}"` : ''}>${esc(v.text)}</code></pre>`);
+          else out += `<code>${esc(v.text)}</code>`;
+          i = e + 1; continue;
+        }
+
+        if (c === '\\') {
+          const m = s.slice(i).match(/^\\([a-zA-Z@]+)(\*?)|^\\(.)/s);
+          if (!m) { i++; continue; }
+          const name = m[1] ? m[1] + (m[2] || '') : m[3];
+          const bare = m[1] || m[3];
+          let j = i + m[0].length;
+          // 英字の命令の後の空白は読み飛ばす
+          if (m[1]) { const k = j; while (j < n && (s[j] === ' ' || s[j] === '\t')) j++; if (s[j] === '\n' && s[j + 1] !== '\n') j++; else if (s[j] === '\n') j = k; }
+          const r = command(name, bare, s, j, mode);
+          out += r[0]; i = r[1]; continue;
+        }
+
+        if (c === '$') {
+          const disp = s[i + 1] === '$';
+          const start = i + (disp ? 2 : 1);
+          let k = start;
+          for (; k < n; k++) {
+            if (s[k] === '\\') { k++; continue; }
+            if (s[k] === '$') break;
+          }
+          const tex = s.slice(start, k);
+          out += disp ? block(mathNode(tex, true)) : mathNode(tex, false);
+          i = k + (disp ? 2 : 1); continue;
+        }
+
+        if (c === '{') {
+          const e = matchBrace(s, i);
+          const inner = e < 0 ? s.slice(i + 1) : s.slice(i + 1, e);
+          out += parse(inner, mode);
+          i = e < 0 ? n : e + 1; continue;
+        }
+        if (c === '}') { i++; continue; }
+        if (c === '~') { out += ' '; i++; continue; }
+        if (c === '&') { out += mode === 'cell' ? '&amp;' : ' '; i++; continue; }
+
+        if (c === '\n') {
+          // 空行 = 段落の区切り
+          const mm = s.slice(i).match(/^\n[ \t]*\n\s*/);
+          if (mm) { out += PAR; i += mm[0].length; continue; }
+          out += ' '; i++; continue;
+        }
+        if (c === '-') {
+          if (s.startsWith('---', i)) { out += '—'; i += 3; continue; }
+          if (s.startsWith('--', i)) { out += '–'; i += 2; continue; }
+        }
+        if (c === '`') {
+          if (s.startsWith('``', i)) { out += '“'; i += 2; continue; }
+          out += '‘'; i++; continue;
+        }
+        if (c === "'" && s[i + 1] === "'") { out += '”'; i += 2; continue; }
+        if (c === '<') { out += s.startsWith('<<', i) ? '«' : '&lt;'; i += s.startsWith('<<', i) ? 2 : 1; continue; }
+        if (c === '>') { out += s.startsWith('>>', i) ? '»' : '&gt;'; i += s.startsWith('>>', i) ? 2 : 1; continue; }
+        if (c === '#' || c === '^' || c === '_') { out += esc(c); i++; continue; }
+
+        // 普通の文字はまとめて
+        let k = i + 1;
+        while (k < n && !/[\\${}~&\n\-`'<>\u0003#^_]/.test(s[k])) k++;
+        out += esc(s.slice(i, k));
+        i = k;
+      }
+      depth--;
+      return out;
+    }
+
+    // 数式ノード
+    function mathNode(tex, display) {
+      stats.math++;
+      tex = tex.trim();
+      return `<span class="mx${display ? ' display' : ''}" data-tex="${escAttr(tex)}">${esc(tex)}</span>`;
+    }
+
+    // 数式内の \label を取り出す
+    function takeLabels(tex) {
+      const keys = [];
+      tex = tex.replace(/\\label\s*\{([^}]*)\}/g, (m, k) => { keys.push(k.trim()); return ''; });
+      return [tex, keys];
+    }
+
+    function displayMath(env, inner, s, jAfter) {
+      const base = env.replace('*', '');
+      const starred = env.endsWith('*');
+      if (env === 'math') return mathNode(takeLabels(inner)[0], false);
+      if (base === 'equation' || base === 'displaymath') {
+        let [tex, keys] = takeLabels(inner);
+        const noNum = starred || base === 'displaymath' || /\\(nonumber|notag)\b/.test(tex);
+        tex = tex.replace(/\\(nonumber|notag)\b/g, '');
+        if (!noNum && !/\\tag\*?\s*\{/.test(tex)) {
+          const no = next('equation');
+          tex = tex.trim() + ` \\tag{${no}}`;
+          keys.forEach(k => { labels[k] = String(no); });
+        } else {
+          const t = tex.match(/\\tag\*?\s*\{([^}]*)\}/);
+          if (t) keys.forEach(k => { labels[k] = t[1]; });
+        }
+        return block(mathNode(tex, true));
+      }
+      // 複数行の環境
+      let target = base, head = '';
+      if (base === 'alignat') {
+        const [cols, j2] = readArg(inner, 0);
+        head = `{${cols}}`; inner = inner.slice(j2);
+      }
+      if (base === 'flalign' || base === 'eqnarray') target = 'align';
+      if (base === 'multline') target = 'gather';
+      let rows = splitTop(inner, '\\\\');
+      if (rows.length > 1 && !rows[rows.length - 1].trim()) rows.pop();
+      const isMultline = base === 'multline';
+      rows = rows.map((row, idx) => {
+        let [tex, keys] = takeLabels(row);
+        if (base === 'eqnarray') {
+          // a &=& b → a &= b
+          tex = tex.replace(/&([^&]*)&/, (m, rel) => '&' + rel.trim() + ' ');
+        }
+        const hasNoNum = /\\(nonumber|notag)\b/.test(tex);
+        tex = tex.replace(/\\(nonumber|notag)\b/g, '');
+        const hasTag = /\\tag\*?\s*\{([^}]*)\}/.exec(tex);
+        let numbered = !starred && !hasNoNum && !hasTag;
+        if (isMultline) numbered = numbered && idx === rows.length - 1;
+        if (hasTag) keys.forEach(k => { labels[k] = hasTag[1]; });
+        if (numbered) {
+          const no = next('equation');
+          tex = tex.trimEnd() + ` \\tag{${no}}`;
+          keys.forEach(k => { labels[k] = String(no); });
+        } else if (isMultline && keys.length) {
+          // multline の \label は最後の行の番号を指す
+          rows._pendingKeys = (rows._pendingKeys || []).concat(keys);
+        }
+        return tex.trim();
+      });
+      if (isMultline && rows._pendingKeys && !starred) {
+        rows._pendingKeys.forEach(k => { labels[k] = String(counters.equation || ''); });
+      }
+      const tex = `\\begin{${target}*}${head}\n${rows.join(' \\\\\n')}\n\\end{${target}*}`;
+      return block(mathNode(tex, true));
+    }
+
+    function heading(level, s, j, starred) {
+      let short; [short, j] = readOpt(s, j);
+      let title; [title, j] = readArg(s, j);
+      let num = '';
+      if (!starred) {
+        if (level === 2) { secNo = [secNo[0] + 1, 0, 0]; num = `${secNo[0]}`; }
+        else if (level === 3) { secNo = [secNo[0], secNo[1] + 1, 0]; num = `${secNo[0]}.${secNo[1]}`; }
+        else if (level === 4) { secNo[2]++; num = `${secNo[0]}.${secNo[1]}.${secNo[2]}`; }
+        lastLabelTarget = num;
+      }
+      stats.headings++;
+      const text = parse(title, 'inline').replace(new RegExp(PAR, 'g'), ' ').trim();
+      const label = opt.numberSections && num ? `${num} ` : '';
+      return [block(`<h${level}>${label}${text}</h${level}>`), j];
+    }
+
+    function wrapInline(tag, s, j, mode) {
+      let a; [a, j] = readArg(s, j);
+      const inner = parse(a, mode);
+      return [inner ? `<${tag}>${inner}</${tag}>` : '', j];
+    }
+
+    function command(name, bare, s, j, mode) {
+      // 本文中で使われた自作マクロを展開
+      if (textMacros[name]) {
+        const mac = textMacros[name];
+        const args = [];
+        let k = j;
+        if (mac.dflt != null) { let o; [o, k] = readOpt(s, k); args.push(o != null ? o : mac.dflt); }
+        while (args.length < mac.n) { let a; [a, k] = readArg(s, k); args.push(a); }
+        const exp = mac.def.replace(/#(\d)/g, (m, d) => args[+d - 1] != null ? args[+d - 1] : '');
+        return [parse(exp, mode), k];
+      }
+
+      switch (name) {
+        // 数式
+        case '(': {
+          const e = s.indexOf('\\)', j);
+          const tex = s.slice(j, e < 0 ? undefined : e);
+          return [mathNode(takeLabels(tex)[0], false), e < 0 ? s.length : e + 2];
+        }
+        case '[': {
+          const e = s.indexOf('\\]', j);
+          let [tex, keys] = takeLabels(s.slice(j, e < 0 ? undefined : e));
+          return [block(mathNode(tex, true)), e < 0 ? s.length : e + 2];
+        }
+        case ')': case ']': return ['', j];
+
+        // 環境
+        case 'begin': {
+          let env; [env, j] = readArg(s, j); env = env.trim();
+          const [endAt, after] = findEnd(s, j, env);
+          const inner = s.slice(j, endAt);
+          return [environment(env, inner), after];
+        }
+        case 'end': { let e; [e, j] = readArg(s, j); return ['', j]; }
+
+        // 見出し
+        case 'part': case 'part*': case 'chapter': case 'chapter*':
+        case 'section': case 'section*': return heading(2, s, j, name.endsWith('*'));
+        case 'subsection': case 'subsection*': return heading(3, s, j, name.endsWith('*'));
+        case 'subsubsection': case 'subsubsection*': return heading(4, s, j, name.endsWith('*'));
+        case 'paragraph': case 'paragraph*': case 'subparagraph': case 'subparagraph*': {
+          let t; [t, j] = readArg(s, j);
+          return [PAR + `<strong>${parse(t, 'inline')}</strong> `, j];
+        }
+
+        // 書体
+        case 'textbf': case 'mathbf': return wrapInline('strong', s, j, mode);
+        case 'textit': case 'emph': case 'textsl': case 'mathit': return wrapInline('em', s, j, mode);
+        case 'underline': case 'uline': return wrapInline('u', s, j, mode);
+        case 'sout': case 'st': return wrapInline('s', s, j, mode);
+        case 'texttt': case 'url*': return wrapInline('code', s, j, mode);
+        case 'textsuperscript': return wrapInline('sup', s, j, mode);
+        case 'textsubscript': return wrapInline('sub', s, j, mode);
+        case 'textrm': case 'textsf': case 'textnormal': case 'textup': case 'textmd': case 'mbox':
+        case 'text': case 'hbox': case 'makebox': case 'textsc': case 'framebox': case 'fbox': {
+          if (name === 'makebox' || name === 'framebox') { let o; [o, j] = readOpt(s, j); [o, j] = readOpt(s, j); }
+          let a; [a, j] = readArg(s, j);
+          return [parse(a, mode), j];
+        }
+        case 'textcolor': case 'color': {
+          let o; [o, j] = readOpt(s, j);
+          let col; [col, j] = readArg(s, j);
+          if (name === 'color') return ['', j];
+          let a; [a, j] = readArg(s, j);
+          const css = o ? '' : col.trim();
+          return [/^[a-zA-Z]+$/.test(css) ? `<span style="color:${css}">${parse(a, mode)}</span>` : parse(a, mode), j];
+        }
+        case 'colorbox': { let c2; [c2, j] = readArg(s, j); let a; [a, j] = readArg(s, j); return [parse(a, mode), j]; }
+        case 'bf': case 'bfseries': return [`<strong>${parse(s.slice(j), mode)}</strong>`, s.length];
+        case 'it': case 'itshape': case 'em': case 'sl': case 'slshape': return [`<em>${parse(s.slice(j), mode)}</em>`, s.length];
+        case 'tt': case 'ttfamily': return [`<code>${parse(s.slice(j), mode)}</code>`, s.length];
+        case 'rm': case 'rmfamily': case 'sf': case 'sffamily': case 'sc': case 'scshape': case 'upshape': case 'mdseries':
+          return ['', j];
+
+        // リンク
+        case 'url': case 'nolinkurl': case 'href': {
+          if (name === 'href') {
+            let u; [u, j] = readArg(s, j);
+            let t; [t, j] = readArg(s, j);
+            u = u.trim();
+            if (/^\s*(javascript|data|vbscript):/i.test(u)) return [parse(t, 'inline'), j];
+            return [`<a href="${escAttr(u)}">${parse(t, 'inline')}</a>`, j];
+          }
+          let u; [u, j] = readArg(s, j); u = u.trim();
+          if (/^\s*(javascript|data|vbscript):/i.test(u)) return [esc(u), j];
+          return [`<a href="${escAttr(u)}">${esc(u)}</a>`, j];
+        }
+
+        // 参照
+        case 'label': {
+          let k; [k, j] = readArg(s, j);
+          if (lastLabelTarget != null) labels[k.trim()] = lastLabelTarget;
+          return ['', j];
+        }
+        case 'ref': case 'autoref': case 'cref': case 'Cref': case 'nameref': case 'pageref': {
+          let k; [k, j] = readArg(s, j);
+          return [k.split(',').map(x => REF('ref', x.trim())).join(', '), j];
+        }
+        case 'eqref': { let k; [k, j] = readArg(s, j); return ['(' + REF('ref', k.trim()) + ')', j]; }
+        case 'cite': case 'citep': case 'citet': case 'parencite': case 'textcite': case 'autocite': {
+          let o; [o, j] = readOpt(s, j);
+          let o2; [o2, j] = readOpt(s, j);
+          let k; [k, j] = readArg(s, j);
+          const keys = k.split(',').map(x => REF('cite', x.trim())).join(', ');
+          const note = (o2 != null ? o2 : o);
+          return [`[${keys}${note ? ', ' + parse(note, 'inline') : ''}]`, j];
+        }
+
+        // 脚注
+        case 'footnote': {
+          let o; [o, j] = readOpt(s, j);
+          let t; [t, j] = readArg(s, j);
+          footnotes.push(parse(t, 'inline').replace(new RegExp(PAR, 'g'), ' '));
+          const no = footnotes.length;
+          return [`<sup><a href="#fn${no}" id="fnref${no}">${no}</a></sup>`, j];
+        }
+        case 'footnotemark': return ['', j];
+        case 'thanks': { let t; [t, j] = readArg(s, j); return ['', j]; }
+
+        // 改行・段落
+        case '\\': {
+          let o; [o, j] = readOpt(s, j);
+          if (s[j] === '*') j++;
+          return [mode === 'cell' ? '<br>' : '<br>', j];
+        }
+        case 'newline': case 'linebreak': return ['<br>', j];
+        case 'par': return [PAR, j];
+
+        // 画像
+        case 'includegraphics': {
+          let o; [o, j] = readOpt(s, j);
+          let f; [f, j] = readArg(s, j); f = f.trim();
+          if (!/\.(png|jpe?g|gif|svg|webp)$/i.test(f)) warnings.add(`画像「${f}」は拡張子がないかウェブで表示できない形式です. PNG や SVG にして置き換えてください`);
+          else warnings.add(`画像「${f}」は同じフォルダに置くか, エディタで画像を挿入し直してください`);
+          return [`<img src="${escAttr(f)}" alt="">`, j];
+        }
+
+        case 'item': { let o; [o, j] = readOpt(s, j); return [o != null ? `<strong>${parse(o, 'inline')}</strong> ` : '', j]; }
+        case 'caption': { let o; [o, j] = readOpt(s, j); let t; [t, j] = readArg(s, j); return ['', j]; }
+        case 'today': {
+          const d = new Date();
+          return [opt.lang === 'ja' ? `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日` : d.toDateString(), j];
+        }
+        case 'footnotesize': case 'small': return ['', j];
+      }
+
+      // アクセント
+      if (ACCENTS[bare] && (bare.length === 1 || /^[uvHcdbrk]$/.test(bare))) {
+        let a; [a, j] = readArg(s, j);
+        const base = a === '\\i' ? 'ı' : a === '\\j' ? 'ȷ' : a;
+        return [esc((base || '') + ACCENTS[bare]).normalize('NFC'), j];
+      }
+      // 記号
+      if (Object.prototype.hasOwnProperty.call(SYMBOLS, name) && SYMBOLS[name] != null) {
+        if (/^[a-zA-Z]+$/.test(name) && s[j] === '{' && s[j + 1] === '}') j += 2;
+        return [esc(SYMBOLS[name]), j];
+      }
+      // 読み捨て
+      if (DROP[name]) {
+        const [o, nArgs] = DROP[name];
+        if (o) { let x; [x, j] = readOpt(s, j); }
+        for (let k = 0; k < nArgs; k++) { let x; [x, j] = readArg(s, j); }
+        if (o && name === 'newenvironment') { /* 定義は無視 */ }
+        if (name === 'newenvironment' || name === 'renewenvironment') warnings.add('\\newenvironment で定義した環境は中身だけ残します');
+        return ['', j];
+      }
+
+      // 知らない命令: 後ろの {…} の中身だけ残す
+      unknownCmds.add('\\' + name);
+      let out = '';
+      let k = j;
+      while (true) {
+        const t = skipSpaces(s, k);
+        if (s[t] === '[') { let o; [o, k] = readOpt(s, t); continue; }
+        if (s[t] !== '{') break;
+        let a; [a, k] = readArg(s, t);
+        out += parse(a, mode);
+      }
+      return [out, k];
+    }
+
+    /* ---------- 環境 ---------- */
+    function blocks(html, opts = {}) {
+      // 段落の区切りとブロックの印から, <p> とブロック要素の並びを作る
+      const parts = html.split(new RegExp(`(${B0}[\\s\\S]*?${B1})|${PAR}`, 'g'));
+      const outParts = [];
+      let buf = '';
+      const flush = () => {
+        const t = buf.replace(/^\s+|\s+$/g, '').replace(/^(<br>\s*)+|(\s*<br>)+$/g, '');
+        if (t) outParts.push(opts.style ? `<p style="${opts.style}">${t}</p>` : `<p>${t}</p>`);
+        buf = '';
+      };
+      for (const p of parts) {
+        if (p == null) { flush(); continue; }
+        if (p.startsWith(B0)) {
+          // ブロック数式は前後の文と同じ段落に入れる (エディタの数式ノードは段落の中に置く)
+          const inner = p.slice(B0.length, -B1.length);
+          if (inner.startsWith('<span class="mx display"')) { buf += inner; continue; }
+          flush(); outParts.push(inner); continue;
+        }
+        buf += p;
+      }
+      flush();
+      // 見出し用の全角空白の後ろの余分な空白を詰める
+      return outParts.join('\n').replace(/\u2003[ \u00A0]+/g, '\u2003');
+    }
+    // 内側にブロックの印を残したまま返す (入れ子の環境用)
+    const asBlock = html => block(html);
+
+    function listItems(inner) {
+      // 最上位の \item で分ける
+      const items = [];
+      const re = /\\item\b/g;
+      let d = 0, envD = 0, last = -1, labelsArr = [];
+      for (let i = 0; i < inner.length; i++) {
+        const c = inner[i];
+        if (c === '\\') {
+          if (inner.startsWith('\\begin', i)) envD++;
+          else if (inner.startsWith('\\end', i)) envD--;
+          else if (d === 0 && envD === 0 && /^\\item(?![a-zA-Z])/.test(inner.slice(i, i + 6))) {
+            if (last >= 0) items.push(inner.slice(last, i));
+            last = i + 5;
+            i += 4; continue;
+          }
+          i++; continue;
+        }
+        if (c === '{') d++; else if (c === '}') d--;
+      }
+      if (last >= 0) items.push(inner.slice(last));
+      return items.map(it => {
+        let [o, j] = readOpt(it, 0);
+        return { label: o, body: it.slice(j) };
+      });
+    }
+
+    function liContent(html) {
+      const b = blocks(html);
+      // 段落が 1 つだけなら <p> を外す
+      const m = b.match(/^<p>([\s\S]*)<\/p>$/);
+      return m && !/<\/p>/.test(m[1]) ? m[1] : b;
+    }
+
+    function environment(env, inner) {
+      const base = env.replace(/\*$/, '');
+      if (MATH_ENVS.has(env)) return displayMath(env, inner);
+
+      switch (base) {
+        case 'document': return parse(inner, 'block');
+        case 'itemize': case 'enumerate': case 'compactitem': case 'compactenum': {
+          let o; [o, inner] = (() => { const [x, j] = readOpt(inner, 0); return [x, inner.slice(j)]; })();
+          const tag = base === 'itemize' || base === 'compactitem' ? 'ul' : 'ol';
+          const items = listItems(inner).map(it => {
+            const lab = it.label != null ? `<strong>${parse(it.label, 'inline')}</strong> ` : '';
+            return `<li>${lab}${liContent(parse(it.body, 'block'))}</li>`;
+          }).join('');
+          return asBlock(`<${tag}>${items}</${tag}>`);
+        }
+        case 'description': {
+          const items = listItems(inner).map(it =>
+            `<li><strong>${it.label != null ? parse(it.label, 'inline') : ''}</strong>${it.label != null ? ' ' : ''}${liContent(parse(it.body, 'block'))}</li>`).join('');
+          return asBlock(`<ul>${items}</ul>`);
+        }
+        case 'quote': case 'quotation': case 'verse':
+          return asBlock(`<blockquote>${blocks(parse(inner, 'block'))}</blockquote>`);
+        case 'abstract':
+          return asBlock(`<blockquote>${blocks('<strong>概要</strong>' + PAR + parse(inner, 'block'))}</blockquote>`);
+        case 'center': return asBlock(blocks(parse(inner, 'block'), { style: 'text-align:center' }));
+        case 'flushright': return asBlock(blocks(parse(inner, 'block'), { style: 'text-align:right' }));
+        case 'flushleft': case 'minipage': case 'small': case 'footnotesize': case 'large': case 'tcolorbox':
+        case 'framed': case 'mdframed': case 'spacing': case 'onehalfspace': case 'singlespace': case 'samepage':
+        case 'multicols': case 'adjustbox': case 'landscape': {
+          if (base === 'minipage' || base === 'multicols' || base === 'spacing') { const [a, j] = readArg(inner, 0); if (base !== 'minipage' || /^\s*[\[{]/.test(inner)) inner = inner.slice(j); }
+          return asBlock(blocks(parse(inner, 'block')));
+        }
+        case 'figure': case 'table': case 'wrapfigure': case 'subfigure': return floatEnv(base, inner);
+        case 'tabular': case 'tabularx': case 'tabular*': case 'longtable': case 'array': case 'tabu':
+          return asBlock(tabular(base, inner));
+        case 'proof': {
+          let [o, j] = readOpt(inner, 0);
+          const lead = `<em>${o != null ? parse(o, 'inline') : '証明'}.</em> `;
+          let b = blocks(lead + parse(inner.slice(j), 'block'));
+          b = b.replace(/<\/p>(?![\s\S]*<\/p>)/, ' ∎</p>');
+          if (!/∎/.test(b)) b += '<p style="text-align:right">∎</p>';
+          return asBlock(b);
+        }
+        case 'thebibliography': {
+          const [w, j0] = readArg(inner, 0);
+          const items = [];
+          const parts = inner.slice(j0).split(/\\bibitem\b/).slice(1);
+          parts.forEach((p, idx) => {
+            let [o, j] = readOpt(p, 0);
+            let key; [key, j] = readArg(p, j);
+            cites[key.trim()] = o != null ? o : String(idx + 1);
+            items.push(`<li>${liContent(parse(p.slice(j), 'block'))}</li>`);
+          });
+          return asBlock(`<h2>参考文献</h2>`) + asBlock(`<ol>${items.join('')}</ol>`);
+        }
+      }
+
+      // 定理型
+      const th = theorems[env] || theorems[base] || (THEOREM_DEFAULTS[base] && { name: THEOREM_DEFAULTS[base], counter: base, numbered: !env.endsWith('*') });
+      if (th) {
+        let [o, j] = readOpt(inner, 0);
+        let num = '';
+        if (th.numbered) { num = String(next(th.counter)); lastLabelTarget = num; }
+        const head = `<strong>${esc(th.name)}${num ? ' ' + num : ''}</strong>${o != null ? `（${parse(o, 'inline')}）` : ''} `;
+        const saved = lastLabelTarget;
+        const b = blocks(head + parse(inner.slice(j), 'block'));
+        return asBlock(`<blockquote>${b}</blockquote>`);
+      }
+
+      unknownEnvs.add(env);
+      return asBlock(blocks(parse(inner, 'block')));
+    }
+
+    function floatEnv(base, inner) {
+      const isTable = base === 'table';
+      if (base === 'wrapfigure') { let o; let j; [o, j] = readOpt(inner, 0); let a; [a, j] = readArg(inner, j); [a, j] = readArg(inner, j); inner = inner.slice(j); }
+      else { const [o, j] = readOpt(inner, 0); inner = inner.slice(j); }
+      // \caption を取り出す
+      let caption = '';
+      const ci = inner.search(/\\caption\b/);
+      let no = '';
+      if (ci >= 0 && base !== 'subfigure') {
+        no = String(next(isTable ? 'table' : 'figure'));
+        lastLabelTarget = no;
+        let j = ci + '\\caption'.length;
+        let o; [o, j] = readOpt(inner, j);
+        let t; [t, j] = readArg(inner, j);
+        caption = `${isTable ? '表' : '図'} ${no}: ${parse(t, 'inline')}`;
+        // \caption 直後の \label をこの番号に結びつける
+        inner = inner.slice(0, ci) + inner.slice(j);
+      }
+      if (isTable) stats.tables++; else stats.figures++;
+      const content = blocks(parse(inner, 'block'));
+      return asBlock(`<figure>${content}${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`);
+    }
+
+    function tabular(base, inner) {
+      // 列指定を読み飛ばす
+      let j = 0;
+      if (base === 'tabularx' || base === 'tabular*') { let w; [w, j] = readArg(inner, j); }
+      let o; [o, j] = readOpt(inner, j);
+      let spec; [spec, j] = readArg(inner, j);
+      let body = inner.slice(j);
+      if (base === 'array') { // 数式の中でない array は数式として扱う
+        return mathNode(`\\begin{array}{${spec}}${body}\\end{array}`, true);
+      }
+      const rows = splitTop(body, '\\\\');
+      const out = [];
+      let headerRow = -1;
+      const ruleRe = /^\s*(?:\\(?:hline|toprule|midrule|bottomrule|endhead|endfirsthead|endfoot|endlastfoot)\b|\\(?:cline|cmidrule)(?:\([^)]*\))?\s*\{[^}]*\}|\[[^\]]*\])\s*/;
+      rows.forEach((row, idx) => {
+        let r = row;
+        let ruleBefore = false;
+        while (ruleRe.test(r)) { r = r.replace(ruleRe, ''); ruleBefore = true; }
+        if (ruleBefore && out.length === 1 && headerRow < 0) headerRow = 0;
+        if (!r.trim()) return;
+        const cells = splitTop(r, '&').map(c => {
+          let cell = c.trim(), span = 1;
+          const mc = cell.match(/^\\multicolumn\s*\{(\d+)\}/);
+          if (mc) {
+            span = +mc[1];
+            let k = mc[0].length, a;
+            [a, k] = readArg(cell, k); [a, k] = readArg(cell, k);
+            cell = a;
+          }
+          cell = cell.replace(/\\multirow\s*\{[^}]*\}\s*\{[^}]*\}\s*/, '');
+          return { html: parse(cell, 'cell').replace(new RegExp(PAR, 'g'), ' ').trim(), span };
+        });
+        out.push(cells);
+      });
+      // 1 行目の後に罫線があれば見出し行にする
+      const firstRuleAfter = (() => {
+        const r1 = rows[1];
+        return r1 != null && ruleRe.test(r1) && out.length > 1;
+      })();
+      const html = out.map((cells, i) => {
+        const tag = i === 0 && firstRuleAfter ? 'th' : 'td';
+        return '<tr>' + cells.map(c => `<${tag}${c.span > 1 ? ` colspan="${c.span}"` : ''}>${c.html}</${tag}>`).join('') + '</tr>';
+      }).join('');
+      stats.tables += 0;
+      return `<table>${html}</table>`;
+    }
+
+    /* ---------- 7. 実行 ---------- */
+    let html = blocks(parse(body, 'block'));
+
+    // 脚注
+    if (footnotes.length) {
+      html += '\n<hr>\n<ol>' + footnotes.map((f, i) => `<li id="fn${i + 1}">${f} <a href="#fnref${i + 1}">↩</a></li>`).join('') + '</ol>';
+    }
+
+    // 参照の解決
+    const missing = new Set();
+    html = html.replace(/\u0002(ref|cite):([^\u0002]*)\u0002/g, (m, kind, key) => {
+      const v = kind === 'ref' ? labels[key] : cites[key];
+      if (v == null) { missing.add(key); return kind === 'ref' ? '??' : esc(key); }
+      return esc(v);
+    });
+    // data-tex 内に残った参照 (数式中の \ref など) は数式の側で処理されないので注意を出す
+    if (missing.size) warnings.add(`参照先が見つからないラベル: ${[...missing].join(', ')}`);
+    if (unknownCmds.size) warnings.add(`知らない命令 (中身だけ残しました): ${[...unknownCmds].sort().join(' ')}`);
+    if (unknownEnvs.size) warnings.add(`知らない環境 (中身だけ残しました): ${[...unknownEnvs].sort().join(', ')}`);
+
+    const plain = t => (t ? parse(t, 'inline').replace(/<[^>]+>/g, '').replace(new RegExp(PAR, 'g'), ' ').replace(/\s+/g, ' ').trim() : '');
+    // 印が残っていたら消す
+    html = html.replace(/\u0001[PB<>]*\u0001?|\u0001/g, '');
+
+    return {
+      html,
+      title: plain(meta.title),
+      author: plain((meta.author || '').replace(/\s*\\and\b\s*/g, ', ')),
+      date: plain(meta.date),
+      macros: macros.join('\n'),
+      warnings: [...warnings],
+      stats
+    };
+  }
+
+  root.latexToHTML = latexToHTML;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { latexToHTML };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const ed = $('#ed'), src = $('#src'), out = $('#out'), work = $('#work');
@@ -403,7 +1321,8 @@ const S = {
   format: 'tex', full: true, auto: true,
   view: innerWidth < 820 ? 'visual' : 'split',
   srcTab: 'edit', title: '', headExtra: '', macroText: '',
-  mode: 'plain', h1: ''
+  mode: 'plain', h1: '',
+  blog: false, blogUrl: '', blogDate: '', blogTags: '', blogSummary: ''
 };
 const SITE = {
   suffix: ' - α Canis Majoris',
@@ -650,6 +1569,82 @@ function mathLib(fmt){
   }
   return lib;
 }
+/* ---------- ブログ ---------- */
+const BLOG = { posts: null, loading: null };
+function blogTagArray(){ return [...new Set(S.blogTags.split(/[,，、]/).map(t => t.trim()).filter(Boolean))]; }
+function blogNormUrl(u){
+  u = (u || '').trim();
+  if (!u) return '';
+  try { if (/^https?:/i.test(u)) u = new URL(u).pathname; } catch {}
+  u = u.replace(/index\.html?$/i, '');
+  if (!u.startsWith('/')) u = '/' + u;
+  if (!u.endsWith('/')) u += '/';
+  return u;
+}
+function blogHead(){
+  if (!S.blog) return '';
+  const tags = blogTagArray();
+  return (S.blogDate ? `<meta name="blog-date" content="${escAttr(S.blogDate)}">\n` : '') +
+    (tags.length ? `<meta name="blog-tags" content="${escAttr(tags.join(', '))}">\n` : '') +
+    `<script src="/blog/posts.js" defer><\/script>\n<script src="/blog/blog.js" defer><\/script>\n`;
+}
+function blogEntry(){
+  const q = v => JSON.stringify(v);
+  const tags = blogTagArray();
+  const lines = [
+    `    url: ${q(blogNormUrl(S.blogUrl) || '/blog/?/')},`,
+    `    title: ${q((S.h1.trim() || S.title.trim() || 'タイトル'))},`,
+    `    date: ${q(S.blogDate || new Date().toISOString().slice(0, 10))},`,
+    `    tags: [${tags.map(q).join(', ')}]` + (S.blogSummary.trim() ? ',' : '')
+  ];
+  if (S.blogSummary.trim()) lines.push(`    summary: ${q(S.blogSummary.trim())}`);
+  return '  {\n' + lines.join('\n') + '\n  },';
+}
+// サイト上の /blog/posts.js から既存の記事 (タグ候補・次の URL) を読む
+function loadBlogPosts(){
+  if (BLOG.loading) return BLOG.loading;
+  BLOG.loading = fetch('/blog/posts.js', { cache: 'no-store' })
+    .then(r => (r.ok ? r.text() : Promise.reject()))
+    .then(t => { const w = {}; new Function('window', t)(w); BLOG.posts = Array.isArray(w.BLOG_POSTS) ? w.BLOG_POSTS : []; })
+    .catch(() => { BLOG.posts = []; })
+    .then(() => BLOG.posts);
+  return BLOG.loading;
+}
+function blogFillDefaults(){
+  let changed = false;
+  if (!S.blogDate) { const d = new Date(); S.blogDate = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); changed = true; }
+  const posts = BLOG.posts || [];
+  if (!S.blogUrl && posts.length) {
+    const names = [S.title.trim(), S.h1.trim()].filter(Boolean);
+    const byTitle = names.length && (posts.find(p => names.includes(p.title)) || posts.find(p => names.some(n => (p.title || '').endsWith(n))));
+    if (byTitle) S.blogUrl = byTitle.url;
+    else {
+      const nums = posts.map(p => +((p.url || '').match(/\/blog\/(\d+)\/?$/) || [])[1]).filter(n => n > 0);
+      if (nums.length) S.blogUrl = `/blog/${Math.max(...nums) + 1}/`;
+    }
+    changed = true;
+  }
+  return changed;
+}
+function renderBlogSuggest(){
+  const box = $('#blogSuggest');
+  const all = [...new Set((BLOG.posts || []).flatMap(p => p.tags || []))];
+  if (!all.length) { box.hidden = true; return; }
+  const cur = blogTagArray();
+  box.hidden = false;
+  box.innerHTML = '<span class="lbl">既存のタグ:</span>' + all.map(t =>
+    `<button type="button" class="${cur.includes(t) ? 'on' : ''}" data-tag="${escAttr(t)}" aria-pressed="${cur.includes(t)}">${esc(t)}</button>`).join('');
+}
+function syncBlogUI(){
+  $('#blogOn').checked = S.blog;
+  $('#blogFields').hidden = !S.blog;
+  $('#blogUrl').value = S.blogUrl;
+  $('#blogDate').value = S.blogDate;
+  $('#blogTags').value = S.blogTags;
+  $('#blogSummary').value = S.blogSummary;
+  if (S.blog) renderBlogSuggest();
+}
+function blogChanged(){ saveLocal(); if (S.srcTab === 'out') out.value = exportDoc(); }
 function siteTitle(){ return (S.title.trim() || 'タイトル') + SITE.suffix; }
 function exportSite(fmt){
   const c = exportClone(fmt);
@@ -665,17 +1660,23 @@ function exportSite(fmt){
   const lib = mathLib(fmt);
   const h1 = S.h1.trim() || S.title.trim() || '大見出し';
   return `<!DOCTYPE html>
-<html>
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(siteTitle())}</title>
 <link rel="stylesheet" href="/style.css">
-${lib ? lib + '\n' : ''}</head>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#060914">
+${blogHead()}${lib ? lib + '\n' : ''}</head>
 <body>
   <header>
         <p><a href="${SITE.home}">ホーム</a></p>
         <h1>${esc(h1)}</h1>
+        <a class="follow-x" href="https://x.com/intent/follow?screen_name=Sirius_0_Empire" target="_blank" rel="noopener">Twitterをフォロー</a>
   </header>
   <div class="container">
     <div class="side">
@@ -838,6 +1839,7 @@ function syncModeUI(){
   $('#h1Input').value = S.h1;
   $('#h1Input').placeholder = S.title.trim() || '大見出し';
   if (site) updateToc();
+  syncBlogUI();
   if (document.activeElement !== src) setSrcTab(S.srcTab);
 }
 
@@ -857,7 +1859,8 @@ const saveLocal = debounce(() => {
   try {
     localStorage.setItem(LS_KEY, JSON.stringify({
       v: 1, html: exportBody('tex'), title: S.title, format: S.format, full: S.full, auto: S.auto,
-      macroText: S.macroText, headExtra: S.headExtra, view: S.view, mode: S.mode, h1: S.h1
+      macroText: S.macroText, headExtra: S.headExtra, view: S.view, mode: S.mode, h1: S.h1,
+      blog: S.blog, blogUrl: S.blogUrl, blogDate: S.blogDate, blogTags: S.blogTags, blogSummary: S.blogSummary
     }));
     $('#stSave').textContent = 'このブラウザに自動保存しました';
   } catch { storageOK = false; $('#stSave').textContent = '自動保存できません（保存ボタンを使ってください）'; }
@@ -879,10 +1882,20 @@ function parseSiteDoc(text){
   const title = (d.title || '').replace(/\s*[-–—]\s*α Canis Majoris\s*$/, '').trim();
   const h1El = d.querySelector('header h1');
   const h1 = h1El ? h1El.textContent.trim() : '';
-  return { title, h1: h1 === title ? '' : h1, body: importHTML(sec.innerHTML, false).body };
+  const blog = !!d.querySelector('script[src*="/blog/blog.js"]');
+  const meta = n => { const m = d.querySelector(`meta[name="${n}"]`); return m ? m.getAttribute('content') || '' : ''; };
+  return { title, h1: h1 === title ? '' : h1, body: importHTML(sec.innerHTML, false).body,
+    blog, blogDate: meta('blog-date'), blogTags: meta('blog-tags') };
 }
 function applySiteDoc(r){
   S.mode = 'site'; S.title = r.title; S.h1 = r.h1; S.headExtra = '';
+  S.blog = r.blog; S.blogDate = r.blogDate; S.blogTags = r.blogTags; S.blogUrl = ''; S.blogSummary = '';
+  if (r.blog) loadBlogPosts().then(posts => {
+    const names = [S.title.trim(), S.h1.trim()].filter(Boolean);
+    const p = posts.find(x => names.includes(x.title)) || posts.find(x => names.some(n => (x.title || '').endsWith(n)));
+    if (p) { S.blogUrl = p.url; if (!S.blogTags) S.blogTags = (p.tags || []).join(', '); if (!S.blogDate) S.blogDate = p.date || ''; S.blogSummary = p.summary || ''; }
+    syncBlogUI(); blogChanged();
+  });
   setEditorHTML(r.body);
   syncModeUI();
 }
@@ -894,6 +1907,10 @@ function setEditorHTML(html){
   ensureBlock();
 }
 function loadDocument(text, name){
+  if (/\.tex$/i.test(name || '') || /\\documentclass\b|\\begin\s*\{document\}/.test(text)) {
+    applyLatex(text, { mode: 'replace', numberSections: true, addMacros: true, name });
+    return;
+  }
   commit();
   const site = parseSiteDoc(text);
   if (site) {
@@ -920,6 +1937,118 @@ function loadDocument(text, name){
   src.value = exportBody('tex');
   toast(`「${S.title || '文書'}」を開きました（数式 ${ed.querySelectorAll('.mx').length} 個）`);
 }
+
+/* ---------- LaTeX から変換 ---------- */
+let ltxDraft = '';
+function mergeMacros(text){
+  // 変換で見つけた \newcommand をエディタのマクロ設定に足す (同名は既存を優先)
+  const have = new Set(Object.keys(parseMacros(S.macroText).katex));
+  const add = [], skipped = [];
+  text.split('\n').filter(Boolean).forEach(line => {
+    const name = (line.match(/^\\newcommand\{(\\[A-Za-z@]+)\}/) || [])[1];
+    if (!name) return;
+    if (have.has(name)) { skipped.push(name); return; }
+    have.add(name); add.push(line);
+  });
+  if (add.length) {
+    S.macroText = (S.macroText.trim() ? S.macroText.trim() + '\n' : '') + add.join('\n');
+    applyMacros();
+    rerenderAll();
+  }
+  return { added: add.length, skipped };
+}
+function safeHTML(html){
+  const doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+  sanitize(doc.body);
+  return doc.body.innerHTML;
+}
+function applyLatex(text, o){
+  if (!text.trim()) { toast('LaTeX のソースが空です'); return false; }
+  let r;
+  try { r = latexToHTML(text, { numberSections: o.numberSections }); }
+  catch (e) { toast('変換できませんでした: ' + (e.message || e)); return false; }
+  if (!r.html.trim()) { toast('本文が見つかりませんでした。\\begin{document} … \\end{document} の中身を確かめてください'); return false; }
+  const warns = r.warnings.slice();
+  if (o.addMacros && r.macros) {
+    const m = mergeMacros(r.macros);
+    if (m.skipped.length) warns.push(`同じ名前のマクロが設定にあるため、設定の方を使います: ${m.skipped.join(' ')}`);
+  } else if (r.macros) {
+    // マクロを設定に足さない場合でも, 描画できるよう一時的には使わない (警告だけ)
+    warns.push('マクロを設定に追加しなかったため、自作の命令を使う数式は赤く表示されます');
+  }
+  const body = safeHTML(r.html);
+  commit();
+  if (o.mode === 'insert') {
+    insertHTMLAtCaret(body, o.range);
+  } else {
+    S.headExtra = '';
+    if (r.title) S.title = r.title;
+    else if (o.name) S.title = o.name.replace(/\.[^.]+$/, '');
+    setEditorHTML(body);
+    $('#docTitle').value = S.title;
+    if (S.mode === 'site') syncModeUI();
+  }
+  commit();
+  src.value = exportBody('tex');
+  out.value = exportDoc();
+  saveLocal(); updateStatus();
+  const nErr = ed.querySelectorAll('.mx.err').length;
+  if (nErr) warns.unshift(`KaTeX で表示できない数式が ${nErr} 個あります（赤い表示）。クリックすると直せます`);
+  const sum = `見出し ${r.stats.headings}・数式 ${r.stats.math}` + (r.stats.figures ? `・図 ${r.stats.figures}` : '') + (r.stats.tables ? `・表 ${r.stats.tables}` : '');
+  if (warns.length) {
+    setTimeout(() => openModal('LaTeX から変換しました',
+      `<p style="margin:0">${esc(sum)} を取り込みました。次の点を確かめてください。</p><ul class="ltx-warn">${warns.map(w => `<li>${esc(w)}</li>`).join('')}</ul>`,
+      null, '閉じる'), 0);
+  } else {
+    toast(`LaTeX から変換しました（${sum}）`);
+  }
+  return true;
+}
+function latexDialog(){
+  const range = currentRange();
+  openModal('LaTeX から変換', `
+    <label class="field"><span>LaTeX のソース</span>
+      <textarea id="ltxSrc" spellcheck="false" placeholder="\\documentclass{jsarticle}&#10;\\begin{document}&#10;\\section{はじめに}&#10;運動方程式は&#10;\\begin{equation}&#10;  m\\ddot{x} = -kx&#10;\\end{equation}&#10;\\end{document}">${esc(ltxDraft)}</textarea>
+      <small>文書全体（<code>\\documentclass</code> から）でも、本文の一部だけでもかまいません。<code>\\newcommand</code> などの定義も読み取ります。</small>
+    </label>
+    <div class="ltx-row">
+      <button type="button" class="btn" id="ltxFileBtn">.tex ファイルを読み込む…</button>
+      <input type="file" id="ltxFile" accept=".tex,.txt,.ltx" hidden>
+      <small id="ltxFileName"></small>
+    </div>
+    <div class="field"><span>取り込み方</span>
+      <div class="ltx-opts">
+        <label class="check"><input type="radio" name="ltxMode" value="replace" checked> <span>いまの文書と置き換える</span></label>
+        <label class="check"><input type="radio" name="ltxMode" value="insert"> <span>カーソルの位置に挿入する</span></label>
+      </div>
+    </div>
+    <div class="ltx-opts">
+      <label class="check"><input type="checkbox" id="ltxNum" checked> <span>節に番号を付ける（1, 1.1 …）</span></label>
+      <label class="check"><input type="checkbox" id="ltxMac" checked> <span><code>\\newcommand</code> などの定義をマクロ設定に追加する</span></label>
+    </div>`, () => {
+    const text = $('#ltxSrc').value;
+    ltxDraft = text;
+    return applyLatex(text, {
+      mode: document.querySelector('input[name="ltxMode"]:checked').value,
+      numberSections: $('#ltxNum').checked,
+      addMacros: $('#ltxMac').checked,
+      range
+    });
+  }, 'HTML に変換');
+  $('#modalBack .modal').classList.add('wide');
+  $('#ltxFileBtn').addEventListener('click', () => $('#ltxFile').click());
+  $('#ltxFile').addEventListener('change', e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    f.text().then(t => { $('#ltxSrc').value = t; $('#ltxFileName').textContent = f.name; });
+  });
+  // Tab で字下げ
+  $('#ltxSrc').addEventListener('keydown', e => {
+    if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); document.execCommand('insertText', false, '  '); }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#modalOk').click(); }
+  });
+}
+$('#btnLatex').addEventListener('click', latexDialog);
 
 /* ---------- 自動 $…$ 変換 ---------- */
 function autoMath(){
@@ -1129,7 +2258,7 @@ function openModal(title, bodyHTML, onOk, okLabel = 'OK'){
   const f = $('#modalBody').querySelector('input,textarea,select');
   if (f) setTimeout(() => f.focus(), 0);
 }
-function closeModal(){ $('#modalBack').hidden = true; modalOk = null; }
+function closeModal(){ $('#modalBack').hidden = true; modalOk = null; $('#modalBack .modal').classList.remove('wide'); }
 $('#modalCancel').addEventListener('click', closeModal);
 $('#modalOk').addEventListener('click', () => { const f = modalOk; if (f && f() === false) return; closeModal(); });
 $('#modalBack').addEventListener('mousedown', e => { if (e.target.id === 'modalBack') closeModal(); });
@@ -1346,6 +2475,8 @@ $('#btnNew').addEventListener('click', () => {
   openModal('新しい文書', '<p style="margin:0">いまの内容を消して白紙から始めます。<kbd class="k">Ctrl</kbd>+<kbd class="k">Z</kbd> で元に戻せます。</p>', () => {
     commit();
     S.title = ''; S.h1 = ''; S.headExtra = '';
+    S.blogUrl = ''; S.blogDate = ''; S.blogTags = ''; S.blogSummary = '';
+    if (S.blog) loadBlogPosts().then(() => { blogFillDefaults(); syncBlogUI(); blogChanged(); });
     setEditorHTML(S.mode === 'site' ? '<h2>小見出し1</h2><p>本文</p><h2>小見出し2</h2><p>本文</p>' : '<h1><br></h1>');
     syncModeUI();
     commit();
@@ -1359,6 +2490,32 @@ $('#docMode').addEventListener('change', e => {
   S.mode = e.target.value;
   syncModeUI(); updateStatus(); saveLocal();
   toast(S.mode === 'site' ? '本文を α Canis Majoris ページの「section」として書き出します。見出し 2 から目次を作ります' : '標準の HTML として書き出します');
+});
+$('#blogOn').addEventListener('change', e => {
+  S.blog = e.target.checked;
+  syncBlogUI(); blogChanged();
+  if (S.blog) {
+    loadBlogPosts().then(() => { blogFillDefaults(); syncBlogUI(); blogChanged(); });
+    toast('ブログ記事として書き出します（タグ・ブログ用スクリプト・いいね/コメント欄が付きます）');
+  }
+});
+[['#blogUrl', 'blogUrl'], ['#blogDate', 'blogDate'], ['#blogTags', 'blogTags'], ['#blogSummary', 'blogSummary']].forEach(([sel, key]) => {
+  $(sel).addEventListener('input', e => { S[key] = e.target.value; if (key === 'blogTags') renderBlogSuggest(); blogChanged(); });
+});
+$('#blogUrl').addEventListener('change', e => { S.blogUrl = blogNormUrl(e.target.value); e.target.value = S.blogUrl; blogChanged(); });
+$('#blogSuggest').addEventListener('click', e => {
+  const b = e.target.closest('[data-tag]'); if (!b) return;
+  const t = b.dataset.tag, cur = blogTagArray();
+  S.blogTags = (cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t]).join(', ');
+  $('#blogTags').value = S.blogTags; renderBlogSuggest(); blogChanged();
+});
+$('#btnPostEntry').addEventListener('click', async () => {
+  if (!S.blogUrl.trim()) { toast('記事の URL を入れてください（例: /blog/3/）'); $('#blogUrl').focus(); return; }
+  const entry = blogEntry();
+  try { await navigator.clipboard.writeText(entry); toast('posts.js 用の 1 件をコピーしました。BLOG_POSTS の [ ] の中に貼ってください'); }
+  catch {
+    openModal('posts.js への追記', `<p style="margin:0 0 8px">次の内容を <code>/blog/posts.js</code> の <code>BLOG_POSTS</code> の中に貼ってください。</p><textarea readonly style="width:100%;height:11em;font-family:var(--mono);font-size:12.5px">${esc(entry)}</textarea>`, null, '閉じる');
+  }
 });
 $('#fmt').addEventListener('change', e => { S.format = e.target.value; setSrcTab(S.srcTab); saveLocal(); });
 $('#btnSettings').addEventListener('click', settingsDialog);
@@ -1437,6 +2594,7 @@ const SAMPLE = String.raw`<h1>Gauss 積分の値</h1>
 <ul>
   <li>本文で <code>$a^2+b^2=c^2$</code> のように打つと、閉じの <code>$</code> を押した時点で数式になります。<code>$$…$$</code> なら別行立てです。</li>
   <li><kbd>Ctrl</kbd>+<kbd>M</kbd> でインライン数式、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> で別行立て数式を挿入します。文字を選んでから押すと、その文字が LaTeX として入ります。</li>
+  <li>「LaTeX から変換」に LaTeX のソースを貼るか <code>.tex</code> ファイルを読み込むと、HTML に変換して取り込みます。節は見出し、<code>equation</code>・<code>align</code> は番号付きの数式、<code>\ref</code>・<code>\eqref</code>・<code>\cite</code> は番号に、定理環境・リスト・表・脚注もそれぞれ HTML になります。「開く」で <code>.tex</code> を選んでも同じです。</li>
   <li>「開く」で MathJax や KaTeX を使った既存の HTML を読み込めます。<code>\(…\)</code>、<code>$…$</code>、KaTeX の描画結果、MathJax v2 の script 形式を数式として取り込みます。</li>
   <li>右側のソースを直接書き換えることもできます。保存すると、上の「書き出し」で選んだ形式の HTML ファイルになります。</li>
 </ul>`;
@@ -1451,7 +2609,8 @@ function init(){
     Object.assign(S, {
       title: saved.title || '', format: saved.format || 'tex', full: saved.full !== false, auto: saved.auto !== false,
       macroText: saved.macroText || '', headExtra: saved.headExtra || '', view: innerWidth < 820 ? 'visual' : (saved.view || S.view),
-      mode: saved.mode === 'site' ? 'site' : 'plain', h1: saved.h1 || ''
+      mode: saved.mode === 'site' ? 'site' : 'plain', h1: saved.h1 || '',
+      blog: !!saved.blog, blogUrl: saved.blogUrl || '', blogDate: saved.blogDate || '', blogTags: saved.blogTags || '', blogSummary: saved.blogSummary || ''
     });
   }
   applyMacros();
