@@ -1,32 +1,54 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ブログ - α Canis Majoris</title>
   <link rel="stylesheet" href="/style.css">
-
+  <script src="/blog/posts.js" defer></script>
+  <script src="/blog/blog.js" defer></script>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#060914">
 </head>
 <body>
   <header>
-    <p></p><a href="https://sirius.sirius256asteria.workers.dev">ホーム</a></p>
+    <p><a href="https://sirius.sirius256asteria.workers.dev">ホーム</a></p>
     <h1>ブログ</h1>
+    <a class="follow-x" href="https://x.com/intent/follow?screen_name=Sirius_0_Empire" target="_blank" rel="noopener">Twitterをフォロー</a>
   </header>
   <div class="container">
     <div class="side">
     <h3>内容</h3>
       <ul>
-        <li><a href="https://sirius.sirius256asteria.workers.dev/blog/phys"> 物理 </a></li>
-        <li><a href="https://sirius.sirius256asteria.workers.dev/blog/exp"> 体験記 </a></li>
-        <li><a href="https://sirius.sirius256asteria.workers.dev/blog/dev"> 開発 </a></li>
+        <li><a href="/blog/?tag=%E7%89%A9%E7%90%86"> 物理 </a></li>
+        <li><a href="/blog/?tag=%E4%BD%93%E9%A8%93%E8%A8%98"> 体験記 </a></li>
+        <li><a href="/blog/?tag=%E9%96%8B%E7%99%BA"> 開発 </a></li>
       </ul>
     </div>
-    <div class="section">
-    <h2>2026年</h2>
-      <ul>
-        <li><a href="https://sirius.sirius256asteria.workers.dev/blog/1">#1 HPを作成しました</a> (2026/07/06) </li>
-        <li><a href="https://sirius.sirius256asteria.workers.dev/blog/2">#2 OSC038 Writer感想記</a> (2026/11/17) </li>
-      </ul>
+    <div class="section" id="blog-app">
+      <div class="blog-tools">
+        <form class="blog-search" role="search">
+          <label for="blog-q" class="visually-hidden">記事を検索</label>
+          <input id="blog-q" type="search" placeholder="記事を検索（タイトル・タグ・本文）" autocomplete="off" enterkeyhint="search">
+          <kbd class="blog-key" aria-hidden="true">/</kbd>
+        </form>
+        <div class="tag-filter" role="group" aria-label="タグで絞り込む"></div>
+        <div class="blog-status-row">
+          <p class="blog-status" aria-live="polite"></p>
+          <button type="button" class="blog-clear" hidden>条件をクリア</button>
+        </div>
+      </div>
+
+      <div class="blog-results">
+        <h2>2026年</h2>
+        <ul>
+          <li><a href="https://sirius.sirius256asteria.workers.dev/blog/1">#1 HPを作成しました</a> (2026/07/06) </li>
+          <li><a href="https://sirius.sirius256asteria.workers.dev/blog/2">#2 OSC038 Writer感想記</a> (2026/11/17) </li>
+        </ul>
+      </div>
     </div>
   </div>
   <footer>
