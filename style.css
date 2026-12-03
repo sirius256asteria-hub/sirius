@@ -136,8 +136,8 @@ strong, b {
 header {
   position: relative;
   overflow: hidden;
-  /* 右のシリウス (光芒の半径 約 105px) が切れない高さ */
-  min-height: 300px;
+  /* 右のシリウス (光芒の半径 約 105px) と, その下のフォローボタンが収まる高さ */
+  min-height: 320px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -292,7 +292,8 @@ header:has(.follow-x) h1::after {
 header > a.follow-x {
   position: absolute;
   z-index: 3;
-  top: calc(44% + 56px);
+  /* 光芒 (半径 約 105px) の先端より下に置き, シリウスと重ねない */
+  top: calc(44% + 121px);
   right: max(110px, calc((100% - var(--wrap)) / 2 + 130px));
   transform: translateX(50%);
   margin: 0;
@@ -1067,6 +1068,104 @@ html.intro-playing header h1::after {
   color: var(--bright);
   border-color: rgba(143, 211, 255, 0.45);
   outline: none;
+}
+
+/* ==========================================================
+   オフラインモード (offline.js がメニューとフッターに置く)
+   ========================================================== */
+.offline-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+}
+
+footer .offline-box {
+  margin: 0 auto 22px;
+  max-width: 560px;
+}
+
+.site-menu nav .offline-box {
+  justify-content: flex-start;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.offline-btn,
+.offline-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.42em 1.05em 0.42em 0.85em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(8, 12, 28, 0.62);
+  color: var(--bright);
+  font: inherit;
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.offline-btn svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+.offline-btn:hover,
+.offline-sub:hover {
+  border-color: rgba(143, 211, 255, 0.55);
+  background: rgba(143, 211, 255, 0.1);
+}
+
+.offline-btn:focus-visible,
+.offline-sub:focus-visible {
+  outline: 2px solid var(--corona);
+  outline-offset: 2px;
+}
+
+.offline-btn[disabled] {
+  cursor: progress;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.offline-box.is-on .offline-btn {
+  border-color: rgba(143, 211, 255, 0.6);
+  background: rgba(143, 211, 255, 0.14);
+  box-shadow: 0 0 16px -6px rgba(143, 211, 255, 0.7);
+}
+
+.offline-sub {
+  padding: 0.42em 1em;
+  color: var(--text);
+}
+
+.offline-sub[hidden] {
+  display: none;
+}
+
+footer .offline-status,
+.site-menu .offline-status {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+}
+
+.site-menu .offline-status:empty {
+  display: none;
+}
+
+.site-menu nav .offline-box .offline-status {
+  text-align: left;
 }
 
 /* ==========================================================
