@@ -31,6 +31,13 @@ window.BLOG_CONFIG = {
 
 window.BLOG_POSTS = [
   {
+    url: "/blog/3/",
+    title: "JPhO'25 体験記",
+    date: "2025-09-05",
+    tags: ["物理", "体験記", "JPhO"],
+    summary: "JPhO'25の体験記．noteに公開したものの再掲．"
+  },
+  {
     url: "/blog/1/",
     title: "#1 HPを作成しました",
     date: "2026-07-06",
