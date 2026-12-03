@@ -31,7 +31,7 @@ window.BLOG_CONFIG = {
 
 window.BLOG_POSTS = [
   {
-    url: "/blog/3/",
+    url: "/blog/old-jpho25/",
     title: "JPhO'25 体験記",
     date: "2025-09-05",
     tags: ["物理", "体験記", "JPhO"],
