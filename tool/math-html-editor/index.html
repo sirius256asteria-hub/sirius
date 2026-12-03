@@ -1707,7 +1707,8 @@ function exportSite(fmt){
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#060914">
-${blogHead()}${S.blog ? '' : '<script src="/menu.js" defer><\/script>\n'}${lib ? lib + '\n' : ''}</head>
+${blogHead()}${S.blog ? '' : '<script src="/menu.js" defer><\/script>\n'}<script src="/offline.js" defer><\/script>
+${lib ? lib + '\n' : ''}</head>
 <body>
   <header>
 ${S.blog ? `        <p><a href="${SITE.home}">ホーム</a></p>` : siteMenu('        ')}
