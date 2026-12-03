@@ -3,6 +3,20 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#060914">
+<style>
+/* 前の画面に戻るボタン (各アプリの文字色に合わせる) */
+.ac-back{display:inline-flex;align-items:center;gap:.3em;padding:.28em .85em .28em .55em;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:999px;color:inherit;background:transparent;font-family:inherit;font-size:13px;font-weight:500;line-height:1.35;letter-spacing:.02em;text-decoration:none;white-space:nowrap;flex:none;opacity:.82;transition:opacity .15s,border-color .15s}
+.ac-back:visited{color:inherit}
+.ac-back:hover{opacity:1;border-color:color-mix(in srgb,currentColor 60%,transparent)}
+.ac-back:focus-visible{outline:2px solid currentColor;outline-offset:2px;opacity:1}
+.ac-back svg{width:.95em;height:.95em;flex:none}
+.ac-backrow{margin:0 0 10px}
+@media print{.ac-back,.ac-backrow{display:none!important}}
+</style>
+<script>
+/* サイト内から来たときはブラウザの「戻る」, それ以外は一覧ページへ */
+function acBack(e){try{var r=document.referrer;if(r&&new URL(r).origin===location.origin&&history.length>1){e.preventDefault();history.back();return false}}catch(_){}return true}
+</script>
 </head><body>
 <title>無機変換ラボ</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -152,6 +166,7 @@ button:focus-visible,.tile:focus-visible,select:focus-visible,input:focus-visibl
 </style>
 
 <div class="wrap">
+  <div class="ac-backrow"><a class="ac-back" href="https://sirius.sirius256asteria.workers.dev/game" onclick="return acBack(event)" title="前の画面（ゲーム一覧）に戻る"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>戻る</a></div>
   <header>
     <div>
       <h1>無機変換ラボ</h1>

@@ -207,14 +207,20 @@ body.site .plain-only{display:none}
 .paper.site{max-width:66rem}
 .paper.site .site-head{display:grid;gap:4px;padding-bottom:18px;margin-bottom:28px;border-bottom:1px solid var(--line)}
 .site-head .home{color:var(--accent);font-size:13px;text-decoration:underline;text-underline-offset:3px;width:max-content}
+.back-opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-family:var(--ui);font-size:12.5px;color:var(--muted)}
+.back-opt[hidden]{display:none}
+.back-opt input{font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:4px 8px;min-width:0}
+.back-opt input:focus{outline:none;border-color:var(--accent)}
+.back-opt #backLabel{width:12em}
+.back-opt #backUrl{width:16em;font-family:var(--mono);font-size:12px}
 #h1Input{font-family:var(--doc);font-size:1.9em;font-weight:700;border:1px dashed transparent;background:transparent;padding:2px 6px;margin-left:-6px;border-radius:4px;width:100%}
 #h1Input:hover{border-color:var(--line)}
 #h1Input:focus{border-color:var(--accent);outline:none}
 #h1Input::placeholder{color:var(--ink);opacity:.9}
 .paper-grid{display:block}
-.paper.site .paper-grid{display:grid;grid-template-columns:13.5rem minmax(0,1fr);gap:36px;align-items:start}
+.paper.site.blog .paper-grid{display:grid;grid-template-columns:13.5rem minmax(0,1fr);gap:36px;align-items:start}
 .toc{display:none}
-.paper.site .toc{display:block;position:sticky;top:0;font-size:13.5px;border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--code-bg)}
+.paper.site.blog .toc{display:block;position:sticky;top:0;font-size:13.5px;border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--code-bg)}
 .toc h3{margin:0 0 8px;font-size:14px}
 .toc ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .toc li{display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:start}
@@ -247,7 +253,7 @@ body.site #docTitle{flex:0 1 240px}
 .blog-actions{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .blog-hint{color:var(--muted);font-size:12px;line-height:1.5}
 @media (max-width: 600px){.blog-fields{grid-template-columns:minmax(0,1fr)}}
-.paper.site #ed h2[data-toc="no"]::after{content:"目次外";font-family:var(--ui);font-size:.5em;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 .6em;margin-left:.6em;vertical-align:middle}
+.paper.site.blog #ed h2[data-toc="no"]::after{content:"目次外";font-family:var(--ui);font-size:.5em;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 .6em;margin-left:.6em;vertical-align:middle}
 
 @media (max-width: 820px){
   .paper.site .paper-grid{grid-template-columns:minmax(0,1fr)}
@@ -269,9 +275,24 @@ body.site #docTitle{flex:0 1 240px}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#060914">
+<style>
+/* 前の画面に戻るボタン (各アプリの文字色に合わせる) */
+.ac-back{display:inline-flex;align-items:center;gap:.3em;padding:.28em .85em .28em .55em;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:999px;color:inherit;background:transparent;font-family:inherit;font-size:13px;font-weight:500;line-height:1.35;letter-spacing:.02em;text-decoration:none;white-space:nowrap;flex:none;opacity:.82;transition:opacity .15s,border-color .15s}
+.ac-back:visited{color:inherit}
+.ac-back:hover{opacity:1;border-color:color-mix(in srgb,currentColor 60%,transparent)}
+.ac-back:focus-visible{outline:2px solid currentColor;outline-offset:2px;opacity:1}
+.ac-back svg{width:.95em;height:.95em;flex:none}
+.ac-backrow{margin:0 0 10px}
+@media print{.ac-back,.ac-backrow{display:none!important}}
+</style>
+<script>
+/* サイト内から来たときはブラウザの「戻る」, それ以外は一覧ページへ */
+function acBack(e){try{var r=document.referrer;if(r&&new URL(r).origin===location.origin&&history.length>1){e.preventDefault();history.back();return false}}catch(_){}return true}
+</script>
 </head>
 <body>
 <header class="top">
+  <a class="ac-back" href="https://sirius.sirius256asteria.workers.dev/tool" onclick="return acBack(event)" title="前の画面（ツール一覧）に戻る"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>戻る</a>
   <div class="brand"><span class="mark">∑x</span><span class="name">数式 HTML エディタ</span></div>
   <label class="inline" for="docMode">形式
     <select id="docMode">
@@ -348,7 +369,13 @@ body.site #docTitle{flex:0 1 240px}
   <section class="pane visual" aria-label="ビジュアル編集">
     <div class="paper" id="paper">
       <div class="site-head">
-        <span class="home">ホーム</span>
+        <span class="home" id="homeChip">ホーム</span>
+        <div class="back-opt" id="backFields" hidden>
+          <span>戻り先</span>
+          <input id="backLabel" type="text" placeholder="名前（例: 科学オリンピック）" aria-label="戻り先の名前" autocomplete="off">
+          <input id="backUrl" type="text" placeholder="../" aria-label="戻り先の URL" autocomplete="off" spellcheck="false">
+          <span>空欄なら一つ上の階層（../）へ「戻る」と表示します</span>
+        </div>
         <input id="h1Input" type="text" aria-label="大見出し（空欄ならタイトルと同じ）" title="大見出し。空欄ならタイトルと同じになります">
         <div class="blog-opt">
           <label class="blog-switch"><input type="checkbox" id="blogOn"> ブログを作成する</label>
@@ -1322,7 +1349,8 @@ const S = {
   view: innerWidth < 820 ? 'visual' : 'split',
   srcTab: 'edit', title: '', headExtra: '', macroText: '',
   mode: 'plain', h1: '',
-  blog: false, blogUrl: '', blogDate: '', blogTags: '', blogSummary: ''
+  blog: false, blogUrl: '', blogDate: '', blogTags: '', blogSummary: '',
+  backLabel: '', backUrl: ''
 };
 const SITE = {
   suffix: ' - α Canis Majoris',
@@ -1636,6 +1664,7 @@ function renderBlogSuggest(){
     `<button type="button" class="${cur.includes(t) ? 'on' : ''}" data-tag="${escAttr(t)}" aria-pressed="${cur.includes(t)}">${esc(t)}</button>`).join('');
 }
 function syncBlogUI(){
+  if (typeof syncBackUI === 'function' && $('#backFields')) syncBackUI();
   $('#blogOn').checked = S.blog;
   $('#blogFields').hidden = !S.blog;
   $('#blogUrl').value = S.blogUrl;
@@ -1646,6 +1675,17 @@ function syncBlogUI(){
 }
 function blogChanged(){ saveLocal(); if (S.srcTab === 'out') out.value = exportDoc(); }
 function siteTitle(){ return (S.title.trim() || 'タイトル') + SITE.suffix; }
+// ブログ以外のページの「戻る」リンク (既定は一つ上の階層)
+function backHref(){ return S.backUrl.trim() || '../'; }
+function backText(){ return S.backLabel.trim() || '戻る'; }
+function syncBackUI(){
+  const site = S.mode === 'site';
+  $('#paper').classList.toggle('blog', site && S.blog);
+  $('#backFields').hidden = !site || S.blog;
+  $('#homeChip').textContent = S.blog ? 'ホーム' : backText();
+  if (document.activeElement !== $('#backLabel')) $('#backLabel').value = S.backLabel;
+  if (document.activeElement !== $('#backUrl')) $('#backUrl').value = S.backUrl;
+}
 function exportSite(fmt){
   const c = exportClone(fmt);
   const toc = [];
@@ -1674,18 +1714,18 @@ function exportSite(fmt){
 ${blogHead()}${lib ? lib + '\n' : ''}</head>
 <body>
   <header>
-        <p><a href="${SITE.home}">ホーム</a></p>
+        <p><a href="${S.blog ? SITE.home : escAttr(backHref())}">${S.blog ? 'ホーム' : esc(backText())}</a></p>
         <h1>${esc(h1)}</h1>
         <a class="follow-x" href="https://x.com/intent/follow?screen_name=Sirius_0_Empire" target="_blank" rel="noopener">Twitterをフォロー</a>
   </header>
   <div class="container">
-    <div class="side">
+${S.blog ? `    <div class="side">
     <h3>目次</h3>
       <ul>
 ${toc.join('\n')}
       </ul>
     </div>
-    <div class="section">
+` : ''}    <div class="section">
 ${formatNodes(c, '    ')}    </div>
   </div>
   <footer>
@@ -1801,7 +1841,7 @@ function afterChange(){ syncSource(); saveLocal(); updateStatus(); updateToc(); 
 
 /* ---------- 目次 ---------- */
 const updateToc = debounce(() => {
-  if (S.mode !== 'site') return;
+  if (S.mode !== 'site' || !S.blog) return;
   const list = $('#tocList');
   const hs = [...ed.querySelectorAll('h2')];
   list.replaceChildren();
@@ -1840,12 +1880,13 @@ function syncModeUI(){
   $('#h1Input').placeholder = S.title.trim() || '大見出し';
   if (site) updateToc();
   syncBlogUI();
+  syncBackUI();
   if (document.activeElement !== src) setSrcTab(S.srcTab);
 }
 
 function updateStatus(){
   const all = ed.querySelectorAll('.mx'), disp = ed.querySelectorAll('.mx.display'), errs = ed.querySelectorAll('.mx.err');
-  $('#stMath').textContent = `数式 ${all.length}（インライン ${all.length - disp.length} · 別行立て ${disp.length}）` + (S.mode === 'site' ? ` · 目次 ${ed.querySelectorAll('h2:not([data-toc="no"])').length}/${ed.querySelectorAll('h2').length}` : '');
+  $('#stMath').textContent = `数式 ${all.length}（インライン ${all.length - disp.length} · 別行立て ${disp.length}）` + (S.mode === 'site' && S.blog ? ` · 目次 ${ed.querySelectorAll('h2:not([data-toc="no"])').length}/${ed.querySelectorAll('h2').length}` : '');
   const c = ed.cloneNode(true); c.querySelectorAll('.mx').forEach(m => m.remove());
   $('#stChars').textContent = `${c.textContent.replace(/[\s​]/g,'').length.toLocaleString()} 文字`;
   const e = $('#stErr');
@@ -1860,7 +1901,8 @@ const saveLocal = debounce(() => {
     localStorage.setItem(LS_KEY, JSON.stringify({
       v: 1, html: exportBody('tex'), title: S.title, format: S.format, full: S.full, auto: S.auto,
       macroText: S.macroText, headExtra: S.headExtra, view: S.view, mode: S.mode, h1: S.h1,
-      blog: S.blog, blogUrl: S.blogUrl, blogDate: S.blogDate, blogTags: S.blogTags, blogSummary: S.blogSummary
+      blog: S.blog, blogUrl: S.blogUrl, blogDate: S.blogDate, blogTags: S.blogTags, blogSummary: S.blogSummary,
+      backLabel: S.backLabel, backUrl: S.backUrl
     }));
     $('#stSave').textContent = 'このブラウザに自動保存しました';
   } catch { storageOK = false; $('#stSave').textContent = '自動保存できません（保存ボタンを使ってください）'; }
@@ -1884,12 +1926,23 @@ function parseSiteDoc(text){
   const h1 = h1El ? h1El.textContent.trim() : '';
   const blog = !!d.querySelector('script[src*="/blog/blog.js"]');
   const meta = n => { const m = d.querySelector(`meta[name="${n}"]`); return m ? m.getAttribute('content') || '' : ''; };
+  // ブログ以外: ヘッダーの戻り先を読み取る (ホームへのリンクは既定扱い)
+  let backLabel = '', backUrl = '';
+  const back = d.querySelector('header p a');
+  if (!blog && back) {
+    const href = back.getAttribute('href') || '', text = back.textContent.trim();
+    if (!(text === 'ホーム' && href.replace(/\/$/, '') === SITE.home.replace(/\/$/, ''))) {
+      backUrl = href === '../' ? '' : href;
+      backLabel = text === '戻る' ? '' : text;
+    } else { backUrl = href; backLabel = text; }
+  }
   return { title, h1: h1 === title ? '' : h1, body: importHTML(sec.innerHTML, false).body,
-    blog, blogDate: meta('blog-date'), blogTags: meta('blog-tags') };
+    blog, blogDate: meta('blog-date'), blogTags: meta('blog-tags'), backLabel, backUrl };
 }
 function applySiteDoc(r){
   S.mode = 'site'; S.title = r.title; S.h1 = r.h1; S.headExtra = '';
   S.blog = r.blog; S.blogDate = r.blogDate; S.blogTags = r.blogTags; S.blogUrl = ''; S.blogSummary = '';
+  S.backLabel = r.backLabel || ''; S.backUrl = r.backUrl || '';
   if (r.blog) loadBlogPosts().then(posts => {
     const names = [S.title.trim(), S.h1.trim()].filter(Boolean);
     const p = posts.find(x => names.includes(x.title)) || posts.find(x => names.some(n => (x.title || '').endsWith(n)));
@@ -2476,6 +2529,7 @@ $('#btnNew').addEventListener('click', () => {
     commit();
     S.title = ''; S.h1 = ''; S.headExtra = '';
     S.blogUrl = ''; S.blogDate = ''; S.blogTags = ''; S.blogSummary = '';
+    S.backLabel = ''; S.backUrl = '';
     if (S.blog) loadBlogPosts().then(() => { blogFillDefaults(); syncBlogUI(); blogChanged(); });
     setEditorHTML(S.mode === 'site' ? '<h2>小見出し1</h2><p>本文</p><h2>小見出し2</h2><p>本文</p>' : '<h1><br></h1>');
     syncModeUI();
@@ -2491,9 +2545,12 @@ $('#docMode').addEventListener('change', e => {
   syncModeUI(); updateStatus(); saveLocal();
   toast(S.mode === 'site' ? '本文を α Canis Majoris ページの「section」として書き出します。見出し 2 から目次を作ります' : '標準の HTML として書き出します');
 });
+['backLabel', 'backUrl'].forEach(k => {
+  $('#' + k).addEventListener('input', e => { S[k] = e.target.value; syncBackUI(); blogChanged(); });
+});
 $('#blogOn').addEventListener('change', e => {
   S.blog = e.target.checked;
-  syncBlogUI(); blogChanged();
+  syncBlogUI(); updateToc(); updateStatus(); blogChanged();
   if (S.blog) {
     loadBlogPosts().then(() => { blogFillDefaults(); syncBlogUI(); blogChanged(); });
     toast('ブログ記事として書き出します（タグ・ブログ用スクリプト・いいね/コメント欄が付きます）');
@@ -2610,7 +2667,8 @@ function init(){
       title: saved.title || '', format: saved.format || 'tex', full: saved.full !== false, auto: saved.auto !== false,
       macroText: saved.macroText || '', headExtra: saved.headExtra || '', view: innerWidth < 820 ? 'visual' : (saved.view || S.view),
       mode: saved.mode === 'site' ? 'site' : 'plain', h1: saved.h1 || '',
-      blog: !!saved.blog, blogUrl: saved.blogUrl || '', blogDate: saved.blogDate || '', blogTags: saved.blogTags || '', blogSummary: saved.blogSummary || ''
+      blog: !!saved.blog, blogUrl: saved.blogUrl || '', blogDate: saved.blogDate || '', blogTags: saved.blogTags || '', blogSummary: saved.blogSummary || '',
+      backLabel: saved.backLabel || '', backUrl: saved.backUrl || ''
     });
   }
   applyMacros();
