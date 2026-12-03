@@ -136,6 +136,11 @@ strong, b {
 header {
   position: relative;
   overflow: hidden;
+  /* 右のシリウス (光芒の半径 約 105px) が切れない高さ */
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   padding:
     clamp(44px, 8vw, 96px)
     max(20px, calc((100% - var(--wrap)) / 2 + 20px))
@@ -224,7 +229,8 @@ h1 {
 
 /* ヘッダー内の「ホーム」へのリンク */
 header p {
-  margin: 0 0 clamp(14px, 2vw, 22px);
+  margin: 0 0 auto;
+  padding-bottom: clamp(14px, 2vw, 22px);
   font-size: 0.86rem;
   line-height: 1.4;
   letter-spacing: 0.08em;
@@ -279,13 +285,13 @@ header > a {
 header:has(.follow-x)::before,
 header:has(.follow-x)::after,
 header:has(.follow-x) h1::after {
-  top: 42%;
+  top: 44%;
 }
 
 header > a.follow-x {
   position: absolute;
   z-index: 3;
-  top: calc(42% + 54px);
+  top: calc(44% + 56px);
   right: max(110px, calc((100% - var(--wrap)) / 2 + 130px));
   transform: translateX(50%);
   margin: 0;
@@ -309,6 +315,163 @@ header > a.follow-x:hover {
   border-color: var(--sirius);
   background: rgba(143, 211, 255, 0.14);
   box-shadow: 0 0 20px -4px rgba(143, 211, 255, 0.55);
+}
+
+/* トグルメニュー (ブログ記事以外のページ) */
+.site-menu {
+  position: relative;
+  z-index: 3;
+  max-width: min(100%, 640px);
+  margin: 0 0 auto;
+  padding-bottom: clamp(16px, 2.4vw, 26px);
+}
+
+.site-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65em;
+  padding: 0.42em 1.05em 0.42em 0.85em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(8, 12, 28, 0.55);
+  color: var(--text);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.site-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-menu > summary:hover,
+.site-menu[open] > summary {
+  color: var(--bright);
+  border-color: rgba(143, 211, 255, 0.45);
+  background: rgba(143, 211, 255, 0.08);
+}
+
+.site-menu > summary:focus-visible {
+  outline: 2px solid var(--corona);
+  outline-offset: 3px;
+}
+
+/* 三本線 → 開くと × */
+.site-menu-icon {
+  position: relative;
+  width: 14px;
+  height: 10px;
+  flex: none;
+}
+
+.site-menu-icon::before,
+.site-menu-icon::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 14px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 0.25s ease, top 0.25s ease, box-shadow 0.2s ease;
+}
+
+.site-menu-icon::before {
+  top: 0;
+  box-shadow: 0 4.25px 0 currentColor;
+}
+
+.site-menu-icon::after {
+  top: 8.5px;
+}
+
+.site-menu[open] .site-menu-icon::before {
+  top: 4.25px;
+  box-shadow: none;
+  transform: rotate(45deg);
+}
+
+.site-menu[open] .site-menu-icon::after {
+  top: 4.25px;
+  transform: rotate(-45deg);
+}
+
+.site-menu nav ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.site-menu[open] nav {
+  animation: site-menu-in 0.22s ease-out;
+}
+
+@keyframes site-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.site-menu nav a,
+.site-menu nav a:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.42em 1.05em 0.42em 0.85em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(8, 12, 28, 0.62);
+  color: var(--bright);
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.site-menu nav a::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(200, 220, 255, 0.55);
+}
+
+.site-menu nav a:hover {
+  color: #fff;
+  border-color: rgba(143, 211, 255, 0.55);
+  background: rgba(143, 211, 255, 0.12);
+}
+
+.site-menu nav a[aria-current] {
+  border-color: rgba(143, 211, 255, 0.6);
+  background: rgba(143, 211, 255, 0.14);
+}
+
+.site-menu nav a[aria-current]::before {
+  background: #fff;
+  box-shadow: 0 0 6px 2px rgba(143, 211, 255, 0.85);
+}
+
+.site-menu nav a:focus-visible {
+  outline: 2px solid var(--corona);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-menu[open] nav { animation: none; }
+  .site-menu-icon::before, .site-menu-icon::after { transition: none; }
+}
+
+@media print {
+  .site-menu { display: none; }
 }
 
 /* ==========================================================
@@ -965,11 +1128,18 @@ html.intro-playing header h1::after {
     line-height: 1.85;
   }
 
+  header {
+    min-height: 250px;
+  }
+  /* 見出しが右上のシリウスの光芒に重ならないように */
+  header h1 {
+    max-width: calc(100% - 92px);
+  }
   header::before,
   header::after,
   header h1::after {
-    top: 36px;
-    right: 40px;
+    top: 92px;
+    right: 64px;
   }
   header::after {
     width: 200px;
@@ -987,7 +1157,7 @@ html.intro-playing header h1::after {
   header:has(.follow-x)::before,
   header:has(.follow-x)::after,
   header:has(.follow-x) h1::after {
-    top: 36px;
+    top: 92px;
   }
   header > a.follow-x {
     position: relative;
