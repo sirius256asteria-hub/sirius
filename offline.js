@@ -228,7 +228,7 @@
   function mount() {
     const nav = document.querySelector('.site-menu nav');
     if (nav) makeBox(nav, true);
-    const footer = document.querySelector('footer');
+    const footer = document.querySelector('body > footer') || [...document.querySelectorAll('footer')].pop();
     if (footer) makeBox(footer, false);
     if (!boxes.length) return;
     isOn().then(on => { state = on ? 'on' : 'off'; render(); });
