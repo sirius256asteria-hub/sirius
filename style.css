@@ -39,7 +39,7 @@
 html {
   background-color: var(--void);
   scroll-behavior: smooth;
-  scroll-padding-top: 24px;
+  scroll-padding-top: 76px; /* 上部に固定したメニューの分 */
   -webkit-text-size-adjust: 100%;
   scrollbar-color: rgba(143, 211, 255, 0.25) var(--void);
 }
@@ -141,6 +141,7 @@ header {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: flex-end;
   padding:
     clamp(44px, 8vw, 96px)
     max(20px, calc((100% - var(--wrap)) / 2 + 20px))
@@ -319,11 +320,13 @@ header > a.follow-x:hover {
 
 /* トグルメニュー (ブログ記事以外のページ) */
 .site-menu {
-  position: relative;
-  z-index: 3;
-  max-width: min(100%, 640px);
-  margin: 0 0 auto;
-  padding-bottom: clamp(16px, 2.4vw, 26px);
+  /* どれだけスクロールしても画面の上部に出しておく */
+  position: fixed;
+  z-index: 60;
+  top: 18px;
+  left: max(20px, calc((100% - var(--wrap)) / 2 + 20px));
+  max-width: min(calc(100% - 40px), 680px);
+  margin: 0;
 }
 
 .site-menu > summary {
@@ -333,7 +336,9 @@ header > a.follow-x:hover {
   padding: 0.42em 1.05em 0.42em 0.85em;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(8, 12, 28, 0.55);
+  background: rgba(8, 12, 28, 0.6);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   color: var(--text);
   font-size: 0.86rem;
   line-height: 1.4;
@@ -342,7 +347,14 @@ header > a.follow-x:hover {
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.3s ease;
+}
+
+/* ヘッダーを過ぎて本文の上に浮いているとき */
+.site-menu.is-floating > summary {
+  background: rgba(8, 12, 28, 0.86);
+  border-color: rgba(143, 211, 255, 0.28);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.02) inset;
 }
 
 .site-menu > summary::-webkit-details-marker {
@@ -401,12 +413,25 @@ header > a.follow-x:hover {
   transform: rotate(-45deg);
 }
 
+.site-menu nav {
+  width: max-content;
+  max-width: min(calc(100vw - 24px), 680px);
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(8, 12, 28, 0.9);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.95);
+}
+
 .site-menu nav ul {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
 }
 
@@ -1072,6 +1097,11 @@ html.intro-playing header h1::after {
 
   header {
     min-height: 250px;
+  }
+  .site-menu {
+    top: 12px;
+    left: 12px;
+    max-width: calc(100% - 24px);
   }
   /* 見出しが右上のシリウスの光芒に重ならないように */
   header h1 {
