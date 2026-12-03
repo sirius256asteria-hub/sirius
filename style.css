@@ -574,64 +574,6 @@ header > a.follow-x:hover {
   max-width: 900px;
 }
 
-/* トップページのサイト内メニュー */
-.site-nav {
-  width: 100%;
-  max-width: var(--wrap);
-  margin: 0 auto;
-  padding: clamp(24px, 4vw, 40px) 20px 0;
-}
-
-.site-nav ul {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-}
-
-.site-nav a,
-.site-nav a:visited {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65em;
-  padding: 0.62em 1.35em 0.62em 1.1em;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(13, 19, 40, 0.62);
-  color: var(--bright);
-  font-size: 0.98rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-decoration: none;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.3s ease;
-}
-
-.site-nav a::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 6px 2px rgba(143, 211, 255, 0.8);
-}
-
-.site-nav a:hover {
-  color: #fff;
-  border-color: rgba(143, 211, 255, 0.55);
-  background: rgba(143, 211, 255, 0.1);
-  box-shadow: 0 0 22px -6px rgba(143, 211, 255, 0.6);
-}
-
-.site-nav a:focus-visible {
-  outline: 2px solid var(--corona);
-  outline-offset: 3px;
-}
-
 /* Section: 本文パネル */
 .section {
   position: relative;
