@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaTeX エディタ — α Canis Majoris</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/dialog/dialog.css">
+<link rel="stylesheet" href="/tool/tex/style.css">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#060914">
+<style>
+/* 前の画面に戻るボタン (各アプリの文字色に合わせる) */
+.ac-back{display:inline-flex;align-items:center;gap:.3em;padding:.28em .85em .28em .55em;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:999px;color:inherit;background:transparent;font-family:inherit;font-size:13px;font-weight:500;line-height:1.35;letter-spacing:.02em;text-decoration:none;white-space:nowrap;flex:none;opacity:.82;transition:opacity .15s,border-color .15s}
+.ac-back:visited{color:inherit}
+.ac-back:hover{opacity:1;border-color:color-mix(in srgb,currentColor 60%,transparent)}
+.ac-back:focus-visible{outline:2px solid currentColor;outline-offset:2px;opacity:1}
+.ac-back svg{width:.95em;height:.95em;flex:none}
+.ac-backrow{margin:0 0 10px}
+@media print{.ac-back,.ac-backrow{display:none!important}}
+</style>
+<script>
+/* サイト内から来たときはブラウザの「戻る」, それ以外は一覧ページへ */
+function acBack(e){try{var r=document.referrer;if(r&&new URL(r).origin===location.origin&&history.length>1){e.preventDefault();history.back();return false}}catch(_){}return true}
+</script>
+<script>
+/* コンパイルサーバ (TeXWeb) の URL. 末尾の / は不要. 例: "https://sirius-tex.fly.dev" */
+window.TEXWEB_API = "";
+window.TEXWEB_REQUIRE_API = true;
+</script>
+
+</head>
+<body>
+
+<!-- ログイン -->
+<section id="view-login" class="view center" hidden>
+  <div class="card narrow">
+    <p class="ac-backrow"><a class="ac-back" href="https://sirius.sirius256asteria.workers.dev/tool" onclick="return acBack(event)" title="前の画面（ツール一覧）に戻る"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>戻る</a></p>
+    <h1>LaTeX エディタ</h1>
+    <p class="sub">GitHub 連携つき LaTeX エディタ（TeX Live / upLaTeX / LuaLaTeX）</p>
+    <form id="login-form">
+      <label>GitHub Personal Access Token
+        <input id="login-token" type="password" autocomplete="off" placeholder="github_pat_… または ghp_…" required>
+      </label>
+      <button type="submit" class="primary">ログイン</button>
+      <p id="login-error" class="error"></p>
+    </form>
+    <details class="help">
+      <summary>トークンの作り方</summary>
+      <ol>
+        <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token</li>
+        <li>Repository access で使うリポジトリを選ぶ</li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b></li>
+        <li>このアプリから新しいリポジトリを作る場合は「All repositories」と <b>Administration: Read and write</b> も付与（classic token なら <code>repo</code> スコープ）</li>
+      </ol>
+      <p>トークンはサーバのメモリ上のセッションにだけ保持され，ディスクや <code>.git/config</code> には保存されません。</p>
+    </details>
+  </div>
+</section>
+
+<!-- プロジェクト選択 -->
+<section id="view-projects" class="view" hidden>
+  <header class="topbar">
+    <a class="ac-back" href="https://sirius.sirius256asteria.workers.dev/tool" onclick="return acBack(event)" title="前の画面（ツール一覧）に戻る"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>戻る</a>
+    <span class="brand">LaTeX エディタ</span>
+    <span class="spacer"></span>
+    <span id="me" class="me"></span>
+    <button id="btn-logout" class="ghost">ログアウト</button>
+  </header>
+  <div class="projects-wrap">
+    <div class="card">
+      <h2>開いたことのあるプロジェクト</h2>
+      <ul id="local-projects" class="list"></ul>
+    </div>
+    <div class="card">
+      <h2>GitHub のリポジトリを開く</h2>
+      <div class="row">
+        <input id="repo-filter" placeholder="絞り込み（例: thesis）">
+        <input id="repo-direct" placeholder="owner/repo を直接入力">
+        <button id="btn-open-direct">開く</button>
+      </div>
+      <ul id="gh-repos" class="list scroll"><li class="muted">読み込み中…</li></ul>
+    </div>
+    <div class="card">
+      <h2>新しいリポジトリを作成</h2>
+      <form id="new-repo-form" class="row">
+        <input id="new-repo-name" placeholder="リポジトリ名（例: my-paper）" required pattern="[A-Za-z0-9_.\-]+">
+        <select id="new-repo-template">
+          <option value="uplatex">upLaTeX（jsarticle）</option>
+          <option value="lualatex">LuaLaTeX（ltjsarticle）</option>
+        </select>
+        <label class="inline"><input id="new-repo-private" type="checkbox" checked> 非公開</label>
+        <button type="submit" class="primary">作成して開く</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- エディタ -->
+<section id="view-editor" class="view editor" hidden>
+  <header class="topbar">
+    <button id="btn-back" class="ghost" title="プロジェクト一覧へ">◀</button>
+    <span id="proj-name" class="brand"></span>
+    <span id="branch" class="pill"></span>
+    <span class="sep"></span>
+    <label class="inline">メイン <select id="main-select"></select></label>
+    <label class="inline">エンジン <select id="engine-select"></select></label>
+    <button id="btn-compile" class="primary" title="Ctrl+Enter / Ctrl+S">▶ コンパイル</button>
+    <span id="compile-status" class="status"></span>
+    <span class="spacer"></span>
+    <span id="git-badge" class="pill" title="Git の状態"></span>
+    <button id="btn-pull" title="GitHub から最新を取得">⬇ Pull</button>
+    <button id="btn-sync" class="accent" title="変更を commit して pull → push">⇅ 同期</button>
+    <button id="btn-history" class="ghost">履歴</button>
+  </header>
+  <div id="merge-banner" class="banner" hidden>
+    <span id="merge-text"></span>
+    <button id="btn-abort-merge" class="ghost">マージを中止</button>
+  </div>
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="side-tools">
+        <button id="btn-new-file" title="新規ファイル">＋</button>
+        <button id="btn-new-dir" title="新規フォルダ">📁</button>
+        <button id="btn-upload" title="アップロード">⤒</button>
+        <button id="btn-rename" title="名前変更">✎</button>
+        <button id="btn-delete" title="削除">🗑</button>
+        <input id="upload-input" type="file" multiple hidden>
+      </div>
+      <label class="inline small"><input id="hide-build" type="checkbox" checked> 生成物を隠す</label>
+      <div id="tree" class="tree"></div>
+    </aside>
+    <main class="center-pane">
+      <div class="tabbar"><span id="cur-file" class="muted">ファイルを選択してください</span><span id="save-state" class="muted"></span></div>
+      <div id="editor-host" class="editor-host"></div>
+      <div id="binary-view" class="binary-view" hidden></div>
+    </main>
+    <div id="splitter" class="splitter"></div>
+    <section class="pdf-pane">
+      <iframe id="pdf-frame" title="PDF プレビュー"></iframe>
+      <div id="pdf-empty" class="pdf-empty">コンパイルすると PDF がここに表示されます</div>
+    </section>
+  </div>
+  <section id="bottom" class="bottom">
+    <div class="bottom-tabs">
+      <button data-tab="problems" class="tab active">問題 <span id="problem-count"></span></button>
+      <button data-tab="log" class="tab">ログ</button>
+      <button data-tab="git" class="tab">Git 出力</button>
+      <span class="spacer"></span>
+      <button id="btn-toggle-bottom" class="ghost small">▾</button>
+    </div>
+    <div class="bottom-body">
+      <ul id="tab-problems" class="problems"></ul>
+      <pre id="tab-log" hidden></pre>
+      <pre id="tab-git" hidden></pre>
+    </div>
+  </section>
+</section>
+
+<dialog id="history-dialog">
+  <h3>コミット履歴</h3>
+  <table id="history-table"></table>
+  <form method="dialog"><button>閉じる</button></form>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/stex/stex.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/markdown/markdown.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/matchbrackets.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/dialog/dialog.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/search/searchcursor.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/search/search.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/search/jump-to-line.js"></script>
+<script src="/tool/tex/app.js"></script>
+</body>
+</html>
