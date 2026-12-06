@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Novelizer - α Canis Majoris</title>
+<title>Novelizer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600&display=swap" rel="stylesheet">
@@ -657,6 +657,7 @@ body.dark .card-ttl-in:focus,body.dark .card-aim-in:focus{background:#1d1c19}
 <div id="selmenu"></div>
 <div id="acpop"></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
+<input type="file" id="zipIn" accept=".zip,application/zip" hidden>
 
 <script>
 'use strict';
@@ -2571,6 +2572,8 @@ document.addEventListener('click',async e=>{
     case 'panel':ui.panel=!ui.panel;render();break;
     case 'fileMenu':fileMenu();break;
     case 'expJson':saveFile(safeName(P.title)+'.json',JSON.stringify(P,null,2));break;
+    case 'expAllZip':exportAllZip();break;
+    case 'impZip':$('#zipIn').value='';$('#zipIn').click();break;
     case 'expText':saveFile(safeName(P.title)+'.txt',exportText());break;
     case 'impJson':$('#fileIn').value='';$('#fileIn').click();break;
     case 'loadSample':createSampleProject();break;
@@ -2845,6 +2848,8 @@ function projectMenu(){
       <button class="pri" data-act="projNew">＋ 新しい作品を作成</button>
       <button data-act="projSample">＋ サンプル「銀の懐中時計と二つの夏」を追加</button>
       <button data-act="impJson">JSONを読み込んで追加</button>
+      <button data-act="expAllZip">全作品をZIPで一括保存</button>
+      <button data-act="impZip">ZIPから一括復元</button>
     </div>`,[{label:'閉じる'}]);
 }
 
@@ -2936,7 +2941,7 @@ function storageMeterHTML(){
   const cls=st.pct>=85?'err':st.pct>=60?'warn':'';
   const note=st.pct>=60?'容量が増えてきています。念のため JSON 書き出しでバックアップをおすすめします。':'長編や複数作品を扱う際は、ときどき JSON でバックアップしておくと安心です。';
   return `<div class="st-box">
-    <div class="st-top"><span>ブラウザ保存容量：<b>${st.kb.toLocaleString()} KB</b> / 目安 ${st.capKb.toLocaleString()} KB（${st.pct}%）</span><button data-act="expJson" style="font-size:11.5px;padding:2px 8px">JSONバックアップ</button></div>
+    <div class="st-top"><span>ブラウザ保存容量：<b>${st.kb.toLocaleString()} KB</b> / 目安 ${st.capKb.toLocaleString()} KB（${st.pct}%）</span><button data-act="expAllZip" style="font-size:11.5px;padding:2px 8px">全データZIP保存</button></div>
     <div class="st-bar"><i class="${cls}" style="width:${Math.max(1,st.pct)}%"></i></div>
     <div class="small muted" style="margin-top:4px">${esc(note)}</div>
   </div>`;
@@ -3244,10 +3249,151 @@ function exportMenu(){
   if(ai)ai.addEventListener('input',()=>{P.author=ai.value;touch();});
 }
 
+
+/* ====================== 純粋JS ZIP 一括バックアップ・復元 ====================== */
+const CRC32_TBL=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);t[i]=c>>>0;}return t;})();
+function crc32(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++)c=CRC32_TBL[(c^bytes[i])&0xff]^(c>>>8);return (c^0xffffffff)>>>0;}
+function dosDateTime(d){
+  const dt=d||new Date();
+  const time=((dt.getHours()&31)<<11)|((dt.getMinutes()&63)<<5)|((dt.getSeconds()>>1)&31);
+  const date=(((Math.max(1980,dt.getFullYear())-1980)&127)<<9)|(((dt.getMonth()+1)&15)<<5)|(dt.getDate()&31);
+  return {time,date};
+}
+function buildZipBlob(entries){
+  const enc=new TextEncoder();
+  const {time,date}=dosDateTime(new Date());
+  const localParts=[],cdParts=[];
+  let offset=0;
+  for(const ent of entries){
+    const nameB=enc.encode(ent.name);
+    const dataB=typeof ent.data==='string'?enc.encode(ent.data):ent.data;
+    const crc=crc32(dataB);
+    const lh=new Uint8Array(30+nameB.length);
+    const lv=new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true);
+    lv.setUint16(4,20,true);
+    lv.setUint16(6,0x0800,true); /* UTF-8 filename flag */
+    lv.setUint16(8,0,true);      /* Store */
+    lv.setUint16(10,time,true);
+    lv.setUint16(12,date,true);
+    lv.setUint32(14,crc,true);
+    lv.setUint32(18,dataB.length,true);
+    lv.setUint32(22,dataB.length,true);
+    lv.setUint16(26,nameB.length,true);
+    lv.setUint16(28,0,true);
+    lh.set(nameB,30);
+    localParts.push(lh,dataB);
+
+    const ch=new Uint8Array(46+nameB.length);
+    const cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true);
+    cv.setUint16(4,20,true);
+    cv.setUint16(6,20,true);
+    cv.setUint16(8,0x0800,true);
+    cv.setUint16(10,0,true);
+    cv.setUint16(12,time,true);
+    cv.setUint16(14,date,true);
+    cv.setUint32(16,crc,true);
+    cv.setUint32(20,dataB.length,true);
+    cv.setUint32(24,dataB.length,true);
+    cv.setUint16(28,nameB.length,true);
+    cv.setUint16(30,0,true);
+    cv.setUint16(32,0,true);
+    cv.setUint16(34,0,true);
+    cv.setUint16(36,0,true);
+    cv.setUint32(38,0,true);
+    cv.setUint32(42,offset,true);
+    ch.set(nameB,46);
+    cdParts.push(ch);
+    offset+=lh.length+dataB.length;
+  }
+  let cdSize=0;cdParts.forEach(p=>cdSize+=p.length);
+  const eocd=new Uint8Array(22);
+  const ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true);
+  ev.setUint16(4,0,true);
+  ev.setUint16(6,0,true);
+  ev.setUint16(8,entries.length,true);
+  ev.setUint16(10,entries.length,true);
+  ev.setUint32(12,cdSize,true);
+  ev.setUint32(16,offset,true);
+  ev.setUint16(20,0,true);
+  return new Blob([...localParts,...cdParts,eocd],{type:'application/zip'});
+}
+async function parseZipBuffer(buf){
+  const u8=new Uint8Array(buf);
+  const dv=new DataView(buf);
+  const dec=new TextDecoder('utf-8');
+  let eocdPos=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65558);i--){
+    if(dv.getUint32(i,true)===0x06054b50){eocdPos=i;break;}
+  }
+  if(eocdPos<0)throw new Error('ZIP形式ではありません');
+  const cdCount=dv.getUint16(eocdPos+10,true);
+  let pos=dv.getUint32(eocdPos+16,true);
+  const out=[];
+  for(let k=0;k<cdCount;k++){
+    if(dv.getUint32(pos,true)!==0x02014b50)break;
+    const method=dv.getUint16(pos+10,true);
+    const compSize=dv.getUint32(pos+20,true);
+    const nameLen=dv.getUint16(pos+28,true);
+    const extraLen=dv.getUint16(pos+30,true);
+    const cmtLen=dv.getUint16(pos+32,true);
+    const lhOff=dv.getUint32(pos+42,true);
+    const name=dec.decode(u8.subarray(pos+46,pos+46+nameLen));
+    pos+=46+nameLen+extraLen+cmtLen;
+    if(name.endsWith('/'))continue;
+    const lhNameLen=dv.getUint16(lhOff+26,true);
+    const lhExtraLen=dv.getUint16(lhOff+28,true);
+    const dataStart=lhOff+30+lhNameLen+lhExtraLen;
+    const raw=u8.subarray(dataStart,dataStart+compSize);
+    let dataBytes=raw;
+    if(method===8&&typeof DecompressionStream!=='undefined'){
+      const ds=new DecompressionStream('deflate-raw');
+      const w=ds.writable.getWriter();w.write(raw);w.close();
+      dataBytes=new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    }else if(method!==0){continue;}
+    out.push({name,text:dec.decode(dataBytes)});
+  }
+  return out;
+}
+function exportProjectPlainText(proj){
+  const savedP=P;P=proj;
+  let txt='';
+  try{txt=exportText();}finally{P=savedP;}
+  return txt;
+}
+function exportAllZip(){
+  saveLocal();
+  const entries=[];
+  const usedNames=new Set();
+  const uniq=base=>{let n=base,k=2;while(usedNames.has(n)){n=`${base}_${k++}`;}usedNames.add(n);return n;};
+  const metaList=[];
+  for(const item of lib.projects){
+    const proj=item.id===lib.activeId?clone(P):readProjData(item.id);
+    if(!proj)continue;
+    const base=uniq(safeName(proj.title||'無題'));
+    entries.push({name:`projects/${base}.json`,data:JSON.stringify(proj,null,2)});
+    entries.push({name:`texts/${base}.txt`,data:exportProjectPlainText(proj)});
+    metaList.push({...item,file:`projects/${base}.json`});
+  }
+  entries.unshift({name:'library.json',data:JSON.stringify({version:1,exportedAt:new Date().toISOString(),activeId:lib.activeId,prefs,projects:metaList},null,2)});
+  const d=new Date();
+  const stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  const fname=`novelizer_backup_${stamp}.zip`;
+  const blob=buildZipBlob(entries);
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  setStatus(`全${metaList.length}作品を ${fname} に書き出しました`);
+}
+
 function fileMenu(){
   showModal(`<h3 style="margin-top:0">ファイル</h3><div class="menu">
     <button data-act="projectMenu">ブラウザ上の作品一覧を開く・切り替える（現在 ${lib.projects.length} 作品）</button>
-    <button data-act="expJson">いまの作品を書き出す（JSON：バックアップや受け渡し用）</button>
+    <button data-act="expAllZip">全作品をZIPで一括バックアップ（全JSON＋本文TXT）</button>
+    <button data-act="impZip">ZIPバックアップから一括復元</button>
+    <button data-act="expJson">いまの作品だけ書き出す（JSON）</button>
     <button data-act="expText">本文を書き出す（テキスト：読者向け、印や裏の情報は除く）</button>
     <button data-act="impJson">JSONを読み込んで新しい作品として追加</button>
     <button data-act="loadSample">サンプル「銀の懐中時計と二つの夏」を別作品として追加</button>
@@ -3289,6 +3435,24 @@ $('#fileIn').addEventListener('change',e=>{
     addProjectToLibrary(p,true);
   };
   rd.readAsText(f);
+});
+$('#zipIn').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  try{
+    const files=await parseZipBuffer(await f.arrayBuffer());
+    const projs=[];
+    for(const item of files){
+      if(!item.name.endsWith('.json')||item.name==='library.json')continue;
+      try{const p=JSON.parse(item.text);if(p&&Array.isArray(p.scenes))projs.push(p);}catch(_){}
+    }
+    if(!projs.length){await showModal('<p>ZIP内に読み込める作品データ（JSON）が見つかりませんでした。</p>',[{label:'閉じる'}]);return;}
+    const ok=await confirmBox(`ZIPから ${projs.length} 作品をブラウザのライブラリに追加しますか？（いま保存されている作品は消えません）`,'追加する');
+    if(!ok)return;
+    projs.forEach((p,idx)=>addProjectToLibrary(p,idx===0));
+    setStatus(`ZIPから ${projs.length} 作品を読み込みました（全${lib.projects.length}作品）`);
+  }catch(err){
+    await showModal('<p>ZIPファイルを読み込めませんでした。</p>',[{label:'閉じる'}]);
+  }
 });
 
 /* ====================== 保存 ====================== */
