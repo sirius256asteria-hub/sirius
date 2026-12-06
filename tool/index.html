@@ -5,10 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ツール - α Canis Majoris</title>
 <link rel="stylesheet" href="/style.css">
-<script>
-window.MathJax = {"tex":{"inlineMath":[["\\(","\\)"]],"displayMath":[["$$","$$"],["\\[","\\]"]],"processEscapes":true,"macros":{"bm":"\\boldsymbol"}}};
-</script>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -16,6 +12,10 @@ window.MathJax = {"tex":{"inlineMath":[["\\(","\\)"]],"displayMath":[["$$","$$"]
 <meta name="theme-color" content="#060914">
 <script src="/menu.js" defer></script>
 <script src="/offline.js" defer></script>
+<script>
+window.MathJax = {"tex":{"inlineMath":[["\\(","\\)"]],"displayMath":[["$$","$$"],["\\[","\\]"]],"processEscapes":true}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
 </head>
 <body>
   <header>
@@ -26,7 +26,7 @@ window.MathJax = {"tex":{"inlineMath":[["\\(","\\)"]],"displayMath":[["$$","$$"]
               <li><a href="https://sirius.sirius256asteria.workers.dev">ホーム</a></li>
               <li><a href="https://sirius.sirius256asteria.workers.dev/sci-oly">科学オリンピック</a></li>
               <li><a href="https://sirius.sirius256asteria.workers.dev/blog">ブログ</a></li>
-              <li><a href="https://sirius.sirius256asteria.workers.dev/tool" aria-current="page">ツール</a></li>
+              <li><a href="https://sirius.sirius256asteria.workers.dev/tool">ツール</a></li>
               <li><a href="https://sirius.sirius256asteria.workers.dev/game">ゲーム</a></li>
             </ul>
           </nav>
@@ -42,11 +42,11 @@ window.MathJax = {"tex":{"inlineMath":[["\\(","\\)"]],"displayMath":[["$$","$$"]
     <h3>\(\LaTeX\) 編集<br></h3>
     <p></p>
     <ul>
-      <li><a href="https://sirius.sirius256asteria.workers.dev/tool/visual-latex/">Visual LaTeX</a><br>視覚的に \(\LaTeX\) が作れます．</li>
+      <li><a href="https://sirius.sirius256asteria.workers.dev/tool/visual-latex/">Visual LaTeX</a><br>視覚的に \(\LaTeX\) が作れます．<span style="font-family: IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14.62px; background-color: rgb(23, 26, 32);">\input</span> とか，<font face="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace"><span style="font-size: 14.62px; background-color: rgb(23, 26, 32);">tcolorbox</span></font> とか複雑なenvironmentにも程度対応してます．カスタムのenvironmentだと諦めますがそのenvironmentの中身は普通に編集できます．\(\LaTeX\) のコードぐらい書けますが直感的でないので，直感的な入力ボードもついています．TikZを直感的に編集することもできます．外部の無料APIを使ってコンパイルもします．Gemini 4 Neonによると100ページぐらいしかコンパイルできないらしいので，コンパイルできない場合はtexかzipをDLして，無料かつデータをDLすればオフラインでTeX Liveを動かせる<font face="IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace"><span style="font-size: 14.62px; background-color: rgb(23, 26, 32);"></span></font><a href="latex.to">latex.to</a>とかに投げれば多分無制限にコンパイルできます．また，GitHubのトークンを使って連携することでファイル共有を実現しています．</li>
     </ul>
     <h3>HTML編集</h3>
     <ul>
-      <li><a href="https://sirius.sirius256asteria.workers.dev/tool/math-html-editor/">数式HTMLエディタ</a><br>数式を含むHTML文書を作れます．ちなみに僕のWebページもこれで作っています（「形式」を選択すると，実は「α Canis Majorisページ」というのが出てくる）．</li>
+      <li><a href="https://sirius.sirius256asteria.workers.dev/tool/math-html-editor/">数式HTMLエディタ</a><br>数式を含むHTML文書を作れます．ちなみに僕のWebページもこれで作っています（「形式」を選択すると，実は「α Canis Majorisページ」というのが出てくる）．また，GitHubのトークンを使って連携することでファイル共有を実現しています．</li>
     </ul>
     <h2 id="3">物理</h2>
     <h3>電磁気</h3>
@@ -57,7 +57,11 @@ window.MathJax = {"tex":{"inlineMath":[["\\(","\\)"]],"displayMath":[["$$","$$"]
     <ul>
 </ul>
     <h2 id="4">その他文化系</h2>
-    <p><br></p>
+    <p></p>
+    <ul>
+      <li><a href="https://sirius.sirius256asteria.workers.dev/tool/novelizer/">Novelizer</a><br>小説執筆支援ツールです．<strike>某ユリイ・カノンが好きそうな世界が交錯する系の小説とかが僕も大好きなんですね．卵が先か，鶏が先か．</strike>しかし執筆の際に伏線の管理とか，誰がどの情報を知っているかとかの把握が大変そうだと思ったのでこれを作ってもらいました．GitHubのトークンを使って連携することでファイル共有を実現しています．</li>
+    </ul>
+    <p></p>
     <br>
     <ul>
 </ul>
