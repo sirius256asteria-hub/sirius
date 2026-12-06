@@ -154,9 +154,9 @@ select{border:1px solid var(--line);background:var(--paper);border-radius:5px;pa
 #ed h3{font-size:1.1em;margin:1.4em 0 .4em}
 #ed p{margin:.7em 0}
 #ed blockquote{margin:1em 0;padding:.2em 1em;border-left:3px solid var(--line);color:var(--muted)}
-#ed pre{background:var(--code-bg);border:1px solid var(--line);border-radius:4px;padding:.8em 1em;font-family:var(--mono);font-size:.82em;line-height:1.6;overflow-x:auto;white-space:pre-wrap}
+#ed pre{background:var(--code-bg);border:1px solid var(--line);border-radius:4px;padding:.85em 1em;font-family:var(--mono);font-size:.84em;line-height:1.6;overflow-x:auto;white-space:pre-wrap;tab-size:2;position:relative}
 #ed code,#ed kbd{font-family:var(--mono);font-size:.86em;background:var(--code-bg);border:1px solid var(--line);border-radius:3px;padding:0 .3em}
-#ed pre code{border:0;padding:0;background:none}
+#ed pre code{border:0;padding:0;background:none;font-size:1em;display:block;white-space:pre-wrap;word-break:break-word}
 #ed a{color:var(--accent)}
 #ed img{max-width:100%;height:auto}
 #ed table{border-collapse:collapse;margin:1em 0;font-size:.95em}
@@ -1521,7 +1521,7 @@ function switchDoc(id, skipSavePrev = false){
   if (APP.srcTab === 'out') out.value = exportDoc();
   updateStatus();
   renderDocList();
-  saveStore();
+  saveStoreNow();
 }
 
 function renderDocList(){
@@ -1754,6 +1754,52 @@ function normalizeMath(root, doc){
   const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
   nodes.forEach(n => convertTextNode(n, doc));
 }
+function extractPreText(el){
+  let out = '';
+  const walk = node => {
+    for (const ch of node.childNodes) {
+      if (ch.nodeType === 3) {
+        out += ch.nodeValue;
+      } else if (ch.nodeType === 1) {
+        const tag = ch.tagName;
+        if (ch.classList && ch.classList.contains('mx')) {
+          const tex = ch.dataset.tex || ch.getAttribute('data-tex') || '';
+          const d = ch.classList.contains('display');
+          out += d ? '\\[' + tex + '\\]' : '\\(' + tex + '\\)';
+        } else if (tag === 'BR') {
+          out += '\n';
+        } else if (tag === 'DIV' || tag === 'P' || tag === 'LI' || tag === 'TR') {
+          if (out && !out.endsWith('\n')) out += '\n';
+          walk(ch);
+          if (!out.endsWith('\n')) out += '\n';
+        } else {
+          walk(ch);
+        }
+      }
+    }
+  };
+  walk(el);
+  return out.replace(/\r\n?/g, '\n').replace(/\u00A0/g, ' ').replace(/\n$/, '');
+}
+function normalizeCodeBlocks(root, doc = document){
+  // ネストした <pre> を解除しつつ、各 <pre> を純粋テキストの <pre><code>...</code></pre> に正規化
+  [...root.querySelectorAll('pre')].forEach(pre => {
+    if (!pre.isConnected) return;
+    if (pre.parentElement && pre.parentElement.closest('pre')) return;
+    const innerCode = pre.querySelector('code');
+    const langClass = innerCode && innerCode.className ? [...innerCode.classList].find(c => c.startsWith('language-')) : '';
+    const txt = extractPreText(pre);
+    const code = doc.createElement('code');
+    if (langClass) code.className = langClass;
+    code.textContent = txt;
+    pre.replaceChildren(code);
+  });
+  // インライン <code> 内に誤って数式ノード(.mx)が混入していたらテキストに戻す
+  root.querySelectorAll('code .mx').forEach(m => {
+    const tex = m.dataset.tex || m.getAttribute('data-tex') || m.textContent || '';
+    m.replaceWith(doc.createTextNode(tex));
+  });
+}
 function sanitize(root){
   const styles = [];
   root.querySelectorAll('style').forEach(s => { styles.push(s.outerHTML); s.remove(); });
@@ -1779,6 +1825,7 @@ function importHTML(html, asDoc){
     });
     res.headExtra = keep;
   }
+  normalizeCodeBlocks(doc.body, doc);
   normalizeMath(doc.body, doc);
   const bodyStyles = sanitize(doc.body);
   if (asDoc && bodyStyles.length) res.headExtra.push(...bodyStyles);
@@ -1811,10 +1858,12 @@ function formatNodes(node, ind){
   return o;
 }
 function cleanClone(c){
+  normalizeCodeBlocks(c, document);
   const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
   const rm = [];
   while (w.nextNode()) {
     const n = w.currentNode;
+    if (n.parentElement && n.parentElement.closest('pre')) continue;
     if (n.nodeValue.includes('\u00A0')) n.nodeValue = n.nodeValue.replace(/(?<![ \u00A0])\u00A0(?![ \u00A0])/g, ' ');
     if (ZW && n.nodeValue.includes(ZW)) { n.nodeValue = n.nodeValue.replaceAll(ZW, ''); if (!n.nodeValue) rm.push(n); }
   }
@@ -2379,7 +2428,8 @@ function updateGhBadge(){
 }
 
 /* ---------- 永続化 (複数HTMLストア + GitHub設定) ---------- */
-const saveStore = debounce(() => {
+function saveStoreNow(){
+  if (!S) return;
   try {
     syncCurrentDocState();
     localStorage.setItem(LS_V2, JSON.stringify({
@@ -2390,7 +2440,11 @@ const saveStore = debounce(() => {
   } catch {
     $('#stSave').textContent = '自動保存できません（保存ボタンを使ってください）';
   }
-}, 800);
+}
+const saveStore = debounce(saveStoreNow, 500);
+addEventListener('beforeunload', saveStoreNow);
+addEventListener('pagehide', saveStoreNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveStoreNow(); });
 
 function saveGhConfig(){
   try { localStorage.setItem(LS_GH, JSON.stringify(GH)); } catch {}
@@ -3352,8 +3406,31 @@ $$('.tb[data-act]').forEach(b => b.addEventListener('click', () => {
   }
 }));
 $('#blk').addEventListener('change', e => {
-  restoreRange(currentRange());
-  document.execCommand('formatBlock', false, '<' + e.target.value + '>');
+  const tag = e.target.value;
+  const r = currentRange();
+  restoreRange(r);
+  if (tag === 'pre') {
+    const anc = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    if (anc && anc.closest('pre')) { ed.focus(); return; }
+    commit();
+    const txt = r.collapsed ? (anc && anc.closest('p,h1,h2,h3,blockquote') ? anc.closest('p,h1,h2,h3,blockquote').textContent : '') : r.toString();
+    const pre = document.createElement('pre');
+    const code = document.createElement('code');
+    code.textContent = txt || '';
+    pre.append(code);
+    if (r.collapsed && anc && anc.closest('p,h1,h2,h3,blockquote') && ed.contains(anc.closest('p,h1,h2,h3,blockquote'))) {
+      anc.closest('p,h1,h2,h3,blockquote').replaceWith(pre);
+    } else {
+      r.deleteContents();
+      r.insertNode(pre);
+    }
+    const nr = document.createRange();
+    nr.selectNodeContents(code); nr.collapse(false);
+    restoreRange(nr);
+    ed.focus();
+    return;
+  }
+  document.execCommand('formatBlock', false, '<' + tag + '>');
   ed.focus();
 });
 function updateToolbar(){
@@ -3371,6 +3448,74 @@ ed.addEventListener('click', e => {
   const m = e.target.closest('.mx');
   if (m && ed.contains(m)) { e.preventDefault(); openMath(m); }
 });
+ed.addEventListener('dblclick', e => {
+  const pre = e.target.closest('pre');
+  if (!pre || !ed.contains(pre)) return;
+  if (e.shiftKey || e.altKey) {
+    e.preventDefault();
+    openCodeBlockModal(pre);
+  }
+});
+function openCodeBlockModal(pre){
+  const code = pre.querySelector('code') || pre;
+  const curLang = code.className ? (code.className.match(/language-([\w+#-]+)/) || [])[1] || '' : '';
+  const curText = extractPreText(pre);
+  openModal('コードブロックを編集', `
+    <label class="field"><span>言語（任意）</span>
+      <input type="text" id="cbLang" value="${escAttr(curLang)}" placeholder="例: html, javascript, python, latex">
+    </label>
+    <label class="field"><span>コード内容</span>
+      <textarea id="cbText" spellcheck="false" style="min-height:240px;white-space:pre;overflow:auto">${esc(curText)}</textarea>
+      <small>HTMLタグや数式記号もエスケープを崩さず安全に保存されます。</small>
+    </label>`, () => {
+    commit();
+    const lang = $('#cbLang').value.trim();
+    const c = document.createElement('code');
+    if (lang) c.className = 'language-' + lang;
+    c.textContent = $('#cbText').value.replace(/\r\n?/g, '\n');
+    pre.replaceChildren(c);
+    saveStoreNow();
+    toast('コードブロックを更新しました');
+  }, '反映');
+  $('#modalBack .modal').classList.add('wide');
+}
+ed.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) return;
+  const s = getSelection();
+  if (!s.rangeCount) return;
+  const node = s.anchorNode;
+  const el = node && (node.nodeType === 1 ? node : node.parentElement);
+  const pre = el && el.closest ? el.closest('pre') : null;
+  if (!pre || !ed.contains(pre)) return;
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const r = s.getRangeAt(0);
+    r.deleteContents();
+    const tn = document.createTextNode('  ');
+    r.insertNode(tn);
+    const nr = document.createRange();
+    nr.setStartAfter(tn); nr.collapse(true);
+    restoreRange(nr);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      const p = document.createElement('p');
+      p.innerHTML = '<br>';
+      pre.after(p);
+      const nr = document.createRange();
+      nr.setStart(p, 0); nr.collapse(true);
+      restoreRange(nr);
+    } else {
+      const r = s.getRangeAt(0);
+      r.deleteContents();
+      const tn = document.createTextNode('\n');
+      r.insertNode(tn);
+      const nr = document.createRange();
+      nr.setStartAfter(tn); nr.collapse(true);
+      restoreRange(nr);
+    }
+  }
+});
 ed.addEventListener('input', e => {
   if (S.auto && e.inputType === 'insertText' && e.data && e.data.endsWith('$')) autoMath();
   ensureBlock();
@@ -3387,7 +3532,16 @@ ed.addEventListener('paste', e => {
   e.preventDefault();
   if (files.length && !inPre) { files.forEach(f => insertImageFile(f, r)); return; }
   const html = dt.getData('text/html'), txt = dt.getData('text/plain');
-  if (inPre) { document.execCommand('insertText', false, txt); return; }
+  if (inPre) {
+    const cleanTxt = (txt || '').replace(/\r\n?/g, '\n');
+    const tn = document.createTextNode(cleanTxt);
+    r.deleteContents();
+    r.insertNode(tn);
+    const nr = document.createRange();
+    nr.setStartAfter(tn); nr.collapse(true);
+    restoreRange(nr);
+    return;
+  }
   let body;
   if (html) body = importHTML(html, false).body;
   else if (/\n/.test(txt)) body = importHTML(textToHTML(txt), false).body;
