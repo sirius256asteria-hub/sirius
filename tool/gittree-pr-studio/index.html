@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>GitTree PR Studio — iPad対応 階層ファイル GitHub PR ツール</title>
+  <title>GitTree PR Studio — α Canis Majoris</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -38,7 +38,11 @@
 
   <!-- Top Header -->
   <header class="shrink-0 h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2 z-20">
-    <div class="flex items-center gap-2.5 min-w-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <a href="https://sirius.sirius256asteria.workers.dev/tool/" class="h-8 px-2 sm:px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center gap-1 text-xs font-medium shrink-0 transition" title="ツール一覧に戻る">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">ツール一覧</span>
+      </a>
       <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
         <i data-lucide="git-pull-request" class="w-4 h-4"></i>
       </div>
@@ -811,6 +815,7 @@
         baseBranch: 'main',
         baseCommitSha: 'demo-base-sha',
         baseTreeSha: 'demo-tree-sha',
+        isEmptyRepo: false,
 
         // baseFiles: Map<path, { sha, size, isBinary, text?, base64? }>
         baseFiles: new Map(),
@@ -835,6 +840,7 @@
       // ============================================================
       function loadDemoWorkspace() {
         state.mode = 'demo';
+        state.isEmptyRepo = false;
         state.owner = 'demo';
         state.repo = 'physics-project';
         state.baseBranch = 'main';
@@ -1005,14 +1011,24 @@
           ]);
           const sel = document.getElementById('gh-branch-select');
           sel.innerHTML = '';
-          for (const b of branches) {
+          if (!branches || branches.length === 0) {
+            const defBranch = repoInfo.default_branch || 'main';
             const opt = document.createElement('option');
-            opt.value = b.name;
-            opt.textContent = b.name + (b.name === repoInfo.default_branch ? ' (default)' : '');
-            if (b.name === repoInfo.default_branch) opt.selected = true;
+            opt.value = defBranch;
+            opt.textContent = `${defBranch} (空リポジトリ・初期ブランチ)`;
+            opt.selected = true;
             sel.appendChild(opt);
+            showToast('空のリポジトリを検出しました。そのまま読み込んで初期Pushできます。', 'info');
+          } else {
+            for (const b of branches) {
+              const opt = document.createElement('option');
+              opt.value = b.name;
+              opt.textContent = b.name + (b.name === repoInfo.default_branch ? ' (default)' : '');
+              if (b.name === repoInfo.default_branch) opt.selected = true;
+              sel.appendChild(opt);
+            }
+            showToast(`${branches.length}件のブランチを取得しました`, 'info');
           }
-          showToast(`${branches.length}件のブランチを取得しました`, 'info');
         } catch (e) {
           errBox.textContent = e.message;
           errBox.classList.remove('hidden');
@@ -1040,23 +1056,48 @@
           if (!state.user) {
             state.user = await ghFetch('/user');
           }
-          const refData = await ghFetch(`/repos/${owner}/${repo}/git/ref/heads/${encodeURIComponent(branch)}`);
-          const commitSha = refData.object.sha;
-          const commitData = await ghFetch(`/repos/${owner}/${repo}/git/commits/${commitSha}`);
-          const treeSha = commitData.tree.sha;
-          const treeData = await ghFetch(`/repos/${owner}/${repo}/git/trees/${treeSha}?recursive=1`);
+
+          let isEmpty = false;
+          let targetBranch = branch;
+          let commitSha = null;
+          let treeSha = null;
+          let treeItems = [];
+
+          try {
+            const refData = await ghFetch(`/repos/${owner}/${repo}/git/ref/heads/${encodeURIComponent(targetBranch)}`);
+            commitSha = refData.object.sha;
+            const commitData = await ghFetch(`/repos/${owner}/${repo}/git/commits/${commitSha}`);
+            treeSha = commitData.tree.sha;
+            const treeData = await ghFetch(`/repos/${owner}/${repo}/git/trees/${treeSha}?recursive=1`);
+            treeItems = treeData.tree || [];
+          } catch (refErr) {
+            if (refErr.status === 409 || refErr.status === 404) {
+              // Check whether the repository exists and is empty (0 branches)
+              const repoInfo = await ghFetch(`/repos/${owner}/${repo}`);
+              const branches = await ghFetch(`/repos/${owner}/${repo}/branches?per_page=1`);
+              if (!branches || branches.length === 0) {
+                isEmpty = true;
+                targetBranch = targetBranch || repoInfo.default_branch || 'main';
+              } else {
+                throw refErr;
+              }
+            } else {
+              throw refErr;
+            }
+          }
 
           state.mode = 'live';
+          state.isEmptyRepo = isEmpty;
           state.owner = owner;
           state.repo = repo;
-          state.baseBranch = branch;
+          state.baseBranch = targetBranch;
           state.baseCommitSha = commitSha;
           state.baseTreeSha = treeSha;
           state.baseFiles.clear();
           state.staged.clear();
           state.expandedFolders.clear();
 
-          for (const item of (treeData.tree || [])) {
+          for (const item of treeItems) {
             if (item.type === 'blob') {
               state.baseFiles.set(item.path, {
                 sha: item.sha,
@@ -1075,18 +1116,37 @@
           state.selectedPath = null;
           state.editorUnsavedText = null;
           state.showDiff = false;
-          document.getElementById('pr-base-branch').value = branch;
-          document.getElementById('pr-head-branch').value = defaultBranchName();
-          document.getElementById('pr-commit-msg').value = '';
+          document.getElementById('editor-empty').classList.remove('hidden');
+          document.getElementById('editor-text-wrap').classList.add('hidden');
+          document.getElementById('editor-diff-wrap').classList.add('hidden');
+          document.getElementById('editor-binary-wrap').classList.add('hidden');
+          document.getElementById('editor-actions').classList.add('hidden');
+          document.getElementById('editor-filepath').textContent = 'ファイルを選択してください';
+
+          document.getElementById('pr-base-branch').value = targetBranch;
+          document.getElementById('pr-commit-msg').value = isEmpty ? 'Initial commit' : '';
           document.getElementById('pr-title').value = '';
           document.getElementById('pr-body').value = '';
           document.getElementById('pr-result-box').classList.add('hidden');
           document.getElementById('pr-progress-box').classList.add('hidden');
 
+          if (isEmpty) {
+            setSubmitMode('push');
+            document.getElementById('pr-head-branch').value = targetBranch;
+          } else {
+            setSubmitMode('pr');
+            document.getElementById('pr-head-branch').value = defaultBranchName();
+          }
+
           closeModal('modal-github');
           renderAll();
           fetchOpenPrs();
-          showToast(`${owner}/${repo} (${branch}) を読み込みました（${state.baseFiles.size}ファイル）`, 'success');
+          showToast(
+            isEmpty
+              ? `${owner}/${repo}（空のリポジトリ）を読み込みました。ファイルを追加して初期Pushできます。`
+              : `${owner}/${repo} (${targetBranch}) を読み込みました（${state.baseFiles.size}ファイル）`,
+            'success'
+          );
         } catch (e) {
           errBox.textContent = e.message;
           errBox.classList.remove('hidden');
@@ -1239,7 +1299,109 @@
             return;
           }
 
-          // LIVE GitHub Git Data API Flow
+          // LIVE GitHub Flow (supports both empty repositories and existing repos)
+          const toUpload = changes.filter(([, c]) => c.action !== 'delete');
+          const toDelete = changes.filter(([p, c]) => c.action === 'delete' && state.baseFiles.has(p));
+
+          if (state.isEmptyRepo) {
+            if (state.submitMode === 'pr') {
+              setSubmitMode('push');
+              document.getElementById('pr-head-branch').value = state.baseBranch;
+              showToast('空のリポジトリは最初に「直接Push」で初期ブランチを作成する必要があります。直接Pushに切り替えます。', 'warn');
+              progBox.classList.add('hidden');
+              btn.disabled = false;
+              return;
+            }
+            if (!toUpload.length) {
+              throw new Error('空のリポジトリには少なくとも1つのファイルを追加してください。');
+            }
+
+            // Step 1: Initialize empty repo via Contents API with the first file
+            const [firstPath, firstItem] = toUpload[0];
+            const encodedFirstPath = firstPath.split('/').map(encodeURIComponent).join('/');
+            const firstB64 = firstItem.base64 !== undefined && firstItem.base64 !== null ? firstItem.base64 : textToBase64(firstItem.text || '');
+            logStep(`1/5 空リポジトリを初期化中 (${firstPath})...`, 15);
+            const initRes = await ghFetch(`/repos/${state.owner}/${state.repo}/contents/${encodedFirstPath}`, {
+              method: 'PUT',
+              body: {
+                message: toUpload.length === 1 ? commitMsg : `${commitMsg} (init)`,
+                content: firstB64,
+                branch: headBranch
+              }
+            });
+
+            let finalCommitSha = initRes.commit.sha;
+            let finalTreeSha = initRes.commit.tree.sha;
+
+            // Step 2..5: If more files remain, batch them in a single Git Data API commit
+            if (toUpload.length > 1) {
+              const restUploads = toUpload.slice(1);
+              const treeEntries = [];
+              for (let i = 0; i < restUploads.length; i++) {
+                const [path, item] = restUploads[i];
+                const pct = 20 + Math.round(((i + 1) / restUploads.length) * 45);
+                logStep(`2/5 Blobアップロード (${i + 1}/${restUploads.length}): ${path}`, pct);
+                const b64 = item.base64 !== undefined && item.base64 !== null ? item.base64 : textToBase64(item.text || '');
+                const blob = await ghFetch(`/repos/${state.owner}/${state.repo}/git/blobs`, {
+                  method: 'POST',
+                  body: { content: b64, encoding: 'base64' }
+                });
+                treeEntries.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
+              }
+
+              logStep(`3/5 新規 Git Tree を構築中（残り${treeEntries.length}ファイル）...`, 72);
+              const newTree = await ghFetch(`/repos/${state.owner}/${state.repo}/git/trees`, {
+                method: 'POST',
+                body: { base_tree: finalTreeSha, tree: treeEntries }
+              });
+
+              logStep('4/5 原子 Commit を作成中...', 85);
+              const newCommit = await ghFetch(`/repos/${state.owner}/${state.repo}/git/commits`, {
+                method: 'POST',
+                body: {
+                  message: commitMsg,
+                  tree: newTree.sha,
+                  parents: [finalCommitSha]
+                }
+              });
+
+              logStep(`5/5 ブランチ ${headBranch} を更新中...`, 95);
+              await ghFetch(`/repos/${state.owner}/${state.repo}/git/refs/heads/${encodeURIComponent(headBranch)}`, {
+                method: 'PATCH',
+                body: { sha: newCommit.sha, force: false }
+              });
+
+              finalCommitSha = newCommit.sha;
+              finalTreeSha = newTree.sha;
+            }
+
+            logStep('初期Pushが完了しました！', 100);
+            state.isEmptyRepo = false;
+            state.baseBranch = headBranch;
+            state.baseCommitSha = finalCommitSha;
+            state.baseTreeSha = finalTreeSha;
+            document.getElementById('pr-base-branch').value = headBranch;
+
+            for (const [p, c] of toUpload) {
+              state.baseFiles.set(p, { sha: finalCommitSha, size: c.size, isBinary: c.isBinary, text: c.text, base64: c.base64 });
+            }
+            state.staged.clear();
+            renderAll();
+
+            showResultCard({
+              demo: false,
+              mode: 'push',
+              branch: headBranch,
+              commitSha: finalCommitSha,
+              prNumber: null,
+              prUrl: `https://github.com/${state.owner}/${state.repo}/tree/${encodeURIComponent(headBranch)}`,
+              commitUrl: `https://github.com/${state.owner}/${state.repo}/commit/${finalCommitSha}`,
+              fileCount: toUpload.length
+            });
+            showToast(`空のリポジトリに ${toUpload.length} ファイルを初期Pushしました！`, 'success');
+            return;
+          }
+
           logStep(`1/6 ベースブランチ (${state.baseBranch}) の最新SHAを取得中...`, 10);
           const baseRef = await ghFetch(`/repos/${state.owner}/${state.repo}/git/ref/heads/${encodeURIComponent(state.baseBranch)}`);
           const latestCommitSha = baseRef.object.sha;
@@ -1248,8 +1410,6 @@
 
           // Step 2: Create Blobs for added/modified files
           const treeEntries = [];
-          const toUpload = changes.filter(([, c]) => c.action !== 'delete');
-          const toDelete = changes.filter(([p, c]) => c.action === 'delete' && state.baseFiles.has(p));
 
           for (let i = 0; i < toUpload.length; i++) {
             const [path, item] = toUpload[i];
@@ -1448,7 +1608,10 @@
         const root = buildTreeNodes(fileMap, state.searchQuery);
 
         if (root.children.size === 0) {
-          container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">一致するファイルがありません</div>`;
+          const msg = state.isEmptyRepo && !state.searchQuery.trim()
+            ? '空のリポジトリです。<br>上の「取込」または「新規」からファイルを追加して初期Pushしてください。'
+            : '一致するファイルがありません';
+          container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 leading-relaxed">${msg}</div>`;
           return;
         }
 
@@ -2094,16 +2257,29 @@
         const banner = document.getElementById('mode-banner');
         const prNote = document.getElementById('pr-mode-note');
 
+        const bannerText = document.getElementById('mode-banner-text');
+        const bannerBtn = document.getElementById('btn-banner-connect');
         if (state.mode === 'live') {
           dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
           label.textContent = `${state.owner}/${state.repo}`;
-          repoLabel.textContent = `${state.owner}/${state.repo} (${state.baseBranch})`;
-          banner.classList.add('hidden');
-          prNote.textContent = `接続先: ${state.owner}/${state.repo} (GitHub REST API 直接通信)`;
+          repoLabel.textContent = state.isEmptyRepo
+            ? `${state.owner}/${state.repo} (空 · ${state.baseBranch})`
+            : `${state.owner}/${state.repo} (${state.baseBranch})`;
+          if (state.isEmptyRepo) {
+            bannerText.innerHTML = `<strong>空のリポジトリ (${escapeHtml(state.owner)}/${escapeHtml(state.repo)})</strong> を読み込みました。ZIPやファイルを追加して「直接Push」で初期コミットを作成できます。`;
+            bannerBtn.classList.add('hidden');
+            banner.classList.remove('hidden');
+            prNote.textContent = `空のリポジトリ: 最初に ${state.baseBranch} ブランチへ直接Pushして初期化します。`;
+          } else {
+            banner.classList.add('hidden');
+            prNote.textContent = `接続先: ${state.owner}/${state.repo} (GitHub REST API 直接通信)`;
+          }
         } else {
           dot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
           label.textContent = 'デモモード · GitHub接続';
           repoLabel.textContent = 'demo/physics-project (main)';
+          bannerText.innerHTML = '現在は<strong>デモモード</strong>です。右上の「GitHub接続」からPATを設定すると実リポジトリへ多階層ファイルを原子コミット＆PRできます。';
+          bannerBtn.classList.remove('hidden');
           banner.classList.remove('hidden');
           prNote.textContent = '※ デモモードではAPI送信をシミュレートします。';
         }
@@ -2167,6 +2343,22 @@
 
       function closeModal(id) {
         document.getElementById(id).classList.add('hidden');
+      }
+
+      function setSubmitMode(mode) {
+        state.submitMode = mode;
+        const isPr = mode === 'pr';
+        const btnModePr = document.getElementById('btn-mode-pr');
+        const btnModePush = document.getElementById('btn-mode-push');
+        btnModePr.className = isPr
+          ? 'h-8 px-3 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-300'
+          : 'h-8 px-3 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400';
+        btnModePush.className = !isPr
+          ? 'h-8 px-3 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-300'
+          : 'h-8 px-3 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400';
+        document.getElementById('pr-only-fields').classList.toggle('hidden', !isPr);
+        document.getElementById('pr-head-label').textContent = isPr ? '新規ブランチ名（PR元）' : 'Push先ブランチ名';
+        document.getElementById('btn-execute-pr-label').textContent = isPr ? 'コミットしてPRを作成' : 'コミットしてブランチへPush';
       }
 
       // ============================================================
@@ -2356,23 +2548,8 @@
         });
 
         // PR / Push mode switch
-        const btnModePr = document.getElementById('btn-mode-pr');
-        const btnModePush = document.getElementById('btn-mode-push');
-        function setSubmitMode(mode) {
-          state.submitMode = mode;
-          const isPr = mode === 'pr';
-          btnModePr.className = isPr
-            ? 'h-8 px-3 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-300'
-            : 'h-8 px-3 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400';
-          btnModePush.className = !isPr
-            ? 'h-8 px-3 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-300'
-            : 'h-8 px-3 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400';
-          document.getElementById('pr-only-fields').classList.toggle('hidden', !isPr);
-          document.getElementById('pr-head-label').textContent = isPr ? '新規ブランチ名（PR元）' : 'Push先ブランチ名';
-          document.getElementById('btn-execute-pr-label').textContent = isPr ? 'コミットしてPRを作成' : 'コミットしてブランチへPush';
-        }
-        btnModePr.addEventListener('click', () => setSubmitMode('pr'));
-        btnModePush.addEventListener('click', () => setSubmitMode('push'));
+        document.getElementById('btn-mode-pr').addEventListener('click', () => setSubmitMode('pr'));
+        document.getElementById('btn-mode-push').addEventListener('click', () => setSubmitMode('push'));
 
         document.getElementById('btn-gen-branch').addEventListener('click', () => {
           document.getElementById('pr-head-branch').value = defaultBranchName();
