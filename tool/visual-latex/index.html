@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Visual LaTeX — Wordのように書けて LaTeX が自動で完成するエディタ</title>
+<title>Visual LaTeX — α Canis Majoris</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
@@ -878,6 +878,10 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
 .cmp-status.err { color: var(--warn); font-weight: 600; }
 .cmp-status.ok { color: var(--accent); font-weight: 600; }
 .pdf-frame { width: 100%; height: 60vh; min-height: 360px; border: 1px solid var(--line2); border-radius: 8px; background: #525659; display: block; }
+.cmp-opts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 6px 0 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #faf9f6; font-size: 12px; color: var(--ink); }
+.cmp-opts label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.cmp-opts input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
+.cmp-input-info { font-size: 11.5px; color: var(--sub); width: 100%; font-family: var(--mono); }
 .cmp-log { font-family: var(--mono); font-size: 12px; background: #1e2227; color: #e6e9ef; padding: 10px 12px; border-radius: 8px; max-height: 44vh; overflow: auto; white-space: pre-wrap; line-height: 1.5; margin-top: 8px; }
 .cmp-alt { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); align-items: center; font-size: 12.5px; color: var(--sub); }
 
@@ -9574,17 +9578,38 @@ const TikzEditor = (() => {
     return segs.join('/');
   }
   function dirOf(p) { const i = String(p || '').lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); }
-  function resolveInputPath(basePath, target) {
-    const t = String(target || '').trim();
-    if (!t) return null;
+  function resolveInputPathInMap(basePath, target, fileMap, mainPath) {
+    const t = String(target || '').trim().replace(/^["']|["']$/g, '');
+    if (!t || !fileMap || !fileMap.size) return null;
     const baseDir = dirOf(basePath);
     const cands = [];
-    const add = x => { const n = normPath(x); if (n && !cands.includes(n)) { cands.push(n); if (!/\.tex$/i.test(n)) cands.push(n + '.tex'); } };
+    const add = x => {
+      const n = normPath(x);
+      if (!n) return;
+      if (!cands.includes(n)) cands.push(n);
+      if (!/\.(tex|ltx|sty|cls|bib|tikz|txt)$/i.test(n)) {
+        if (!cands.includes(n + '.tex')) cands.push(n + '.tex');
+        if (!cands.includes(n + '.ltx')) cands.push(n + '.ltx');
+      }
+    };
     if (baseDir) add(baseDir + '/' + t);
     add(t);
-    if (project.mainPath) { const md = dirOf(project.mainPath); if (md) add(md + '/' + t); }
-    for (const c of cands) if (project.files.has(c)) return c;
+    if (mainPath) {
+      const md = dirOf(mainPath);
+      if (md) add(md + '/' + t);
+    }
+    for (const c of cands) if (fileMap.has(c)) return c;
+    // Fallback: unique suffix match (e.g., \input{chapters/01} matching book/chapters/01.tex)
+    const keys = [...fileMap.keys()];
+    for (const c of cands) {
+      const suffix = '/' + c;
+      const matches = keys.filter(k => k === c || k.endsWith(suffix));
+      if (matches.length === 1) return matches[0];
+    }
     return null;
+  }
+  function resolveInputPath(basePath, target) {
+    return resolveInputPathInMap(basePath, target, project.files, project.mainPath);
   }
 
   Wys.setIncResolver(path => {
@@ -9842,26 +9867,59 @@ const TikzEditor = (() => {
     openProjectFile(p);
   }
 
+  function findUnescapedPercent(line) {
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '\\') { i++; continue; }
+      if (line[i] === '%') return i;
+    }
+    return -1;
+  }
+
+  function expandTexInputs(src, basePath, fileMap, mainPath, visited, stats) {
+    visited = visited || new Set();
+    stats = stats || { resolved: new Set(), missing: new Set() };
+    const lines = String(src || '').split('\n');
+    const outLines = lines.map(line => {
+      const pct = findUnescapedPercent(line);
+      const codePart = pct >= 0 ? line.slice(0, pct) : line;
+      const commentPart = pct >= 0 ? line.slice(pct) : '';
+      if (!/\\(?:input|include|subfile)\b/.test(codePart)) return line;
+      const replaced = codePart.replace(/\\(input|include|subfile)\s*\{([^}]+)\}/g, (all, cmd, target) => {
+        const resolved = resolveInputPathInMap(basePath, target, fileMap, mainPath);
+        if (!resolved) {
+          stats.missing.add(String(target || '').trim());
+          return all;
+        }
+        if (visited.has(resolved)) return `% [循環参照をスキップ: ${resolved}]`;
+        const f = fileMap.get(resolved);
+        if (!f || (f.kind !== 'tex' && f.kind !== 'code')) {
+          stats.missing.add(String(target || '').trim());
+          return all;
+        }
+        stats.resolved.add(resolved);
+        const nextVis = new Set(visited); nextVis.add(resolved);
+        const innerRes = expandTexInputs(f.text || '', resolved, fileMap, mainPath, nextVis, stats);
+        let inner = innerRes.text;
+        if (cmd === 'subfile') {
+          const bd = DocModel.findUncommented(inner, '\\begin{document}', 0);
+          const ed = inner.lastIndexOf('\\end{document}');
+          if (bd >= 0) inner = inner.slice(bd + 16, ed >= 0 ? ed : inner.length).trim();
+        }
+        const sep = cmd === 'include' ? '\n\\clearpage\n' : '\n';
+        return `\n% >>> begin ${cmd}{${target}} (${resolved})\n${inner.trim()}\n% <<< end ${cmd}{${target}}${sep}`;
+      });
+      return replaced + commentPart;
+    });
+    return { text: outLines.join('\n'), resolved: stats.resolved, missing: stats.missing };
+  }
+
   function expandProjectTex(path, visited) {
     visited = visited || new Set();
     if (visited.has(path)) return `% [循環参照をスキップ: ${path}]\n`;
     const f = project.files.get(path);
-    if (!f || f.kind !== 'tex') return '';
+    if (!f || (f.kind !== 'tex' && f.kind !== 'code')) return '';
     const nextVis = new Set(visited); nextVis.add(path);
-    const src = f.text || '';
-    return src.replace(/(^[ \t]*)(?:\\(input|include|subfile)\s*\{([^}]+)\})/gm, (all, ind, cmd, target) => {
-      if (ind.includes('%')) return all;
-      const resolved = resolveInputPath(path, target);
-      if (!resolved) return all;
-      let inner = expandProjectTex(resolved, nextVis);
-      if (cmd === 'subfile') {
-        const bd = inner.indexOf('\\begin{document}');
-        const ed = inner.lastIndexOf('\\end{document}');
-        if (bd >= 0) inner = inner.slice(bd + 16, ed >= 0 ? ed : inner.length).trim();
-      }
-      const sep = cmd === 'include' ? '\n\\clearpage\n' : '\n';
-      return `% >>> begin ${cmd}{${target}} (${resolved})\n${inner.trim()}\n% <<< end ${cmd}{${target}}${sep}`;
-    });
+    return expandTexInputs(f.text || '', path, project.files, project.mainPath, nextVis).text;
   }
 
   function setCombinedMode(on, silent) {
@@ -10706,55 +10764,200 @@ const TikzEditor = (() => {
     for (let i = 0; i < bytes.length; i += chunk) bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
     return btoa(bin);
   }
-  function buildCompilePayload(compiler) {
+  const ghCompileTreeCache = new Map(); // "owner/repo@branch" -> Map<path, sha>
+
+  async function fetchMissingInputsFromGitHub(mainSrc, mainPath, workingMap, onProgress) {
+    const cfg = loadGhCfg();
+    const pr = parseRepo(cfg.repo);
+    const tok = getGhToken(cfg);
+    if (!pr) return { fetched: 0, stillMissing: [] };
+
+    const cacheKey = `${pr.owner}/${pr.repo}@${cfg.branch || 'main'}`;
+    let treeMap = ghCompileTreeCache.get(cacheKey);
+    const ensureTree = async () => {
+      if (treeMap) return treeMap;
+      if (onProgress) onProgress(`GitHub (${pr.owner}/${pr.repo}) のファイル一覧を確認中…`);
+      const tree = await ghApi(`/repos/${encodeURIComponent(pr.owner)}/${encodeURIComponent(pr.repo)}/git/trees/${encodeURIComponent(cfg.branch || 'main')}?recursive=1`, tok);
+      treeMap = new Map();
+      for (const item of (tree.tree || [])) {
+        if (item.type === 'blob') treeMap.set(normPath(item.path), item.sha);
+      }
+      ghCompileTreeCache.set(cacheKey, treeMap);
+      return treeMap;
+    };
+
+    let fetchedCount = 0;
+    const triedTargets = new Set();
+
+    // Iteratively resolve missing \input / \include / \subfile up to 5 nesting levels
+    for (let depth = 0; depth < 5; depth++) {
+      const check = expandTexInputs(mainSrc, mainPath, workingMap, mainPath, new Set([mainPath]));
+      const toFetch = [...check.missing].filter(t => !triedTargets.has(t));
+      if (!toFetch.length) break;
+
+      const tMap = await ensureTree();
+      const matchedPaths = [];
+      for (const target of toFetch) {
+        triedTargets.add(target);
+        const resolved = resolveInputPathInMap(mainPath, target, tMap, mainPath);
+        if (resolved && !workingMap.has(resolved) && !matchedPaths.includes(resolved)) {
+          matchedPaths.push(resolved);
+        }
+      }
+      if (!matchedPaths.length) break;
+
+      const CONC = 5;
+      for (let i = 0; i < matchedPaths.length; i += CONC) {
+        const batch = matchedPaths.slice(i, i + CONC);
+        await Promise.all(batch.map(async p => {
+          if (onProgress) onProgress(`GitHub から \\input ファイルを取得中: ${p}`);
+          const bdata = await ghApi(`/repos/${encodeURIComponent(pr.owner)}/${encodeURIComponent(pr.repo)}/git/blobs/${tMap.get(p)}`, tok);
+          const u8 = base64ToU8(bdata.content);
+          const isTex = /\.(tex|ltx)$/i.test(p);
+          workingMap.set(p, { kind: isTex ? 'tex' : 'code', text: new TextDecoder('utf-8').decode(u8), bytes: u8 });
+          fetchedCount++;
+        }));
+      }
+    }
+
+    // Also fetch any missing images referenced via \includegraphics in the expanded source
+    const finalExp = expandTexInputs(mainSrc, mainPath, workingMap, mainPath, new Set([mainPath]));
+    const imgRe = /\\includegraphics\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}/g;
+    let im;
+    const missingImgs = [];
+    while ((im = imgRe.exec(finalExp.text))) {
+      const imgT = im[1].trim();
+      if (!imgT) continue;
+      if (resolveInputPathInMap(mainPath, imgT, workingMap, mainPath)) continue;
+      if (!missingImgs.includes(imgT)) missingImgs.push(imgT);
+    }
+    if (missingImgs.length && treeMap) {
+      const imgPaths = [];
+      for (const imgT of missingImgs) {
+        const candidates = [imgT];
+        if (!/\.[a-z0-9]+$/i.test(imgT)) candidates.push(imgT + '.png', imgT + '.jpg', imgT + '.jpeg', imgT + '.pdf', imgT + '.svg');
+        for (const c of candidates) {
+          const r = resolveInputPathInMap(mainPath, c, treeMap, mainPath);
+          if (r && !workingMap.has(r) && !imgPaths.includes(r)) { imgPaths.push(r); break; }
+        }
+      }
+      for (const p of imgPaths.slice(0, 30)) {
+        if (onProgress) onProgress(`GitHub から画像を取得中: ${p}`);
+        const bdata = await ghApi(`/repos/${encodeURIComponent(pr.owner)}/${encodeURIComponent(pr.repo)}/git/blobs/${treeMap.get(p)}`, tok);
+        const u8 = base64ToU8(bdata.content);
+        workingMap.set(p, { kind: 'image', bytes: u8 });
+        fetchedCount++;
+      }
+    }
+
+    const post = expandTexInputs(mainSrc, mainPath, workingMap, mainPath, new Set([mainPath]));
+    return { fetched: fetchedCount, stillMissing: [...post.missing] };
+  }
+
+  function injectAutoPackages(content, refTex) {
+    const bd = DocModel.findUncommented(content, '\\begin{document}', 0);
+    if (bd < 0) return content;
+    const pre = content.slice(0, bd);
+    const add = [];
+    if (/\\begin\{tikzpicture\}|\\tdplot/.test(refTex) && !/\\usepackage(?:\[[^\]]*\])?\{[^}]*\btikz\b/.test(pre)) add.push('\\usepackage{tikz}');
+    if (/(tdplot_main_coords|tdplot_rotated_coords|\\tdplot)/.test(refTex) && !/\\usepackage(?:\[[^\]]*\])?\{[^}]*\btikz-3dplot\b/.test(pre)) add.push('\\usepackage{tikz-3dplot}');
+    if (/(Stealth|Latex|Triangle)/.test(refTex) && !/\\usetikzlibrary\{[^}]*arrows\.meta/.test(pre)) add.push('\\usetikzlibrary{arrows.meta}');
+    if (/\\pattern\b|\bpattern\s*=/.test(refTex) && !/\\usetikzlibrary\{[^}]*patterns/.test(pre)) add.push('\\usetikzlibrary{patterns}');
+    if (/\(\s*\$[^$]+\$\s*\)/.test(refTex) && !/\\usetikzlibrary\{[^}]*\bcalc\b/.test(pre)) add.push('\\usetikzlibrary{calc}');
+    if (/\\(toprule|midrule|bottomrule)/.test(refTex) && !/\\usepackage(?:\[[^\]]*\])?\{[^}]*\bbooktabs\b/.test(pre)) add.push('\\usepackage{booktabs}');
+    if (!add.length) return content;
+    return pre.replace(/\s*$/, '') + '\n' + add.join('\n') + '\n\n' + content.slice(bd);
+  }
+
+  function buildCompilePayload(compiler, opts) {
     if (!project.combinedMode) { syncFromWys(); syncProjectCurrent(ta.value); }
+    const expandInputs = !opts || opts.expandInputs !== false;
+    const workingMap = (opts && opts.fileMap) ? opts.fileMap : (project.active ? project.files : new Map());
+    const cfg = loadGhCfg();
+    const mainPath = (opts && opts.mainPath) || (project.active ? project.mainPath : (cfg.path || ((docName.value || 'report') + '.tex')));
+    const mainDir = dirOf(mainPath);
+    const mainSrc = project.active ? ((workingMap.get(mainPath) || {}).text || ta.value) : ta.value;
+
     const resources = [];
-    if (project.active) {
-      const mainPath = project.mainPath;
-      const allTex = [...project.files.values()].filter(f => f.kind === 'tex').map(f => f.text || '').join('\n');
-      for (const [p, f] of project.files.entries()) {
-        if (f.kind === 'code') { resources.push({ path: p, content: f.text || '' }); continue; }
-        if (f.kind === 'tex') {
-          let content = f.text || '';
-          if (p === mainPath) {
-            const bd = content.indexOf('\\begin{document}');
-            if (bd >= 0) {
-              const pre = content.slice(0, bd);
-              const add = [];
-              if (/\\begin\{tikzpicture\}|\\tdplot/.test(allTex) && !/\\usepackage(?:\[[^\]]*\])?\{[^}]*\btikz\b/.test(pre)) add.push('\\usepackage{tikz}');
-              if (/(tdplot_main_coords|tdplot_rotated_coords|\\tdplot)/.test(allTex) && !/\\usepackage(?:\[[^\]]*\])?\{[^}]*\btikz-3dplot\b/.test(pre)) add.push('\\usepackage{tikz-3dplot}');
-              if (/(Stealth|Latex|Triangle)/.test(allTex) && !/\\usetikzlibrary\{[^}]*arrows\.meta/.test(pre)) add.push('\\usetikzlibrary{arrows.meta}');
-              if (/\\pattern\b|\bpattern\s*=/.test(allTex) && !/\\usetikzlibrary\{[^}]*patterns/.test(pre)) add.push('\\usetikzlibrary{patterns}');
-              if (/\(\s*\$[^$]+\$\s*\)/.test(allTex) && !/\\usetikzlibrary\{[^}]*\bcalc\b/.test(pre)) add.push('\\usetikzlibrary{calc}');
-              if (/\\(toprule|midrule|bottomrule)/.test(allTex) && !/\\usepackage(?:\[[^\]]*\])?\{[^}]*\bbooktabs\b/.test(pre)) add.push('\\usepackage{booktabs}');
-              if (add.length) content = pre.replace(/\s*$/, '') + '\n' + add.join('\n') + '\n\n' + content.slice(bd);
-            }
-          }
-          const item = { path: p, content };
-          if (p === mainPath) item.main = true;
-          resources.push(item);
+    const addedPaths = new Set();
+    const pushRes = (obj) => {
+      if (!obj || !obj.path || addedPaths.has(obj.path)) return;
+      addedPaths.add(obj.path);
+      resources.push(obj);
+    };
+    const relToMain = (p) => {
+      if (mainDir && p.startsWith(mainDir + '/')) return p.slice(mainDir.length + 1);
+      return p;
+    };
+
+    let expandedCount = 0;
+    let missingInputs = [];
+
+    if (expandInputs) {
+      const exp = expandTexInputs(mainSrc, mainPath, workingMap, mainPath, new Set([mainPath]));
+      expandedCount = exp.resolved.size;
+      missingInputs = [...exp.missing];
+      const mainContent = injectAutoPackages(exp.text, exp.text);
+      const mainFileName = relToMain(mainPath) || ((docName.value || 'report') + '.tex');
+      pushRes({ main: true, path: mainFileName, content: mainContent });
+
+      // Include non-expanded supporting files (.sty, .cls, .bib, images, and any remaining files)
+      for (const [p, f] of workingMap.entries()) {
+        if (p === mainPath) continue;
+        const relP = relToMain(p);
+        if (f.kind === 'code' || (f.kind === 'tex' && !exp.resolved.has(p))) {
+          pushRes({ path: relP, content: f.text || '' });
+          if (relP !== p) pushRes({ path: p, content: f.text || '' });
         } else if (f.bytes) {
-          resources.push({ path: p, file: u8ToBase64(f.bytes) });
+          const b64 = u8ToBase64(f.bytes);
+          pushRes({ path: relP, file: b64 });
+          if (relP !== p) pushRes({ path: p, file: b64 });
+        }
+      }
+    } else if (project.active || workingMap.size) {
+      const allTex = [mainSrc, ...[...workingMap.values()].filter(f => f.kind === 'tex' || f.kind === 'code').map(f => f.text || '')].join('\n');
+      const mainContent = injectAutoPackages(mainSrc, allTex);
+      const mainFileName = relToMain(mainPath);
+      pushRes({ main: true, path: mainFileName, content: mainContent });
+      for (const [p, f] of workingMap.entries()) {
+        if (p === mainPath) continue;
+        const relP = relToMain(p);
+        if (f.kind === 'code' || f.kind === 'tex') {
+          pushRes({ path: relP, content: f.text || '' });
+          if (relP !== p) pushRes({ path: p, content: f.text || '' });
+        } else if (f.bytes) {
+          const b64 = u8ToBase64(f.bytes);
+          pushRes({ path: relP, file: b64 });
+          if (relP !== p) pushRes({ path: p, file: b64 });
         }
       }
     } else {
-      resources.push({ main: true, path: (docName.value || 'report') + '.tex', content: ta.value });
-      const used = new Set();
-      page.querySelectorAll('.fig').forEach(fg => { const fn = fg.dataset.file; if (fn) used.add(fn); });
-      for (const fn of used) {
-        const url = Wys.resolveImage(fn);
-        if (url && url.startsWith('data:')) {
-          const b64 = url.split(',')[1];
-          if (b64) resources.push({ path: fn.replace(/^\.\//, ''), file: b64 });
-        }
+      pushRes({ main: true, path: (docName.value || 'report') + '.tex', content: injectAutoPackages(ta.value, ta.value) });
+    }
+
+    // Also include inline data-URL images referenced in the current page
+    const used = new Set();
+    page.querySelectorAll('.fig').forEach(fg => { const fn = fg.dataset.file; if (fn) used.add(fn); });
+    for (const fn of used) {
+      const url = Wys.resolveImage(fn);
+      if (url && url.startsWith('data:')) {
+        const b64 = url.split(',')[1];
+        const cleanFn = fn.replace(/^\.\//, '');
+        if (b64) pushRes({ path: cleanFn, file: b64 });
       }
     }
-    return { compiler, resources };
+
+    return { compiler, resources, _meta: { expandedCount, missingInputs } };
   }
+
   function openCompileModal() {
     if (!project.combinedMode) { syncFromWys(); syncProjectCurrent(ta.value); }
+    const cfg = loadGhCfg();
+    const hasGhRepo = !!parseRepo(cfg.repo);
+    const mainPath = project.active ? project.mainPath : (cfg.path || ((docName.value || 'report') + '.tex'));
     const mainSrc = project.active ? ((project.files.get(project.mainPath) || {}).text || ta.value) : ta.value;
-    const defComp = guessCompiler(mainSrc);
+    const preExpand = expandTexInputs(mainSrc, mainPath, project.active ? project.files : new Map(), mainPath, new Set([mainPath]));
+    const defComp = guessCompiler(preExpand.text);
 
     const w = mk('div');
     const bar = mk('div', 'cmp-bar');
@@ -10786,6 +10989,34 @@ const TikzEditor = (() => {
     const status = mk('span', 'cmp-status', '外部の公開 TeX Live API（latex.ytotech.com）を使って PDF を生成します。');
     bar.append(sel, runBtn, dlBtn, tabBtn);
 
+    // \input / \include compilation options
+    const optsBar = mk('div', 'cmp-opts');
+    const chkExpand = mk('input'); chkExpand.type = 'checkbox';
+    chkExpand.checked = localStorage.getItem('texnote.cmp.expandInputs') !== '0';
+    chkExpand.addEventListener('change', () => { try { localStorage.setItem('texnote.cmp.expandInputs', chkExpand.checked ? '1' : '0'); } catch (_) {} });
+    const lblExpand = mk('label');
+    lblExpand.append(chkExpand, mk('span', '', '\input / \include / \subfile を展開して一緒にコンパイル'));
+    optsBar.appendChild(lblExpand);
+
+    const chkGhFetch = mk('input'); chkGhFetch.type = 'checkbox';
+    chkGhFetch.checked = hasGhRepo && localStorage.getItem('texnote.cmp.ghFetch') !== '0';
+    chkGhFetch.addEventListener('change', () => { try { localStorage.setItem('texnote.cmp.ghFetch', chkGhFetch.checked ? '1' : '0'); } catch (_) {} });
+    if (hasGhRepo) {
+      const lblGh = mk('label');
+      lblGh.append(chkGhFetch, mk('span', '', `未読込の \input を GitHub (${cfg.repo}) から自動取得`));
+      optsBar.appendChild(lblGh);
+    }
+
+    const totalDetected = preExpand.resolved.size + preExpand.missing.size;
+    if (totalDetected > 0) {
+      const info = mk('div', 'cmp-input-info');
+      const parts = [];
+      if (preExpand.resolved.size) parts.push(`解決済み ${preExpand.resolved.size} 件`);
+      if (preExpand.missing.size) parts.push(`未読込 ${preExpand.missing.size} 件 (${[...preExpand.missing].slice(0, 4).join(', ')}${preExpand.missing.size > 4 ? '…' : ''})`);
+      info.textContent = `📎 \input 検出 (${totalDetected}件): ` + parts.join(' ／ ');
+      optsBar.appendChild(info);
+    }
+
     const outBox = mk('div');
     const alt = mk('div', 'cmp-alt');
     const prBtn = mk('button', 'btn', '🖨 ブラウザ印刷で PDF 保存（オフライン）');
@@ -10794,7 +11025,7 @@ const TikzEditor = (() => {
     zipBtn.addEventListener('click', () => downloadProjectZip());
     alt.append(mk('span', '', 'オフライン・代替手段:'), prBtn, zipBtn);
 
-    w.append(bar, status, outBox, alt);
+    w.append(bar, optsBar, status, outBox, alt);
 
     let currentPdfBlob = null;
     dlBtn.addEventListener('click', () => {
@@ -10812,10 +11043,11 @@ const TikzEditor = (() => {
       return p2;
     }
     async function sendCompile(payload) {
+      const wire = { compiler: payload.compiler, resources: payload.resources };
       const res = await fetch('https://latex.ytotech.com/builds/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(wire)
       });
       const ct = (res.headers.get('content-type') || '').toLowerCase();
       if (res.ok && ct.includes('application/pdf')) return { ok: true, blob: await res.blob() };
@@ -10828,11 +11060,35 @@ const TikzEditor = (() => {
       setCompileBusy(true); dlBtn.disabled = true; tabBtn.disabled = true;
       currentPdfBlob = null;
       status.className = 'cmp-status';
-      status.textContent = `コンパイル中（${sel.value}）… 初回や日本語文書は 10〜20 秒ほどかかることがあります。`;
       outBox.replaceChildren();
       try {
-        let basePayload = buildCompilePayload(sel.value);
+        if (!project.combinedMode) { syncFromWys(); syncProjectCurrent(ta.value); }
+        const workingMap = new Map(project.active ? project.files : []);
+        const curMainSrc = project.active ? ((workingMap.get(mainPath) || {}).text || ta.value) : ta.value;
+        let ghFetched = 0;
+
+        if (chkExpand.checked && hasGhRepo && chkGhFetch.checked) {
+          const check0 = expandTexInputs(curMainSrc, mainPath, workingMap, mainPath, new Set([mainPath]));
+          if (check0.missing.size > 0) {
+            try {
+              const gRes = await fetchMissingInputsFromGitHub(curMainSrc, mainPath, workingMap, msg => {
+                status.textContent = msg;
+              });
+              ghFetched = gRes.fetched;
+            } catch (ghErr) {
+              // Non-fatal: proceed with locally available files
+              status.textContent = `GitHub 自動取得をスキップしました（${ghErr.message}）。ローカル内容でコンパイルします…`;
+            }
+          }
+        }
+
+        status.textContent = `コンパイル中（${sel.value}）… 初回や日本語文書は 10〜20 秒ほどかかることがあります。`;
+        let basePayload = buildCompilePayload(sel.value, { expandInputs: chkExpand.checked, fileMap: workingMap, mainPath });
+        const expMeta = basePayload._meta || { expandedCount: 0, missingInputs: [] };
         let fallbackNote = '';
+        if (expMeta.expandedCount > 0) {
+          fallbackNote += `・\\input ${expMeta.expandedCount}件を展開済` + (ghFetched > 0 ? `（うちGitHub自動取得 ${ghFetched}件）` : '');
+        }
         const mainRes0 = basePayload.resources.find(x => x.main && typeof x.content === 'string');
         const origIsLtjs = mainRes0 && /\\documentclass(?:\[[^\]]*\])?\{ltjs/.test(mainRes0.content);
         if (sel.value === 'uplatex') {
