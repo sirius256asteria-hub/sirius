@@ -187,6 +187,23 @@
 
       <!-- TAB 1: Editor / Preview -->
       <div id="view-editor" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <!-- VSCode-style Editor Tab Bar (Multiple Unsaved Code Tabs) -->
+        <div id="editor-tab-bar" class="shrink-0 bg-slate-100 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 flex items-stretch min-h-[38px] overflow-hidden select-none">
+          <div id="editor-tabs-scroll" class="flex-1 flex items-stretch overflow-x-auto thin-scroll min-w-0 divide-x divide-slate-200/80 dark:divide-slate-800/80">
+            <!-- Dynamically rendered tabs -->
+          </div>
+          <div class="shrink-0 flex items-center gap-1 px-1.5 border-l border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+            <button id="btn-new-draft-tab" type="button" title="新しい未保存コードタブを追加 (Untitled)" class="h-7 px-2 rounded-md hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">未保存タブ</span>
+            </button>
+            <button id="btn-stage-all-tabs" type="button" title="未保存の変更があるリポジトリタブをまとめてステージ" class="hidden h-7 px-2 rounded-md bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold flex items-center gap-1">
+              <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+              <span id="stage-all-tabs-label">すべてステージ</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Editor Header -->
         <div id="editor-header" class="shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -235,6 +252,10 @@
               <button id="btn-empty-new" type="button" class="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5">
                 <i data-lucide="file-plus-2" class="w-4 h-4"></i>
                 <span>新規ファイルを作成</span>
+              </button>
+              <button id="btn-empty-draft" type="button" class="h-10 px-4 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="file-code-2" class="w-4 h-4"></i>
+                <span>未保存コードタブを開く</span>
               </button>
             </div>
           </div>
@@ -470,8 +491,9 @@
           <div>
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">リポジトリ選択（または owner/repo を直接入力）</label>
             <select id="gh-repo-select" class="hidden w-full h-10 px-3 mb-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs outline-none"></select>
+            <datalist id="gh-repo-datalist"></datalist>
             <div class="flex gap-1.5">
-              <input id="gh-repo-input" type="text" placeholder="例: username/repository" class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-mono text-xs focus:border-indigo-500 outline-none" />
+              <input id="gh-repo-input" type="text" list="gh-repo-datalist" placeholder="例: username/repository（トークン入力で候補を自動表示）" class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-mono text-xs focus:border-indigo-500 outline-none" />
               <button id="btn-gh-fetch-branches" type="button" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium shrink-0">
                 ブランチ取得
               </button>
@@ -825,6 +847,11 @@
         expandedFolders: new Set(['chapters', 'figures', 'tool', 'tool/visual-latex']),
         selectedPath: null,
         editorUnsavedText: null,
+        openTabs: [], // [{ id, kind: 'file'|'draft', path, title, unsavedText, repoKey? }]
+        activeTabId: null,
+        nextUntitledNum: 1,
+        ghRepos: [],
+        lastFetchedToken: '',
         showDiff: false,
         changeFilter: 'all',
         submitMode: 'pr', // 'pr' | 'push'
@@ -834,6 +861,10 @@
         importQueue: [], // [{ path, isBinary, text?, base64?, size }]
         openPrs: []
       };
+      const TABS_STORAGE_KEY = 'gittree_pr_studio_tabs_v1';
+      let tabsSaveTimer = null;
+      let ghTokenAutoTimer = null;
+      let ghRepoAutoTimer = null;
 
       // ============================================================
       // Demo Workspace Initialization
@@ -954,62 +985,110 @@
         return data;
       }
 
-      async function verifyTokenAndFetchRepos() {
+      function looksLikeGhToken(tok) {
+        if (!tok) return false;
+        return /^(ghp_|github_pat_|gho_|ghu_|ghs_)[A-Za-z0-9_]{10,}$/.test(tok) || tok.length >= 30;
+      }
+
+      async function verifyTokenAndFetchRepos(opts = {}) {
+        const { auto = false, force = false } = opts;
         const tokenInput = document.getElementById('gh-token').value.trim();
         const errBox = document.getElementById('gh-modal-error');
-        errBox.classList.add('hidden');
+        if (!auto) errBox.classList.add('hidden');
         if (!tokenInput) {
-          errBox.textContent = 'Personal Access Token を入力してください。';
-          errBox.classList.remove('hidden');
+          if (!auto) {
+            errBox.textContent = 'Personal Access Token を入力してください。';
+            errBox.classList.remove('hidden');
+          }
+          return;
+        }
+        if (auto && !force && tokenInput === state.lastFetchedToken && state.ghRepos.length > 0) {
           return;
         }
         state.token = tokenInput;
         const statusEl = document.getElementById('gh-user-status');
-        statusEl.textContent = '認証中...';
+        statusEl.textContent = '認証・リポジトリ候補を取得中...';
 
         try {
-          const user = await ghFetch('/user');
-          state.user = user;
-          statusEl.textContent = `認証成功: @${user.login}`;
+          let user = null;
+          try {
+            user = await ghFetch('/user');
+            state.user = user;
+          } catch (_) {
+            // Fine-grained PATs may omit /user scope while still permitting /user/repos
+          }
           if (document.getElementById('gh-remember').checked) {
             saveSettings();
           }
 
           const repos = await ghFetch('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member');
+          state.ghRepos = Array.isArray(repos) ? repos : [];
+          state.lastFetchedToken = tokenInput;
+
           const select = document.getElementById('gh-repo-select');
-          select.innerHTML = '<option value="">-- リポジトリを選択 --</option>';
-          for (const r of repos) {
+          const datalist = document.getElementById('gh-repo-datalist');
+          const currentInput = document.getElementById('gh-repo-input').value.trim();
+
+          select.innerHTML = `<option value="">-- リポジトリ候補から選択（${state.ghRepos.length}件） --</option>`;
+          datalist.innerHTML = '';
+          let matchedCurrent = false;
+          for (const r of state.ghRepos) {
             const opt = document.createElement('option');
             opt.value = r.full_name;
-            opt.textContent = `${r.full_name}${r.private ? ' (Private)' : ''}`;
+            opt.textContent = `${r.full_name}${r.private ? ' 🔒' : ''}`;
+            if (currentInput && r.full_name.toLowerCase() === currentInput.toLowerCase()) {
+              opt.selected = true;
+              matchedCurrent = true;
+            }
             select.appendChild(opt);
+
+            const dopt = document.createElement('option');
+            dopt.value = r.full_name;
+            dopt.label = `${r.full_name}${r.private ? ' (Private)' : ''}`;
+            datalist.appendChild(dopt);
           }
           select.classList.remove('hidden');
-          showToast(`@${user.login} として認証しました（${repos.length}件のリポジトリ）`, 'success');
+          errBox.classList.add('hidden');
+
+          const who = user && user.login ? `@${user.login}` : '認証成功';
+          statusEl.textContent = `✓ ${who}（${state.ghRepos.length}件の候補）`;
+          if (!auto) {
+            showToast(`${who}：${state.ghRepos.length}件のリポジトリ候補を取得しました`, 'success');
+          }
+          if (matchedCurrent) {
+            fetchBranchesForInput({ silent: true });
+          }
         } catch (e) {
-          statusEl.textContent = '';
-          errBox.textContent = e.message;
-          errBox.classList.remove('hidden');
+          statusEl.textContent = auto ? '候補取得に失敗（トークンを確認してください）' : '';
+          if (!auto) {
+            errBox.textContent = e.message;
+            errBox.classList.remove('hidden');
+          }
         }
       }
 
-      async function fetchBranchesForInput() {
+      async function fetchBranchesForInput(opts = {}) {
+        const { silent = false } = opts;
         const repoStr = document.getElementById('gh-repo-input').value.trim();
         const errBox = document.getElementById('gh-modal-error');
-        errBox.classList.add('hidden');
+        if (!silent) errBox.classList.add('hidden');
         state.token = document.getElementById('gh-token').value.trim();
         if (!repoStr.includes('/')) {
-          errBox.textContent = 'リポジトリは owner/repo 形式で入力してください。';
-          errBox.classList.remove('hidden');
+          if (!silent) {
+            errBox.textContent = 'リポジトリは owner/repo 形式で入力してください。';
+            errBox.classList.remove('hidden');
+          }
           return;
         }
         const [owner, repo] = repoStr.split('/').map(s => s.trim());
+        if (!owner || !repo) return;
         try {
           const [repoInfo, branches] = await Promise.all([
             ghFetch(`/repos/${owner}/${repo}`),
             ghFetch(`/repos/${owner}/${repo}/branches?per_page=100`)
           ]);
           const sel = document.getElementById('gh-branch-select');
+          const prevVal = sel.value;
           sel.innerHTML = '';
           if (!branches || branches.length === 0) {
             const defBranch = repoInfo.default_branch || 'main';
@@ -1018,16 +1097,18 @@
             opt.textContent = `${defBranch} (空リポジトリ・初期ブランチ)`;
             opt.selected = true;
             sel.appendChild(opt);
-            showToast('空のリポジトリを検出しました。そのまま読み込んで初期Pushできます。', 'info');
+            if (!silent) showToast('空のリポジトリを検出しました。そのまま読み込んで初期Pushできます。', 'info');
           } else {
+            let hasPrev = false;
             for (const b of branches) {
               const opt = document.createElement('option');
               opt.value = b.name;
               opt.textContent = b.name + (b.name === repoInfo.default_branch ? ' (default)' : '');
-              if (b.name === repoInfo.default_branch) opt.selected = true;
+              if (b.name === prevVal) { opt.selected = true; hasPrev = true; }
+              else if (!hasPrev && b.name === repoInfo.default_branch) opt.selected = true;
               sel.appendChild(opt);
             }
-            showToast(`${branches.length}件のブランチを取得しました`, 'info');
+            if (!silent) showToast(`${branches.length}件のブランチを取得しました`, 'info');
           }
         } catch (e) {
           errBox.textContent = e.message;
@@ -1054,7 +1135,7 @@
 
         try {
           if (!state.user) {
-            state.user = await ghFetch('/user');
+            try { state.user = await ghFetch('/user'); } catch (_) {}
           }
 
           let isEmpty = false;
@@ -1096,6 +1177,10 @@
           state.baseFiles.clear();
           state.staged.clear();
           state.expandedFolders.clear();
+          state.openTabs = state.openTabs.filter(t => t.kind === 'draft');
+          if (state.activeTabId && !state.openTabs.some(t => t.id === state.activeTabId)) {
+            state.activeTabId = state.openTabs.length ? state.openTabs[0].id : null;
+          }
 
           for (const item of treeItems) {
             if (item.type === 'blob') {
@@ -1698,14 +1783,310 @@
       }
 
       // ============================================================
+      // VSCode-style Multiple Unsaved Code Tabs & Persistence
+      // ============================================================
+      function currentRepoKey() {
+        return state.mode === 'demo' ? 'demo' : `${state.owner}/${state.repo}@${state.baseBranch}`;
+      }
+
+      function getActiveTab() {
+        return state.openTabs.find(t => t.id === state.activeTabId) || null;
+      }
+
+      function isTabDirty(tab) {
+        if (!tab) return false;
+        if (tab.kind === 'draft') return true;
+        return tab.unsavedText !== null && tab.unsavedText !== undefined;
+      }
+
+      function scheduleSaveTabs() {
+        if (tabsSaveTimer) clearTimeout(tabsSaveTimer);
+        tabsSaveTimer = setTimeout(saveTabsToStorage, 250);
+      }
+
+      function saveTabsToStorage() {
+        try {
+          const payload = {
+            nextUntitledNum: state.nextUntitledNum,
+            activeTabId: state.activeTabId,
+            tabs: state.openTabs.map(t => ({
+              id: t.id,
+              kind: t.kind,
+              path: t.path,
+              title: t.title,
+              unsavedText: (typeof t.unsavedText === 'string' && t.unsavedText.length <= 400000) ? t.unsavedText : (t.kind === 'draft' ? '' : null),
+              repoKey: t.repoKey || currentRepoKey()
+            }))
+          };
+          safeSetStorage(TABS_STORAGE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      function restoreTabsFromStorage() {
+        const raw = safeGetStorage(TABS_STORAGE_KEY);
+        if (!raw) return;
+        try {
+          const data = JSON.parse(raw);
+          if (typeof data.nextUntitledNum === 'number' && data.nextUntitledNum >= 1) {
+            state.nextUntitledNum = data.nextUntitledNum;
+          }
+          if (Array.isArray(data.tabs)) {
+            const rKey = currentRepoKey();
+            state.openTabs = data.tabs.filter(t => {
+              if (!t || !t.id) return false;
+              if (t.kind === 'draft') return true;
+              return t.kind === 'file' && t.path && t.repoKey === rKey && (state.baseFiles.has(t.path) || state.staged.has(t.path));
+            });
+            if (data.activeTabId && state.openTabs.some(t => t.id === data.activeTabId)) {
+              state.activeTabId = data.activeTabId;
+            } else if (state.openTabs.length) {
+              state.activeTabId = state.openTabs[0].id;
+            }
+          }
+        } catch (_) {}
+      }
+
+      function renderEditorTabs() {
+        const container = document.getElementById('editor-tabs-scroll');
+        const stageAllBtn = document.getElementById('btn-stage-all-tabs');
+        const stageAllLbl = document.getElementById('stage-all-tabs-label');
+        if (!container) return;
+
+        container.innerHTML = '';
+        let dirtyFileTabs = 0;
+
+        for (const tab of state.openTabs) {
+          const isActive = tab.id === state.activeTabId;
+          const dirty = isTabDirty(tab);
+          if (tab.kind === 'file' && dirty) dirtyFileTabs++;
+
+          const btn = document.createElement('div');
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          btn.title = tab.kind === 'draft' ? `${tab.title}（未保存ドラフト）` : tab.path;
+          btn.className = `group shrink-0 max-w-[210px] flex items-center gap-1.5 px-2.5 py-1.5 text-xs cursor-pointer transition border-t-2 ${
+            isActive
+              ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-t-indigo-500 font-semibold'
+              : 'bg-slate-100/80 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/60 border-t-transparent'
+          }`;
+
+          const icon = document.createElement('i');
+          icon.setAttribute('data-lucide', tab.kind === 'draft' ? 'file-code-2' : 'file-text');
+          icon.className = `w-3.5 h-3.5 shrink-0 ${tab.kind === 'draft' ? 'text-violet-500 dark:text-violet-400' : 'text-slate-400'}`;
+
+          const label = document.createElement('span');
+          label.className = `truncate ${tab.kind === 'draft' ? 'italic' : 'font-mono'}`;
+          label.textContent = tab.title;
+
+          btn.appendChild(icon);
+          btn.appendChild(label);
+
+          if (dirty) {
+            const dot = document.createElement('span');
+            dot.className = `w-2 h-2 rounded-full shrink-0 ${tab.kind === 'draft' ? 'bg-violet-500' : 'bg-amber-500'}`;
+            dot.title = tab.kind === 'draft' ? '未保存ドラフト' : '未ステージの変更あり';
+            btn.appendChild(dot);
+          }
+
+          const closeBtn = document.createElement('button');
+          closeBtn.type = 'button';
+          closeBtn.title = 'タブを閉じる';
+          closeBtn.className = 'ml-0.5 w-4 h-4 rounded hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 shrink-0';
+          closeBtn.innerHTML = '<i data-lucide="x" class="w-3 h-3"></i>';
+          closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeTab(tab.id);
+          });
+          btn.appendChild(closeBtn);
+
+          btn.addEventListener('click', () => activateTab(tab.id));
+          container.appendChild(btn);
+        }
+
+        if (dirtyFileTabs > 0) {
+          stageAllBtn.classList.remove('hidden');
+          stageAllLbl.textContent = `すべてステージ (${dirtyFileTabs})`;
+        } else {
+          stageAllBtn.classList.add('hidden');
+        }
+        refreshIcons();
+      }
+
+      function createDraftTab(initialTitle = '', initialText = '') {
+        const title = initialTitle || `Untitled-${state.nextUntitledNum++}`;
+        const tab = {
+          id: 'draft:' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          kind: 'draft',
+          path: null,
+          title,
+          unsavedText: initialText,
+          repoKey: currentRepoKey()
+        };
+        state.openTabs.push(tab);
+        state.activeTabId = tab.id;
+        state.selectedPath = null;
+        state.showDiff = false;
+        setActiveView('editor');
+        saveTabsToStorage();
+        renderEditorTabs();
+        renderDraftEditor(tab);
+        renderTree();
+        const ta = document.getElementById('editor-textarea');
+        if (ta) setTimeout(() => ta.focus(), 30);
+        return tab;
+      }
+
+      function renderDraftEditor(tab) {
+        document.getElementById('editor-empty').classList.add('hidden');
+        document.getElementById('editor-loading').classList.add('hidden');
+        document.getElementById('editor-diff-wrap').classList.add('hidden');
+        document.getElementById('editor-binary-wrap').classList.add('hidden');
+        document.getElementById('editor-text-wrap').classList.remove('hidden');
+        document.getElementById('editor-actions').classList.remove('hidden');
+
+        const badgeEl = document.getElementById('editor-status-badge');
+        badgeEl.className = 'shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300';
+        badgeEl.textContent = '未保存ドラフト';
+
+        document.getElementById('editor-filepath').textContent = tab.title;
+        const text = tab.unsavedText || '';
+        const byteLen = new TextEncoder().encode(text).length;
+        document.getElementById('editor-filesize').textContent = formatBytes(byteLen);
+
+        document.getElementById('btn-toggle-diff').classList.add('hidden');
+        document.getElementById('btn-revert-file').classList.add('hidden');
+        document.getElementById('btn-delete-file-label').textContent = 'タブを破棄';
+        document.getElementById('btn-save-file').classList.remove('hidden');
+        const saveSpan = document.querySelector('#btn-save-file span');
+        if (saveSpan) saveSpan.textContent = 'パスを指定してステージ';
+
+        const ta = document.getElementById('editor-textarea');
+        ta.value = text;
+        updateEditorMeta(text, true, true);
+      }
+
+      async function activateTab(tabId) {
+        const tab = state.openTabs.find(t => t.id === tabId);
+        if (!tab) return;
+        state.activeTabId = tab.id;
+        state.showDiff = false;
+        saveTabsToStorage();
+        if (tab.kind === 'draft') {
+          state.selectedPath = null;
+          state.editorUnsavedText = tab.unsavedText;
+          setActiveView('editor');
+          renderTree();
+          renderEditorTabs();
+          renderDraftEditor(tab);
+        } else {
+          await selectFile(tab.path);
+        }
+      }
+
+      async function closeTab(tabId, force = false) {
+        const idx = state.openTabs.findIndex(t => t.id === tabId);
+        if (idx < 0) return;
+        const tab = state.openTabs[idx];
+        const hasUnsavedContent = tab.kind === 'draft'
+          ? Boolean((tab.unsavedText || '').length > 0)
+          : (tab.unsavedText !== null && tab.unsavedText !== undefined);
+        if (!force && hasUnsavedContent) {
+          const ok = await openDialog({
+            title: '未保存の変更を破棄しますか？',
+            message: `「${tab.title}」には未保存のコードがあります。タブを閉じるとこの未保存内容は失われます。`,
+            okText: '破棄して閉じる',
+            danger: true
+          });
+          if (!ok) return;
+        }
+        state.openTabs.splice(idx, 1);
+        if (state.activeTabId === tabId) {
+          const nextTab = state.openTabs[idx] || state.openTabs[idx - 1] || null;
+          if (nextTab) {
+            await activateTab(nextTab.id);
+          } else {
+            state.activeTabId = null;
+            state.selectedPath = null;
+            state.editorUnsavedText = null;
+            showEditorEmptyState();
+            renderTree();
+          }
+        }
+        saveTabsToStorage();
+        renderEditorTabs();
+      }
+
+      function showEditorEmptyState() {
+        document.getElementById('editor-empty').classList.remove('hidden');
+        document.getElementById('editor-loading').classList.add('hidden');
+        document.getElementById('editor-text-wrap').classList.add('hidden');
+        document.getElementById('editor-diff-wrap').classList.add('hidden');
+        document.getElementById('editor-binary-wrap').classList.add('hidden');
+        document.getElementById('editor-actions').classList.add('hidden');
+        document.getElementById('editor-status-badge').classList.add('hidden');
+        document.getElementById('editor-filepath').textContent = 'ファイルを選択してください';
+        document.getElementById('editor-filesize').textContent = '';
+      }
+
+      function stageAllDirtyFileTabs() {
+        let count = 0;
+        for (const tab of state.openTabs) {
+          if (tab.kind !== 'file' || tab.unsavedText === null || tab.unsavedText === undefined) continue;
+          const path = tab.path;
+          const text = tab.unsavedText;
+          const base = state.baseFiles.get(path);
+          const bytes = new TextEncoder().encode(text);
+          if (base && !base.isBinary && base.text === text) {
+            state.staged.delete(path);
+          } else {
+            state.staged.set(path, {
+              action: base ? 'modify' : 'add',
+              isBinary: false,
+              text,
+              base64: bytesToBase64(bytes),
+              size: bytes.length
+            });
+          }
+          tab.unsavedText = null;
+          count++;
+        }
+        if (count > 0) {
+          state.editorUnsavedText = null;
+          saveTabsToStorage();
+          renderAll();
+          const active = getActiveTab();
+          if (active && active.kind === 'file') {
+            renderEditorBody(active.path, state.staged.get(active.path) || state.baseFiles.get(active.path));
+          }
+          showToast(`${count}件の未保存タブをまとめてステージしました`, 'success');
+        }
+      }
+
+      // ============================================================
       // File Selection, Editor & Diff Rendering
       // ============================================================
       async function selectFile(path) {
+        const tabId = 'file:' + path;
+        let tab = state.openTabs.find(t => t.id === tabId);
+        if (!tab) {
+          tab = {
+            id: tabId,
+            kind: 'file',
+            path,
+            title: path.split('/').pop() || path,
+            unsavedText: null,
+            repoKey: currentRepoKey()
+          };
+          state.openTabs.push(tab);
+        }
+        state.activeTabId = tab.id;
         state.selectedPath = path;
-        state.editorUnsavedText = null;
+        state.editorUnsavedText = tab.unsavedText;
         state.showDiff = false;
         setActiveView('editor');
+        saveTabsToStorage();
         renderTree();
+        renderEditorTabs();
 
         const emptyEl = document.getElementById('editor-empty');
         const loadEl = document.getElementById('editor-loading');
@@ -1722,6 +2103,8 @@
         actionsEl.classList.remove('hidden');
 
         document.getElementById('editor-filepath').textContent = path;
+        const saveSpan = document.querySelector('#btn-save-file span');
+        if (saveSpan) saveSpan.textContent = '変更をステージ';
 
         try {
           const item = await ensureFileContentLoaded(path);
@@ -1818,12 +2201,17 @@
         }
       }
 
-      function updateEditorMeta(text, isDirty) {
+      function updateEditorMeta(text, isDirty, isDraft = false) {
         const lines = text ? text.split('\n').length : 0;
         document.getElementById('editor-cursor-info').textContent = `${lines} 行 · ${text.length} 文字`;
         const ind = document.getElementById('editor-dirty-indicator');
-        ind.textContent = isDirty ? '未ステージの編集あり' : 'ステージ済み / 同期済み';
-        ind.className = isDirty ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400';
+        if (isDraft) {
+          ind.textContent = '未保存タブ（自動バックアップ中）';
+          ind.className = 'text-violet-600 dark:text-violet-400 font-semibold';
+        } else {
+          ind.textContent = isDirty ? '未ステージの編集あり（タブに一時保存中）' : 'ステージ済み / 同期済み';
+          ind.className = isDirty ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400';
+        }
       }
 
       function renderSimpleDiff(oldText, newText) {
@@ -1859,7 +2247,59 @@
         return rows.join('');
       }
 
-      function saveCurrentEditorText() {
+      async function saveCurrentEditorText() {
+        const activeTab = getActiveTab();
+        if (activeTab && activeTab.kind === 'draft') {
+          const text = document.getElementById('editor-textarea').value;
+          const defaultName = activeTab.title.includes('.') ? activeTab.title : activeTab.title + '.txt';
+          const res = await openDialog({
+            title: '未保存タブをリポジトリに保存してステージ',
+            message: 'リポジトリ内の保存先パスを入力してください（例: chapters/04.tex や src/app.js）',
+            inputDefault: defaultName,
+            okText: 'ステージ'
+          });
+          if (!res) return;
+          const clean = normalizePath(res);
+          if (!clean) return;
+          const bytes = new TextEncoder().encode(text);
+          const parts = clean.split('/');
+          for (let i = 1; i < parts.length; i++) {
+            state.expandedFolders.add(parts.slice(0, i).join('/'));
+          }
+          state.staged.set(clean, {
+            action: state.baseFiles.has(clean) ? 'modify' : 'add',
+            isBinary: false,
+            text,
+            base64: bytesToBase64(bytes),
+            size: bytes.length
+          });
+          // Replace draft tab with file tab (or merge if already open)
+          const existingIdx = state.openTabs.findIndex(t => t.id === 'file:' + clean);
+          const draftIdx = state.openTabs.findIndex(t => t.id === activeTab.id);
+          if (existingIdx >= 0 && existingIdx !== draftIdx) {
+            state.openTabs[existingIdx].unsavedText = null;
+            state.openTabs.splice(draftIdx, 1);
+            state.activeTabId = state.openTabs[existingIdx].id;
+          } else if (draftIdx >= 0) {
+            state.openTabs[draftIdx] = {
+              id: 'file:' + clean,
+              kind: 'file',
+              path: clean,
+              title: clean.split('/').pop() || clean,
+              unsavedText: null,
+              repoKey: currentRepoKey()
+            };
+            state.activeTabId = 'file:' + clean;
+          }
+          state.selectedPath = clean;
+          state.editorUnsavedText = null;
+          saveTabsToStorage();
+          renderAll();
+          await selectFile(clean);
+          showToast(`${clean} としてステージしました`, 'success');
+          return;
+        }
+
         if (!state.selectedPath) return;
         const path = state.selectedPath;
         const text = document.getElementById('editor-textarea').value;
@@ -1880,7 +2320,12 @@
           showToast(`${path} をステージしました`, 'success');
         }
         state.editorUnsavedText = null;
+        if (activeTab && activeTab.kind === 'file') {
+          activeTab.unsavedText = null;
+        }
+        saveTabsToStorage();
         renderAll();
+        renderEditorTabs();
         renderEditorBody(path, state.staged.get(path) || state.baseFiles.get(path));
       }
 
@@ -1911,6 +2356,22 @@
       }
 
       async function renameSelectedFile() {
+        const activeTab = getActiveTab();
+        if (activeTab && activeTab.kind === 'draft') {
+          const res = await openDialog({
+            title: '未保存タブの名前を変更',
+            message: 'タブの表示名を入力してください（まだリポジトリには追加されません）',
+            inputDefault: activeTab.title,
+            okText: '変更'
+          });
+          if (!res || !res.trim()) return;
+          activeTab.title = res.trim();
+          document.getElementById('editor-filepath').textContent = activeTab.title;
+          saveTabsToStorage();
+          renderEditorTabs();
+          showToast(`タブ名を「${activeTab.title}」に変更しました`, 'info');
+          return;
+        }
         if (!state.selectedPath) return;
         const oldPath = state.selectedPath;
         const res = await openDialog({
@@ -1945,13 +2406,25 @@
         for (let i = 1; i < parts.length; i++) {
           state.expandedFolders.add(parts.slice(0, i).join('/'));
         }
+        const oldTab = state.openTabs.find(t => t.id === 'file:' + oldPath);
+        if (oldTab) {
+          oldTab.id = 'file:' + newPath;
+          oldTab.path = newPath;
+          oldTab.title = newPath.split('/').pop() || newPath;
+        }
         state.selectedPath = newPath;
+        saveTabsToStorage();
         renderAll();
         selectFile(newPath);
         showToast(`${oldPath} → ${newPath} に移動しました`, 'success');
       }
 
       function toggleDeleteSelectedFile() {
+        const activeTab = getActiveTab();
+        if (activeTab && activeTab.kind === 'draft') {
+          closeTab(activeTab.id);
+          return;
+        }
         if (!state.selectedPath) return;
         const path = state.selectedPath;
         const staged = state.staged.get(path);
@@ -2289,6 +2762,7 @@
         renderHeaderAndBanner();
         renderTree();
         renderChangesAndSummary();
+        renderEditorTabs();
         refreshIcons();
       }
 
@@ -2400,14 +2874,16 @@
         window.addEventListener('resize', updateTabVisibility);
 
         // Header buttons
-        document.getElementById('btn-open-github').addEventListener('click', () => {
+        const openGhModal = () => {
           document.getElementById('modal-github').classList.remove('hidden');
           refreshIcons();
-        });
-        document.getElementById('btn-banner-connect').addEventListener('click', () => {
-          document.getElementById('modal-github').classList.remove('hidden');
-          refreshIcons();
-        });
+          const tok = document.getElementById('gh-token').value.trim();
+          if (looksLikeGhToken(tok)) {
+            verifyTokenAndFetchRepos({ auto: true });
+          }
+        };
+        document.getElementById('btn-open-github').addEventListener('click', openGhModal);
+        document.getElementById('btn-banner-connect').addEventListener('click', openGhModal);
         document.getElementById('btn-open-import').addEventListener('click', () => openImportModal(''));
         document.getElementById('btn-import-inline').addEventListener('click', () => openImportModal(''));
         document.getElementById('btn-empty-import').addEventListener('click', () => openImportModal(''));
@@ -2474,10 +2950,43 @@
           }
         });
 
+        // Editor tab bar actions
+        document.getElementById('btn-new-draft-tab').addEventListener('click', () => createDraftTab());
+        document.getElementById('btn-empty-draft').addEventListener('click', () => createDraftTab());
+        document.getElementById('btn-stage-all-tabs').addEventListener('click', stageAllDirtyFileTabs);
+
         // Editor actions
-        document.getElementById('editor-textarea').addEventListener('input', (e) => {
-          state.editorUnsavedText = e.target.value;
-          updateEditorMeta(e.target.value, true);
+        const editorTa = document.getElementById('editor-textarea');
+        editorTa.addEventListener('input', (e) => {
+          const val = e.target.value;
+          const activeTab = getActiveTab();
+          if (activeTab && activeTab.kind === 'draft') {
+            activeTab.unsavedText = val;
+            state.editorUnsavedText = val;
+            document.getElementById('editor-filesize').textContent = formatBytes(new TextEncoder().encode(val).length);
+            updateEditorMeta(val, true, true);
+            scheduleSaveTabs();
+            return;
+          }
+          if (activeTab && activeTab.kind === 'file') {
+            const committedItem = state.staged.get(activeTab.path) || state.baseFiles.get(activeTab.path);
+            const committedText = committedItem && !committedItem.isBinary ? (committedItem.text || '') : null;
+            const isDirty = committedText === null ? true : (val !== committedText);
+            activeTab.unsavedText = isDirty ? val : null;
+            state.editorUnsavedText = activeTab.unsavedText;
+            updateEditorMeta(val, isDirty, false);
+            renderEditorTabs();
+            scheduleSaveTabs();
+            return;
+          }
+          state.editorUnsavedText = val;
+          updateEditorMeta(val, true, false);
+        });
+        editorTa.addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            saveCurrentEditorText();
+          }
         });
         document.getElementById('btn-save-file').addEventListener('click', saveCurrentEditorText);
         document.getElementById('btn-rename-file').addEventListener('click', renameSelectedFile);
@@ -2487,6 +2996,9 @@
           const p = state.selectedPath;
           state.staged.delete(p);
           state.editorUnsavedText = null;
+          const tab = state.openTabs.find(t => t.id === 'file:' + p);
+          if (tab) tab.unsavedText = null;
+          saveTabsToStorage();
           state.showDiff = false;
           renderAll();
           if (state.baseFiles.has(p)) {
@@ -2576,14 +3088,31 @@
           safeRemoveStorage(STORAGE_KEY);
           showToast('保存されていたトークンを消去しました', 'info');
         });
-        document.getElementById('btn-gh-verify').addEventListener('click', verifyTokenAndFetchRepos);
+        document.getElementById('btn-gh-verify').addEventListener('click', () => verifyTokenAndFetchRepos({ force: true }));
+        document.getElementById('gh-token').addEventListener('input', () => {
+          if (ghTokenAutoTimer) clearTimeout(ghTokenAutoTimer);
+          const tok = document.getElementById('gh-token').value.trim();
+          if (!looksLikeGhToken(tok)) return;
+          ghTokenAutoTimer = setTimeout(() => verifyTokenAndFetchRepos({ auto: true }), 450);
+        });
         document.getElementById('gh-repo-select').addEventListener('change', (e) => {
           if (e.target.value) {
             document.getElementById('gh-repo-input').value = e.target.value;
             fetchBranchesForInput();
           }
         });
-        document.getElementById('btn-gh-fetch-branches').addEventListener('click', fetchBranchesForInput);
+        document.getElementById('gh-repo-input').addEventListener('input', (e) => {
+          const val = e.target.value.trim();
+          const sel = document.getElementById('gh-repo-select');
+          if (sel && Array.from(sel.options).some(o => o.value === val)) {
+            sel.value = val;
+          }
+          if (ghRepoAutoTimer) clearTimeout(ghRepoAutoTimer);
+          if (/^[^/\s]+\/[^/\s]+$/.test(val) && looksLikeGhToken(document.getElementById('gh-token').value.trim())) {
+            ghRepoAutoTimer = setTimeout(() => fetchBranchesForInput({ silent: true }), 450);
+          }
+        });
+        document.getElementById('btn-gh-fetch-branches').addEventListener('click', () => fetchBranchesForInput({ silent: false }));
         document.getElementById('btn-gh-load-tree').addEventListener('click', loadLiveRepositoryTree);
         document.getElementById('btn-switch-demo').addEventListener('click', () => {
           closeModal('modal-github');
@@ -2629,8 +3158,12 @@
       restoreSettings();
       initEvents();
       loadDemoWorkspace();
+      restoreTabsFromStorage();
       updateTabVisibility();
-      if (state.selectedPath) {
+      renderEditorTabs();
+      if (state.activeTabId) {
+        activateTab(state.activeTabId);
+      } else if (state.selectedPath) {
         selectFile(state.selectedPath);
       }
     })();

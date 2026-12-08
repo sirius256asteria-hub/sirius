@@ -891,19 +891,44 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
 #btnGitHub.linked .gh-ico { color: var(--accent); }
 .gh-grid { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; align-items: center; margin-bottom: 12px; font-size: 13px; }
 .gh-grid label { color: var(--sub); }
-.gh-grid input[type="text"], .gh-grid input[type="password"] { height: 32px; border: 1px solid var(--line2); border-radius: 7px; padding: 0 9px; font-family: var(--mono); font-size: 12.5px; background: #fff; min-width: 0; width: 100%; }
-.gh-grid input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47,111,106,.12); }
-.gh-chk { grid-column: 2; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); }
+.gh-grid input[type="text"], .gh-grid input[type="password"], .gh-grid select { height: 32px; border: 1px solid var(--line2); border-radius: 7px; padding: 0 9px; font-family: var(--mono); font-size: 12.5px; background: #fff; min-width: 0; width: 100%; box-sizing: border-box; color: var(--ink); }
+.gh-grid input:focus, .gh-grid select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47,111,106,.12); }
+.gh-field-stack { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.gh-row-inline { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.gh-row-inline > input, .gh-row-inline > select { flex: 1; min-width: 0; }
+.gh-mini-btn { height: 32px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 7px; background: #fff; color: var(--ink); font-size: 12px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.gh-mini-btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.gh-mini-btn:disabled { opacity: .5; cursor: default; }
+.gh-auth-hint { grid-column: 2; font-size: 11.5px; color: var(--sub); min-height: 16px; margin-top: -3px; }
+.gh-auth-hint.ok { color: var(--accent); font-weight: 600; }
+.gh-auth-hint.err { color: var(--warn); }
+.gh-chk { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--sub); }
+.gh-chk label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .gh-chk input { accent-color: var(--accent); margin: 0; }
 .gh-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
 .gh-status { font-size: 12.5px; color: var(--sub); margin: 8px 0; min-height: 18px; }
 .gh-status.ok { color: var(--accent); font-weight: 600; }
 .gh-status.err { color: var(--warn); font-weight: 600; }
-.gh-files { border: 1px solid var(--line); border-radius: 8px; max-height: 190px; overflow-y: auto; padding: 4px; background: #faf9f6; margin-top: 8px; }
+.gh-files { border: 1px solid var(--line); border-radius: 8px; background: #faf9f6; margin-top: 8px; overflow: hidden; }
 .gh-files[hidden] { display: none; }
-.gh-file { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: transparent; padding: 5px 8px; border-radius: 5px; font-family: var(--mono); font-size: 12px; text-align: left; color: var(--ink); }
-.gh-file:hover { background: var(--accent-soft); color: var(--accent); }
-@media (max-width: 640px) { .gh-grid { grid-template-columns: 1fr; } .gh-chk { grid-column: 1; } }
+.gh-tree-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 7px 9px; border-bottom: 1px solid var(--line); background: #f3f1ec; font-size: 12px; }
+.gh-tree-bar input[type="text"] { flex: 1 1 150px; height: 28px; border: 1px solid var(--line2); border-radius: 6px; padding: 0 8px; font-size: 12px; background: #fff; font-family: var(--mono); }
+.gh-tree-bar button { height: 28px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 6px; background: #fff; font-size: 11.5px; cursor: pointer; color: var(--ink); }
+.gh-tree-bar button:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.gh-tree-list { max-height: 240px; overflow-y: auto; padding: 4px; }
+.gh-tree-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 5px; font-family: var(--mono); font-size: 12px; color: var(--ink); }
+.gh-tree-row:hover { background: var(--accent-soft); }
+.gh-tree-row input[type="checkbox"] { accent-color: var(--accent); margin: 0; cursor: pointer; flex-shrink: 0; width: 15px; height: 15px; }
+.gh-tree-toggle { border: 0; background: transparent; width: 18px; height: 18px; padding: 0; cursor: pointer; color: var(--sub); font-size: 11px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.gh-tree-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.gh-tree-folder .gh-tree-name { font-weight: 600; }
+.gh-tree-meta { font-size: 11px; color: var(--sub); flex-shrink: 0; }
+.gh-tree-pick { border: 1px solid var(--line2); background: #fff; color: var(--sub); border-radius: 4px; font-size: 10.5px; padding: 1px 6px; cursor: pointer; flex-shrink: 0; }
+.gh-tree-pick:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.gh-tree-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 10px; border-top: 1px solid var(--line); background: #f3f1ec; font-size: 12px; }
+.gh-tree-foot label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: var(--ink); font-size: 12px; }
+.gh-tree-foot input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
+@media (max-width: 640px) { .gh-grid { grid-template-columns: 1fr; } .gh-chk, .gh-auth-hint { grid-column: 1; } }
 
 
 /* TikZ 3D UI */
@@ -9996,6 +10021,11 @@ const TikzEditor = (() => {
     return await ghApi(ep, token, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   }
 
+  function looksLikeGhToken(tok) {
+    if (!tok) return false;
+    return /^(ghp_|github_pat_|gho_|ghu_|ghs_)[A-Za-z0-9_]{10,}$/.test(tok) || tok.length >= 30;
+  }
+
   function openGitHubModal() {
     if (!project.combinedMode) { syncFromWys(); syncProjectCurrent(ta.value); }
     const cfg = loadGhCfg();
@@ -10003,37 +10033,76 @@ const TikzEditor = (() => {
     const defaultPath = project.active ? (project.currentPath || project.mainPath) : (cfg.path || ((docName.value || 'report') + '.tex'));
 
     const w = mk('div');
-    w.appendChild(mk('p', 'note', 'GitHub リポジトリと連携して、PC・iPad・スマホなど複数デバイス間で .tex コードやプロジェクトを同期できます。Fine-grained Personal Access Token（対象リポジトリの Contents: Read and write 権限）を入力してください。'));
+    w.appendChild(mk('p', 'note', 'GitHub リポジトリと連携して、PC・iPad・スマホなど複数デバイス間で .tex コードやプロジェクトを同期できます。アクセストークンを入力するとリポジトリ候補とブランチ候補が自動で表示されます。'));
 
     const grid = mk('div', 'gh-grid');
-    const inRepo = mk('input'); inRepo.type = 'text'; inRepo.value = cfg.repo || ''; inRepo.placeholder = 'username/my-latex-notes'; inRepo.spellcheck = false;
-    const inBranch = mk('input'); inBranch.type = 'text'; inBranch.value = cfg.branch || 'main'; inBranch.placeholder = 'main'; inBranch.spellcheck = false;
-    const inPath = mk('input'); inPath.type = 'text'; inPath.value = defaultPath; inPath.placeholder = 'report.tex（またはフォルダ/ファイル名）'; inPath.spellcheck = false;
+
+    // Token row (placed first so entering token immediately populates repo candidates)
+    const tokWrap = mk('div', 'gh-row-inline');
     const inToken = mk('input'); inToken.type = 'password'; inToken.value = curTok; inToken.placeholder = 'github_pat_... または ghp_...'; inToken.autocomplete = 'off';
-    const chkWrap = mk('label', 'gh-chk');
+    const btnEye = mk('button', 'gh-mini-btn', '👁'); btnEye.type = 'button'; btnEye.title = 'トークンの表示切替';
+    const btnFetchRepos = mk('button', 'gh-mini-btn', '🔄 候補取得'); btnFetchRepos.type = 'button'; btnFetchRepos.title = 'トークンで認証してリポジトリ候補を取得';
+    tokWrap.append(inToken, btnEye, btnFetchRepos);
+
+    const authHint = mk('div', 'gh-auth-hint', '');
+
+    const chkWrap = mk('div', 'gh-chk');
+    const chkLbl = mk('label');
     const chkMem = mk('input'); chkMem.type = 'checkbox'; chkMem.checked = cfg.rememberToken !== false;
-    chkWrap.append(chkMem, mk('span', '', 'トークンをこのブラウザに保存する（共有PCではオフ推奨）'));
+    chkLbl.append(chkMem, mk('span', '', 'トークンをこのブラウザに保存する（共有PCではオフ推奨）'));
+    const btnClearTok = mk('button', 'gh-mini-btn', '消去'); btnClearTok.type = 'button'; btnClearTok.style.height = '24px'; btnClearTok.style.fontSize = '11px';
+    chkWrap.append(chkLbl, btnClearTok);
+
+    // Repo row (dropdown + text input with datalist)
+    const repoStack = mk('div', 'gh-field-stack');
+    const selRepo = mk('select'); selRepo.hidden = true;
+    const dlRepo = mk('datalist'); dlRepo.id = 'vlGhRepoList';
+    const inRepo = mk('input'); inRepo.type = 'text'; inRepo.value = cfg.repo || ''; inRepo.placeholder = 'username/my-latex-notes（トークン入力で候補表示）'; inRepo.spellcheck = false; inRepo.setAttribute('list', 'vlGhRepoList');
+    repoStack.append(selRepo, inRepo, dlRepo);
+
+    // Branch row (dropdown + text input with datalist)
+    const branchRow = mk('div', 'gh-row-inline');
+    const dlBranch = mk('datalist'); dlBranch.id = 'vlGhBranchList';
+    const selBranch = mk('select'); selBranch.hidden = true; selBranch.style.maxWidth = '180px';
+    const inBranch = mk('input'); inBranch.type = 'text'; inBranch.value = cfg.branch || 'main'; inBranch.placeholder = 'main'; inBranch.spellcheck = false; inBranch.setAttribute('list', 'vlGhBranchList');
+    const btnFetchBranches = mk('button', 'gh-mini-btn', 'ブランチ取得'); btnFetchBranches.type = 'button';
+    branchRow.append(selBranch, inBranch, dlBranch, btnFetchBranches);
+
+    const inPath = mk('input'); inPath.type = 'text'; inPath.value = defaultPath; inPath.placeholder = 'report.tex（単体 Pull / Push 時のパス）'; inPath.spellcheck = false;
     const inMsg = mk('input'); inMsg.type = 'text'; inMsg.value = `Update ${defaultPath} from Visual LaTeX`; inMsg.placeholder = 'コミットメッセージ';
 
     grid.append(
-      mk('label', '', 'リポジトリ'), inRepo,
-      mk('label', '', 'ブランチ'), inBranch,
-      mk('label', '', 'ファイルパス'), inPath,
-      mk('label', '', 'アクセストークン'), inToken,
+      mk('label', '', 'アクセストークン'), tokWrap,
+      authHint,
       chkWrap,
+      mk('label', '', 'リポジトリ'), repoStack,
+      mk('label', '', 'ブランチ'), branchRow,
+      mk('label', '', '単体ファイルパス'), inPath,
       mk('label', '', 'コミットメッセージ'), inMsg
     );
 
     const acts = mk('div', 'gh-acts');
-    const btnList = mk('button', 'btn', '📂 リポジトリ内一覧');
-    const btnPull = mk('button', 'btn', '⬇ 読み込み (Pull)');
+    const btnList = mk('button', 'btn', '📂 フォルダ・ファイル選択');
+    const btnPull = mk('button', 'btn', '⬇ 単体読込 (Pull)');
     const btnPullProj = mk('button', 'btn', '📦 全体を読込 (プロジェクト)');
     const btnPush = mk('button', 'btn primary', project.active ? '⬆ プロジェクト全体を保存 (Push)' : '⬆ GitHub へ保存 (Push)');
     acts.append(btnList, btnPull, btnPullProj, btnPush);
 
     const status = mk('div', 'gh-status', '');
-    const fileList = mk('div', 'gh-files'); fileList.hidden = true;
-    w.append(grid, acts, status, fileList);
+    const filePanel = mk('div', 'gh-files'); filePanel.hidden = true;
+    w.append(grid, acts, status, filePanel);
+
+    let lastTokenFetched = '';
+    let cachedRepos = [];
+    let tokenTimer = null;
+    let repoTimer = null;
+
+    // Multi-folder / multi-file tree state
+    let allTreeBlobs = [];
+    let selectedPaths = new Set();
+    let expandedDirs = new Set(['']);
+    let treeFilterQuery = '';
+    let treeLatexOnly = true;
 
     const readForm = () => {
       const c = {
@@ -10054,34 +10123,476 @@ const TikzEditor = (() => {
       }
     };
     const resetLabels = () => {
-      btnList.textContent = '📂 リポジトリ内一覧';
-      btnPull.textContent = '⬇ 読み込み (Pull)';
+      btnList.textContent = '📂 フォルダ・ファイル選択';
+      btnPull.textContent = '⬇ 単体読込 (Pull)';
       btnPullProj.textContent = '📦 全体を読込 (プロジェクト)';
       btnPush.textContent = project.active ? '⬆ プロジェクト全体を保存 (Push)' : '⬆ GitHub へ保存 (Push)';
       [btnList, btnPull, btnPullProj, btnPush].forEach(b => { b.disabled = false; b.classList.remove('busy'); });
     };
     const setSt = (msg, cls) => { status.className = 'gh-status' + (cls ? ' ' + cls : ''); status.textContent = msg; };
+    const setAuthHint = (msg, cls) => { authHint.className = 'gh-auth-hint' + (cls ? ' ' + cls : ''); authHint.textContent = msg; };
+
+    async function fetchBranches(silent) {
+      const pr = parseRepo(inRepo.value);
+      const tok = inToken.value.trim();
+      if (!pr) {
+        if (!silent) setSt('リポジトリは「ユーザー名/リポジトリ名」の形式で入力してください。', 'err');
+        return;
+      }
+      btnFetchBranches.disabled = true;
+      try {
+        const [repoInfo, branches] = await Promise.all([
+          ghApi(`/repos/${encodeURIComponent(pr.owner)}/${encodeURIComponent(pr.repo)}`, tok),
+          ghApi(`/repos/${encodeURIComponent(pr.owner)}/${encodeURIComponent(pr.repo)}/branches?per_page=100`, tok)
+        ]);
+        const defBranch = (repoInfo && repoInfo.default_branch) || 'main';
+        const list = Array.isArray(branches) && branches.length ? branches.map(b => b.name) : [defBranch];
+        selBranch.replaceChildren();
+        dlBranch.replaceChildren();
+        const cur = inBranch.value.trim();
+        let matched = false;
+        for (const bName of list) {
+          const opt = mk('option', '', bName + (bName === defBranch ? ' (default)' : ''));
+          opt.value = bName;
+          if (cur && bName === cur) { opt.selected = true; matched = true; }
+          selBranch.appendChild(opt);
+          const dopt = mk('option'); dopt.value = bName;
+          dlBranch.appendChild(dopt);
+        }
+        if (!matched) {
+          selBranch.value = defBranch;
+          inBranch.value = defBranch;
+        }
+        selBranch.hidden = false;
+        if (!silent) setSt(`✓ ${pr.owner}/${pr.repo} のブランチ候補（${list.length}件）を取得しました`, 'ok');
+      } catch (e) {
+        if (!silent) setSt(`ブランチ取得エラー: ${e.message}`, 'err');
+      } finally {
+        btnFetchBranches.disabled = false;
+      }
+    }
+
+    async function fetchRepoCandidates(opts) {
+      const auto = !!(opts && opts.auto);
+      const force = !!(opts && opts.force);
+      const tok = inToken.value.trim();
+      if (!tok) {
+        if (!auto) setAuthHint('アクセストークンを入力してください。', 'err');
+        return;
+      }
+      if (auto && !force && tok === lastTokenFetched && cachedRepos.length > 0) return;
+      btnFetchRepos.disabled = true;
+      setAuthHint('認証・リポジトリ候補を取得中…', '');
+      try {
+        let user = null;
+        try { user = await ghApi('/user', tok); } catch (_) { }
+        const repos = await ghApi('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member', tok);
+        cachedRepos = Array.isArray(repos) ? repos : [];
+        lastTokenFetched = tok;
+
+        selRepo.replaceChildren();
+        dlRepo.replaceChildren();
+        const ph = mk('option', '', `-- リポジトリ候補から選択（${cachedRepos.length}件） --`);
+        ph.value = '';
+        selRepo.appendChild(ph);
+
+        const curRepo = inRepo.value.trim().toLowerCase();
+        let matchedRepo = null;
+        for (const r of cachedRepos) {
+          const opt = mk('option', '', `${r.full_name}${r.private ? ' 🔒' : ''}`);
+          opt.value = r.full_name;
+          if (curRepo && r.full_name.toLowerCase() === curRepo) {
+            opt.selected = true;
+            matchedRepo = r;
+          }
+          selRepo.appendChild(opt);
+          const dopt = mk('option'); dopt.value = r.full_name;
+          dlRepo.appendChild(dopt);
+        }
+        selRepo.hidden = false;
+        const who = user && user.login ? `@${user.login}` : '認証成功';
+        setAuthHint(`✓ ${who}（${cachedRepos.length}件のリポジトリ候補を表示中）`, 'ok');
+        readForm();
+        if (matchedRepo || parseRepo(inRepo.value)) {
+          fetchBranches(true);
+        }
+      } catch (e) {
+        setAuthHint(auto ? '候補の自動取得に失敗しました（トークン権限を確認）' : `取得エラー: ${e.message}`, 'err');
+      } finally {
+        btnFetchRepos.disabled = false;
+      }
+    }
+
+    btnEye.addEventListener('click', () => {
+      inToken.type = inToken.type === 'password' ? 'text' : 'password';
+    });
+    btnClearTok.addEventListener('click', () => {
+      inToken.value = '';
+      lastTokenFetched = '';
+      cachedRepos = [];
+      selRepo.hidden = true;
+      selBranch.hidden = true;
+      setAuthHint('トークンを消去しました', '');
+      readForm();
+    });
+    btnFetchRepos.addEventListener('click', () => fetchRepoCandidates({ force: true }));
+    btnFetchBranches.addEventListener('click', () => fetchBranches(false));
+
+    inToken.addEventListener('input', () => {
+      if (tokenTimer) clearTimeout(tokenTimer);
+      const tok = inToken.value.trim();
+      if (!looksLikeGhToken(tok)) return;
+      tokenTimer = setTimeout(() => fetchRepoCandidates({ auto: true }), 450);
+    });
+    selRepo.addEventListener('change', () => {
+      if (!selRepo.value) return;
+      inRepo.value = selRepo.value;
+      const found = cachedRepos.find(r => r.full_name === selRepo.value);
+      if (found && found.default_branch) inBranch.value = found.default_branch;
+      readForm();
+      fetchBranches(true);
+    });
+    inRepo.addEventListener('input', () => {
+      const val = inRepo.value.trim();
+      const match = cachedRepos.find(r => r.full_name.toLowerCase() === val.toLowerCase());
+      if (match) selRepo.value = match.full_name;
+      if (repoTimer) clearTimeout(repoTimer);
+      if (parseRepo(val) && inToken.value.trim()) {
+        repoTimer = setTimeout(() => fetchBranches(true), 450);
+      }
+    });
+    selBranch.addEventListener('change', () => {
+      if (selBranch.value) inBranch.value = selBranch.value;
+    });
+
+    // Helper: Multi-folder / multi-file tree rendering & import
+    const isLatexRelated = (p) => /\.(tex|ltx|sty|cls|bib|png|jpe?g|gif|webp|svg|pdf|txt|md)$/i.test(p);
+
+    function getVisibleBlobs() {
+      const q = treeFilterQuery.trim().toLowerCase();
+      return allTreeBlobs.filter(b => {
+        if (treeLatexOnly && !isLatexRelated(b.path)) return false;
+        if (q && !b.path.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function buildTreeNode(blobs) {
+      const root = { name: '', path: '', dirs: new Map(), files: [] };
+      for (const b of blobs) {
+        const parts = b.path.split('/');
+        let cur = root;
+        for (let i = 0; i < parts.length - 1; i++) {
+          const seg = parts[i];
+          const nextPath = cur.path ? `${cur.path}/${seg}` : seg;
+          if (!cur.dirs.has(seg)) {
+            cur.dirs.set(seg, { name: seg, path: nextPath, dirs: new Map(), files: [] });
+          }
+          cur = cur.dirs.get(seg);
+        }
+        cur.files.push(b);
+      }
+      return root;
+    }
+
+    function collectFilesUnderNode(node, out) {
+      for (const f of node.files) out.push(f.path);
+      for (const d of node.dirs.values()) collectFilesUnderNode(d, out);
+      return out;
+    }
+
+    function fileIconFor(path) {
+      if (/\.(tex|ltx)$/i.test(path)) return '📄';
+      if (/\.(sty|cls)$/i.test(path)) return '⚙';
+      if (/\.bib$/i.test(path)) return '📚';
+      if (/\.(png|jpe?g|gif|webp|svg)$/i.test(path)) return '🖼';
+      return '📎';
+    }
+
+    async function importBlobsIntoVisualLatex(blobsToImport, pr, mergeIntoCurrent) {
+      if (!blobsToImport.length) throw new Error('インポートするファイルが選択されていません');
+      if (blobsToImport.length > 150) throw new Error(`選択ファイル数が多すぎます（${blobsToImport.length} 件・上限 150 件）`);
+
+      const c = readForm();
+      const targetFiles = (mergeIntoCurrent && project.active) ? new Map(project.files) : new Map();
+      const importedTexPaths = [];
+      let done = 0;
+      const CONCURRENCY = 5;
+
+      for (let i = 0; i < blobsToImport.length; i += CONCURRENCY) {
+        const batch = blobsToImport.slice(i, i + CONCURRENCY);
+        await Promise.all(batch.map(async (item) => {
+          const bdata = await ghApi(`/repos/${encodeURIComponent(pr.owner)}/${encodeURIComponent(pr.repo)}/git/blobs/${item.sha}`, c.token);
+          const u8 = base64ToU8(bdata.content);
+          const rel = normPath(item.path);
+          if (/\.(tex|ltx|sty|cls|bib|txt|md)$/i.test(rel)) {
+            const isTex = /\.(tex|ltx)$/i.test(rel);
+            targetFiles.set(rel, { kind: isTex ? 'tex' : 'code', text: new TextDecoder('utf-8').decode(u8), bytes: u8 });
+            if (isTex) importedTexPaths.push(rel);
+          } else if (/\.(png|jpe?g|gif|webp|svg)$/i.test(rel)) {
+            const dataUrl = bytesToDataUrl(u8, mimeForImg(rel));
+            targetFiles.set(rel, { kind: 'image', dataUrl, bytes: u8 });
+          } else {
+            targetFiles.set(rel, { kind: 'bin', bytes: u8 });
+          }
+          done++;
+          setSt(`インポート中 (${done}/${blobsToImport.length}): ${item.path}`);
+        }));
+      }
+
+      const allTexPaths = [...targetFiles.entries()].filter(([, f]) => f.kind === 'tex').map(([p]) => p);
+      const allCodePaths = [...targetFiles.entries()].filter(([, f]) => f.kind === 'code').map(([p]) => p);
+
+      if (mergeIntoCurrent && project.active) {
+        project.files = targetFiles;
+        for (const [fp, f] of targetFiles.entries()) if (f.kind === 'image') Wys.images.set(fp, f.dataUrl);
+        if (!project.mainPath && allTexPaths.length) {
+          const mains = allTexPaths.filter(x => DocModel.findUncommented(targetFiles.get(x).text || '', '\\begin{document}', 0) >= 0);
+          project.mainPath = mains[0] || allTexPaths[0];
+        }
+        refreshProjectMetadata();
+        renderProjectTree();
+        if (project.currentPath && targetFiles.has(project.currentPath)) {
+          openProjectFile(project.currentPath, true);
+        } else if (importedTexPaths.length) {
+          openProjectFile(importedTexPaths[0], true);
+        }
+        toast(`GitHub から ${blobsToImport.length} 件を現在のプロジェクトに追加しました`, 3500);
+        hideModal();
+        return;
+      }
+
+      if (!allTexPaths.length && !allCodePaths.length) {
+        throw new Error('.tex または編集可能なコードファイルが1件以上含まれるように選択してください（画像のみの場合はプロジェクトを開いた状態でマージできます）');
+      }
+      const mains = allTexPaths.filter(x => DocModel.findUncommented(targetFiles.get(x).text || '', '\\begin{document}', 0) >= 0);
+      const mainPath = mains.find(x => /(^|\/)(main|index|report|thesis|paper)\.tex$/i.test(x)) || mains[0] || allTexPaths[0] || allCodePaths[0];
+      project.active = true;
+      project.name = pr.repo;
+      project.rootPrefix = '';
+      project.files = targetFiles;
+      project.mainPath = mainPath;
+      project.combinedMode = false;
+      for (const [fp, f] of targetFiles.entries()) if (f.kind === 'image') Wys.images.set(fp, f.dataUrl);
+      const mainEntry = targetFiles.get(mainPath);
+      const mainText = (mainEntry && mainEntry.text) || '';
+      const bd = DocModel.findUncommented(mainText, '\\begin{document}', 0);
+      project.mainPreamble = bd >= 0 ? mainText.slice(0, bd) : '';
+      refreshProjectMetadata();
+      docName.value = pr.repo;
+      $('#tbProj').hidden = false; $('#tbCombine').hidden = false; $('#projBar').hidden = false;
+      $('#chkCombine').checked = false; $('#combineBanner').hidden = true;
+      openProjectFile(mainPath, true);
+      toast(`GitHub から ${blobsToImport.length} 件をインポートしました（.tex ${allTexPaths.length} 件）`, 3500);
+      hideModal();
+    }
+
+    function renderTreePanel() {
+      filePanel.replaceChildren();
+      const visible = getVisibleBlobs();
+
+      // Top toolbar
+      const bar = mk('div', 'gh-tree-bar');
+      const inSearch = mk('input'); inSearch.type = 'text'; inSearch.value = treeFilterQuery; inSearch.placeholder = 'フォルダ・ファイル名で絞り込み…';
+      inSearch.addEventListener('input', () => { treeFilterQuery = inSearch.value; renderTreeListOnly(); });
+
+      const btnSelAll = mk('button', '', 'すべて選択'); btnSelAll.type = 'button';
+      const btnSelNone = mk('button', '', '解除'); btnSelNone.type = 'button';
+      const btnToggleFilter = mk('button', '', treeLatexOnly ? 'LaTeX・画像のみ' : '全ファイル表示'); btnToggleFilter.type = 'button';
+      btnToggleFilter.title = '表示対象ファイルを切り替え';
+
+      bar.append(inSearch, btnSelAll, btnSelNone, btnToggleFilter);
+
+      const listWrap = mk('div', 'gh-tree-list');
+
+      // Bottom footer
+      const foot = mk('div', 'gh-tree-foot');
+      const selSummary = mk('span', '', '');
+      const footRight = mk('div', ''); footRight.style.display = 'flex'; footRight.style.alignItems = 'center'; footRight.style.gap = '10px'; footRight.style.flexWrap = 'wrap';
+
+      const chkMerge = mk('input'); chkMerge.type = 'checkbox'; chkMerge.checked = project.active;
+      if (project.active) {
+        const mergeLbl = mk('label');
+        mergeLbl.append(chkMerge, mk('span', '', '現在のプロジェクトに追加'));
+        footRight.appendChild(mergeLbl);
+      }
+      const btnImportSel = mk('button', 'btn primary', '📥 選択した項目をインポート'); btnImportSel.type = 'button';
+      footRight.appendChild(btnImportSel);
+      foot.append(selSummary, footRight);
+
+      filePanel.append(bar, listWrap, foot);
+      filePanel.hidden = false;
+
+      function updateFooter() {
+        const count = selectedPaths.size;
+        const dirsSet = new Set();
+        for (const p of selectedPaths) {
+          const i = p.lastIndexOf('/');
+          if (i > 0) dirsSet.add(p.slice(0, i));
+        }
+        selSummary.textContent = count
+          ? `選択中: ${count} ファイル` + (dirsSet.size ? `（${dirsSet.size} フォルダ）` : '')
+          : 'フォルダまたはファイルにチェックを入れてください';
+        btnImportSel.disabled = count === 0;
+        btnImportSel.textContent = count ? `📥 ${count} 件をインポート` : '📥 選択した項目をインポート';
+      }
+
+      function renderTreeListOnly() {
+        listWrap.replaceChildren();
+        const curVisible = getVisibleBlobs();
+        if (!curVisible.length) {
+          const empty = mk('div', '', '該当するファイルがありません。フィルタを変更してください。');
+          empty.style.padding = '14px'; empty.style.textAlign = 'center'; empty.style.color = 'var(--sub)'; empty.style.fontSize = '12px';
+          listWrap.appendChild(empty);
+          updateFooter();
+          return;
+        }
+        const root = buildTreeNode(curVisible);
+        const autoExpand = treeFilterQuery.trim().length > 0;
+
+        function renderNode(node, depth) {
+          const dirEntries = [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name));
+          const fileEntries = [...node.files].sort((a, b) => a.path.localeCompare(b.path));
+
+          for (const d of dirEntries) {
+            const subFiles = collectFilesUnderNode(d, []);
+            const selCount = subFiles.filter(p => selectedPaths.has(p)).length;
+            const isOpen = autoExpand || expandedDirs.has(d.path);
+
+            const row = mk('div', 'gh-tree-row gh-tree-folder');
+            row.style.paddingLeft = (6 + depth * 16) + 'px';
+
+            const tog = mk('button', 'gh-tree-toggle', isOpen ? '▾' : '▸'); tog.type = 'button';
+            tog.addEventListener('click', () => {
+              if (expandedDirs.has(d.path)) expandedDirs.delete(d.path);
+              else expandedDirs.add(d.path);
+              renderTreeListOnly();
+            });
+
+            const cb = mk('input'); cb.type = 'checkbox';
+            cb.checked = selCount > 0 && selCount === subFiles.length;
+            cb.indeterminate = selCount > 0 && selCount < subFiles.length;
+            cb.addEventListener('change', () => {
+              if (cb.checked) subFiles.forEach(p => selectedPaths.add(p));
+              else subFiles.forEach(p => selectedPaths.delete(p));
+              renderTreeListOnly();
+            });
+
+            const nameEl = mk('span', 'gh-tree-name', '📁 ' + d.name + '/');
+            nameEl.addEventListener('click', () => {
+              if (expandedDirs.has(d.path)) expandedDirs.delete(d.path);
+              else expandedDirs.add(d.path);
+              renderTreeListOnly();
+            });
+
+            const metaEl = mk('span', 'gh-tree-meta', selCount ? `${selCount}/${subFiles.length}件` : `${subFiles.length}件`);
+            row.append(tog, cb, nameEl, metaEl);
+            listWrap.appendChild(row);
+
+            if (isOpen) renderNode(d, depth + 1);
+          }
+
+          for (const f of fileEntries) {
+            const baseName = f.path.split('/').pop();
+            const row = mk('div', 'gh-tree-row');
+            row.style.paddingLeft = (24 + depth * 16) + 'px';
+
+            const cb = mk('input'); cb.type = 'checkbox';
+            cb.checked = selectedPaths.has(f.path);
+            cb.addEventListener('change', () => {
+              if (cb.checked) selectedPaths.add(f.path);
+              else selectedPaths.delete(f.path);
+              renderTreeListOnly();
+            });
+
+            const nameEl = mk('span', 'gh-tree-name', fileIconFor(f.path) + ' ' + baseName);
+            nameEl.title = f.path;
+            nameEl.addEventListener('click', () => {
+              if (selectedPaths.has(f.path)) selectedPaths.delete(f.path);
+              else selectedPaths.add(f.path);
+              renderTreeListOnly();
+            });
+
+            row.append(cb, nameEl);
+
+            if (/\.(tex|ltx)$/i.test(f.path)) {
+              const pickBtn = mk('button', 'gh-tree-pick', '単体指定'); pickBtn.type = 'button';
+              pickBtn.title = '単体ファイルパス欄にセット';
+              pickBtn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                inPath.value = f.path;
+                inMsg.value = `Update ${f.path} from Visual LaTeX`;
+                setSt(`単体パスに設定: ${f.path}（「単体読込 (Pull)」で開けます）`);
+              });
+              row.appendChild(pickBtn);
+            }
+            listWrap.appendChild(row);
+          }
+        }
+
+        renderNode(root, 0);
+        updateFooter();
+      }
+
+      btnSelAll.addEventListener('click', () => {
+        getVisibleBlobs().forEach(b => selectedPaths.add(b.path));
+        renderTreeListOnly();
+      });
+      btnSelNone.addEventListener('click', () => {
+        getVisibleBlobs().forEach(b => selectedPaths.delete(b.path));
+        renderTreeListOnly();
+      });
+      btnToggleFilter.addEventListener('click', () => {
+        treeLatexOnly = !treeLatexOnly;
+        btnToggleFilter.textContent = treeLatexOnly ? 'LaTeX・画像のみ' : '全ファイル表示';
+        renderTreeListOnly();
+      });
+      btnImportSel.addEventListener('click', async () => {
+        const c = readForm();
+        const pr = parseRepo(c.repo);
+        if (!pr) { setSt('リポジトリは「ユーザー名/リポジトリ名」の形式で入力してください。', 'err'); return; }
+        const chosen = allTreeBlobs.filter(b => selectedPaths.has(b.path));
+        if (!chosen.length) return;
+        btnImportSel.disabled = true;
+        setBusy(btnList, true, 'インポート中…');
+        try {
+          await importBlobsIntoVisualLatex(chosen, pr, project.active && chkMerge.checked);
+        } catch (err) {
+          setSt(`インポートエラー: ${err.message}`, 'err');
+        } finally {
+          resetLabels();
+          updateFooter();
+        }
+      });
+
+      renderTreeListOnly();
+    }
 
     btnList.addEventListener('click', async () => {
       const c = readForm();
       const pr = parseRepo(c.repo);
       if (!pr) { setSt('リポジトリは「ユーザー名/リポジトリ名」の形式で入力してください。', 'err'); return; }
-      setBusy(btnList, true, '取得中…'); setSt('リポジトリのファイル一覧を取得しています…');
+      setBusy(btnList, true, 'ツリー取得中…'); setSt('リポジトリのフォルダ・ファイル一覧を取得しています…');
       try {
         const tree = await ghApi(`/repos/${encodeURIComponent(pr.owner)}/${encodeURIComponent(pr.repo)}/git/trees/${encodeURIComponent(c.branch)}?recursive=1`, c.token);
-        const texFiles = (tree.tree || []).filter(x => x.type === 'blob' && /\.(tex|ltx)$/i.test(x.path));
-        fileList.replaceChildren();
-        if (!texFiles.length) {
-          fileList.hidden = true;
-          setSt(`接続成功：${pr.owner}/${pr.repo} に .tex ファイルはまだありません。Push で新規作成できます。`, 'ok');
-        } else {
-          for (const tf of texFiles) {
-            const fb = mk('button', 'gh-file', '📄 ' + tf.path);
-            fb.addEventListener('click', () => { inPath.value = tf.path; inMsg.value = `Update ${tf.path} from Visual LaTeX`; setSt(`選択中: ${tf.path}（「読み込み (Pull)」で開けます）`); });
-            fileList.appendChild(fb);
+        allTreeBlobs = (tree.tree || []).filter(x => x.type === 'blob');
+        selectedPaths = new Set();
+        expandedDirs = new Set(['']);
+        // Expand top-level directories by default for quick overview
+        const topDirs = new Set();
+        for (const b of allTreeBlobs) {
+          if (isLatexRelated(b.path) && b.path.includes('/')) {
+            topDirs.add(b.path.split('/')[0]);
           }
-          fileList.hidden = false;
-          setSt(`✓ ${texFiles.length} 件の .tex ファイルが見つかりました。クリックでパスを選択できます。`, 'ok');
+        }
+        if (topDirs.size <= 8) topDirs.forEach(d => expandedDirs.add(d));
+        if (!allTreeBlobs.length) {
+          filePanel.hidden = true;
+          setSt(`接続成功：${pr.owner}/${pr.repo} にファイルはまだありません。Push で新規作成できます。`, 'ok');
+        } else {
+          renderTreePanel();
+          const latexCount = allTreeBlobs.filter(b => isLatexRelated(b.path)).length;
+          setSt(`✓ ${pr.owner}/${pr.repo}（${c.branch}）から ${allTreeBlobs.length} 件取得しました（LaTeX・画像 ${latexCount} 件）。複数のフォルダ・ファイルをチェックしてインポートできます。`, 'ok');
         }
       } catch (err) {
         setSt(`取得エラー: ${err.message}（リポジトリ名・ブランチ名・トークン権限を確認してください）`, 'err');
@@ -10119,44 +10630,8 @@ const TikzEditor = (() => {
         const tree = await ghApi(`/repos/${encodeURIComponent(pr.owner)}/${encodeURIComponent(pr.repo)}/git/trees/${encodeURIComponent(c.branch)}?recursive=1`, c.token);
         const blobs = (tree.tree || []).filter(x => x.type === 'blob' && /\.(tex|ltx|sty|cls|bib|png|jpe?g|gif|webp|svg)$/i.test(x.path));
         if (!blobs.length) throw new Error('対象ファイルが見つかりませんでした');
-        if (blobs.length > 60) throw new Error(`ファイル数が多すぎます（${blobs.length} 件・上限 60 件）`);
-        const files = new Map();
-        const texPaths = [];
-        for (let k = 0; k < blobs.length; k++) {
-          const item = blobs[k];
-          setSt(`読み込み中 (${k + 1}/${blobs.length}): ${item.path}`);
-          const bdata = await ghApi(`/repos/${encodeURIComponent(pr.owner)}/${encodeURIComponent(pr.repo)}/git/blobs/${item.sha}`, c.token);
-          const u8 = base64ToU8(bdata.content);
-          const rel = normPath(item.path);
-          if (/\.(tex|ltx|sty|cls|bib)$/i.test(rel)) {
-            const isTex = /\.(tex|ltx)$/i.test(rel);
-            files.set(rel, { kind: isTex ? 'tex' : 'code', text: new TextDecoder('utf-8').decode(u8), bytes: u8 });
-            if (isTex) texPaths.push(rel);
-          } else {
-            const dataUrl = bytesToDataUrl(u8, mimeForImg(rel));
-            files.set(rel, { kind: 'image', dataUrl, bytes: u8 });
-          }
-        }
-        if (!texPaths.length) throw new Error('.tex ファイルが見つかりませんでした');
-        const mains = texPaths.filter(x => DocModel.findUncommented(files.get(x).text || '', '\\begin{document}', 0) >= 0);
-        const mainPath = mains.find(x => /(^|\/)(main|index|report|thesis|paper)\.tex$/i.test(x)) || mains[0] || texPaths[0];
-        project.active = true;
-        project.name = pr.repo;
-        project.rootPrefix = '';
-        project.files = files;
-        project.mainPath = mainPath;
-        project.combinedMode = false;
-        for (const [fp, f] of files.entries()) if (f.kind === 'image') Wys.images.set(fp, f.dataUrl);
-        const mainText = files.get(mainPath).text || '';
-        const bd = DocModel.findUncommented(mainText, '\\begin{document}', 0);
-        project.mainPreamble = bd >= 0 ? mainText.slice(0, bd) : '';
-        refreshProjectMetadata();
-        docName.value = pr.repo;
-        $('#tbProj').hidden = false; $('#tbCombine').hidden = false; $('#projBar').hidden = false;
-        $('#chkCombine').checked = false; $('#combineBanner').hidden = true;
-        openProjectFile(mainPath, true);
-        toast(`GitHub からプロジェクト「${pr.repo}」を読み込みました（.tex ${texPaths.length} 件）`, 3500);
-        hideModal();
+        if (blobs.length > 150) throw new Error(`ファイル数が多すぎます（${blobs.length} 件・上限 150 件）。「フォルダ・ファイル選択」から必要なフォルダだけ選んでインポートしてください。`);
+        await importBlobsIntoVisualLatex(blobs, pr, false);
       } catch (err) {
         setSt(`一括読み込みエラー: ${err.message}`, 'err');
       } finally { resetLabels(); }
@@ -10193,7 +10668,12 @@ const TikzEditor = (() => {
       } finally { resetLabels(); }
     });
 
-    showModal('GitHub 連携（複数デバイス同期）', w, [{ label: '閉じる' }], true);
+    showModal('GitHub 連携（複数デバイス同期・フォルダ/ファイル選択インポート）', w, [{ label: '閉じる' }], true);
+
+    // Auto-fetch repository candidates immediately if a saved token is present
+    if (looksLikeGhToken(curTok)) {
+      fetchRepoCandidates({ auto: true });
+    }
   }
   $('#btnGitHub').addEventListener('click', openGitHubModal);
   updateGhBadge();
