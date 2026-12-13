@@ -1104,6 +1104,11 @@ body.has-paged .fnrail { display: none !important; }
 .splice-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
 #wys > .tl-masked, .titleblock.tl-masked { opacity: 0.02 !important; transition: opacity .15s; }
 #wys > .tl-pending { outline: 1.5px dashed rgba(178, 91, 42, .55); outline-offset: 2px; border-radius: 4px; }
+#wys > .tl-height-locked, .titleblock.tl-height-locked { box-sizing: border-box; }
+#wys > .tl-scroll, .titleblock.tl-scroll { overflow-y: auto !important; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(47, 111, 106, .35) transparent; box-shadow: inset 0 -10px 10px -10px rgba(47, 111, 106, .28); border-bottom: 1px dashed rgba(47, 111, 106, .32); }
+#wys > .tl-scroll::-webkit-scrollbar, .titleblock.tl-scroll::-webkit-scrollbar { width: 6px; }
+#wys > .tl-scroll::-webkit-scrollbar-thumb, .titleblock.tl-scroll::-webkit-scrollbar-thumb { background: rgba(47, 111, 106, .32); border-radius: 3px; }
+#wys > .tl-collapsed { height: 0 !important; min-height: 0 !important; max-height: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; border-width: 0 !important; overflow: hidden !important; }
 .tl-slot { position: absolute; pointer-events: auto; background: var(--paper); border-radius: 4px; transition: box-shadow .15s; }
 .tl-slot:hover { box-shadow: 0 0 0 1.5px rgba(47, 111, 106, .45); z-index: 8; }
 .tl-slot.stale { opacity: .68; box-shadow: 0 0 0 1.5px rgba(178, 91, 42, .5); }
@@ -1129,7 +1134,7 @@ body.has-paged .fnrail { display: none !important; }
 .hl-gs { color: #9c4a1a; }
 .hl-gk { color: #245b57; font-weight: 600; }
 .hl-gn { color: #6a4c93; }
-@media print { .splice-banner, .tl-slot-ctl { display: none !important; } }
+@media print { .splice-banner, .tl-slot-ctl { display: none !important; } #wys > .tl-scroll, .titleblock.tl-scroll { height: auto !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border-bottom: none !important; } }
 
 #wys h2[data-cmd="part"] { font-size: 22px; text-align: center; border-bottom: 2px solid var(--line); padding-bottom: 6px; }
 #wys h2[data-cmd="chapter"] { font-size: 21px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
@@ -8542,6 +8547,7 @@ const TikzEditor = (() => {
     };
 
     const getBreakableChildren = (el) => {
+      if (el.classList.contains("tl-height-locked") || el.classList.contains("tl-collapsed")) return null;
       if (el.classList.contains("box")) {
         const body = el.querySelector(":scope > .boxbody");
         if (body && body.children.length >= 1) {
@@ -8557,6 +8563,7 @@ const TikzEditor = (() => {
     };
 
     const layoutBlock = (el, depth) => {
+      if (el.classList.contains("tl-collapsed")) return;
       if (el.classList.contains("pb") || (el.classList.contains("raw") && /^\\(newpage|clearpage|cleardoublepage|pagebreak)\b/.test((el.dataset.tex || "").trim()))) {
         forceBreak = true;
         return;
@@ -12379,6 +12386,9 @@ const TikzEditor = (() => {
     const cache = new Map();
     const errors = new Map();
     const unmasked = new Set();
+    const lastCompiledH = new Map();
+    let lastTitleH = 0;
+    let lastBlockCount = 0;
     const MAX_CACHE = 240;
 
     let active = false;
@@ -13287,11 +13297,31 @@ const TikzEditor = (() => {
 
     function clearOverlayDom() {
       if (layer) layer.replaceChildren();
-      page.querySelectorAll('.tl-masked').forEach(el => {
-        el.classList.remove('tl-masked');
+      page.querySelectorAll('.tl-masked, .tl-height-locked, .tl-scroll, .tl-collapsed').forEach(el => {
+        el.classList.remove('tl-masked', 'tl-height-locked', 'tl-scroll', 'tl-collapsed');
         el.style.minHeight = '';
+        el.style.height = '';
+        el.style.maxHeight = '';
+        el.style.overflowY = '';
       });
       wys.querySelectorAll('.tl-pending').forEach(el => el.classList.remove('tl-pending'));
+    }
+
+    function applyRefHeightSingle(el, targetH, masked) {
+      const preH = Math.max(1, Math.round(el.getBoundingClientRect().height));
+      el.classList.add('tl-height-locked');
+      if (targetH > preH) {
+        el.style.minHeight = targetH + 'px';
+      } else if (preH > targetH) {
+        el.style.height = targetH + 'px';
+        el.style.maxHeight = targetH + 'px';
+        if (masked) {
+          el.style.overflowY = 'hidden';
+        } else {
+          el.style.overflowY = 'auto';
+          el.classList.add('tl-scroll');
+        }
+      }
     }
 
     function countCachedUnits(units, comp) {
@@ -13310,6 +13340,10 @@ const TikzEditor = (() => {
       if (!layer || repositioning) return;
       repositioning = true;
       try {
+        const savedScroll = new Map();
+        page.querySelectorAll('.tl-scroll').forEach(el => {
+          if (el.scrollTop > 0) savedScroll.set(el, el.scrollTop);
+        });
         clearOverlayDom();
         if (!active || isViewingNonTex() || project.combinedMode) return;
         const blocks = [...wys.children];
@@ -13317,26 +13351,34 @@ const TikzEditor = (() => {
         const comp = selComp.value || 'uplatex';
         const pageW = page.getBoundingClientRect().width;
         if (!pageW) return;
+        if (lastBlockCount && lastBlockCount !== blocks.length) lastCompiledH.clear();
+        lastBlockCount = blocks.length;
         let cachedCount = 0;
 
-        // Pass 1: resolve hits and apply minHeight / tl-masked cleanly BEFORE reading final positions
+        // Pass 1: resolve hits and lock every block to its post-compilation height BEFORE reading final positions
         const tb = page.querySelector('.titleblock');
         let titlePlan = null;
-        if (tb && hasVisibleTitleBlock() && !unmasked.has('title')) {
+        if (tb && hasVisibleTitleBlock()) {
+          const isTitleUnmasked = unmasked.has('title');
           const thit = cache.get(computeTitleKey(comp));
           if (thit) {
             const ratio = thit.pdfW ? (pageW / thit.pdfW) : ((tb.offsetWidth || pageW) / thit.w);
             const displayW = Math.max(24, Math.min(pageW, Math.round(thit.w * ratio)));
             const displayH = Math.max(20, Math.round(thit.h * ratio));
-            if (displayH > tb.offsetHeight) tb.style.minHeight = displayH + 'px';
-            tb.classList.add('tl-masked');
-            titlePlan = { thit, ratio, displayW, displayH };
+            lastTitleH = displayH;
+            applyRefHeightSingle(tb, displayH, !isTitleUnmasked);
+            if (!isTitleUnmasked) {
+              tb.classList.add('tl-masked');
+              titlePlan = { thit, ratio, displayW, displayH };
+            }
+          } else if (lastTitleH > 0) {
+            applyRefHeightSingle(tb, lastTitleH, false);
           }
         }
 
         const unitPlans = [];
         for (const unit of units) {
-          if (unit.idxs.some(k => unmasked.has(k))) continue;
+          const isUnmasked = unit.idxs.some(k => unmasked.has(k));
           const tex = unit.idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
           if (!tex) continue;
           const ctxInfo = collectDocContextForSnippet(unit.idxs[0], tex);
@@ -13347,18 +13389,67 @@ const TikzEditor = (() => {
           const lastBlk = blocks[unit.idxs[unit.idxs.length - 1]];
           if (!firstBlk || !lastBlk) continue;
 
+          let targetH = 0;
+          let ratio = 1, displayW = 0, displayH = 0;
           if (hit) {
             cachedCount++;
-            const ratio = hit.pdfW ? (pageW / hit.pdfW) : ((firstBlk.offsetWidth || pageW) / hit.w);
-            const displayW = Math.max(24, Math.min(pageW, Math.round(hit.w * ratio)));
-            const displayH = Math.max(20, Math.round(hit.h * ratio));
-            const spanH = Math.max(20, Math.round(lastBlk.getBoundingClientRect().bottom - firstBlk.getBoundingClientRect().top));
-            if (displayH > spanH) firstBlk.style.minHeight = (firstBlk.offsetHeight + (displayH - spanH)) + 'px';
+            ratio = hit.pdfW ? (pageW / hit.pdfW) : ((firstBlk.offsetWidth || pageW) / hit.w);
+            displayW = Math.max(24, Math.min(pageW, Math.round(hit.w * ratio)));
+            displayH = Math.max(20, Math.round(hit.h * ratio));
+            targetH = displayH;
+            lastCompiledH.set(unit.idxs[0], { h: displayH, count: unit.idxs.length });
+          } else {
+            const prevH = lastCompiledH.get(unit.idxs[0]);
+            if (prevH && prevH.count === unit.idxs.length && prevH.h > 0) {
+              targetH = prevH.h;
+            }
+          }
+
+          if (targetH > 0) {
+            const masked = !!(hit && !isUnmasked);
+            if (unit.idxs.length === 1) {
+              applyRefHeightSingle(firstBlk, targetH, masked);
+            } else {
+              const spanH = Math.max(20, Math.round(lastBlk.getBoundingClientRect().bottom - firstBlk.getBoundingClientRect().top));
+              if (targetH > spanH) {
+                firstBlk.style.minHeight = (firstBlk.offsetHeight + (targetH - spanH)) + 'px';
+                firstBlk.classList.add('tl-height-locked');
+              } else if (spanH > targetH) {
+                if (masked) {
+                  firstBlk.style.height = targetH + 'px';
+                  firstBlk.style.maxHeight = targetH + 'px';
+                  firstBlk.style.overflowY = 'hidden';
+                  firstBlk.classList.add('tl-height-locked');
+                  for (let i = 1; i < unit.idxs.length; i++) {
+                    blocks[unit.idxs[i]].classList.add('tl-collapsed');
+                  }
+                } else {
+                  const hs = unit.idxs.map(k => Math.max(16, Math.round(blocks[k].getBoundingClientRect().height)));
+                  const sumH = hs.reduce((a, b) => a + b, 0) || 1;
+                  const gapSum = Math.max(0, spanH - sumH);
+                  const availH = Math.max(24 * unit.idxs.length, targetH - gapSum);
+                  unit.idxs.forEach((k, i) => {
+                    const alloc = Math.max(24, Math.round(hs[i] * (availH / sumH)));
+                    applyRefHeightSingle(blocks[k], alloc, false);
+                  });
+                }
+              } else {
+                firstBlk.classList.add('tl-height-locked');
+              }
+            }
+          }
+
+          if (hit && !isUnmasked) {
             for (const k of unit.idxs) blocks[k].classList.add('tl-masked');
             unitPlans.push({ kind: 'hit', unit, firstBlk, lastBlk, hit, ratio, displayW, displayH });
-          } else if (err) {
+          } else if (err && !isUnmasked) {
             unitPlans.push({ kind: 'err', unit, firstBlk, lastBlk, err });
           }
+        }
+
+        // Restore scroll positions on scrollable pre-compilation blocks
+        for (const [el, st] of savedScroll.entries()) {
+          if (el.classList.contains('tl-scroll')) el.scrollTop = st;
         }
 
         // Recompute pseudo-page breaks after Pass 1 minHeight updates so slots land cleanly on pages
@@ -13531,6 +13622,7 @@ const TikzEditor = (() => {
       if (!active || isViewingNonTex() || project.combinedMode) return;
       repositionOverlay();
       if (reason === 'load') {
+        lastCompiledH.clear(); lastTitleH = 0; lastBlockCount = 0;
         selComp.value = guessCompiler(ta.value);
         captureUnitSnapshot();
         clearTimeout(wholeTimer);
@@ -13577,7 +13669,9 @@ const TikzEditor = (() => {
         queueRunning = false;
         setBusyUI(false);
         unmasked.clear();
+        lastCompiledH.clear(); lastTitleH = 0; lastBlockCount = 0;
         clearOverlayDom();
+        syncPseudoPages();
       }
     }
 
@@ -13597,9 +13691,10 @@ const TikzEditor = (() => {
       setStat('中止しました');
     });
     if (btnClear) btnClear.addEventListener('click', () => {
-      cache.clear(); errors.clear(); unmasked.clear(); lastWholeError = null; lastNetError = null;
+      cache.clear(); errors.clear(); unmasked.clear(); lastCompiledH.clear(); lastTitleH = 0; lastBlockCount = 0; lastWholeError = null; lastNetError = null;
       spliceDB.clear();
       clearOverlayDom();
+      syncPseudoPages();
       setStat('キャッシュを消去しました');
     });
     if (statEl) statEl.addEventListener('click', () => {
@@ -13610,7 +13705,7 @@ const TikzEditor = (() => {
       showModal('全体コンパイルの TeX Live エラー', box, [{ label: '閉じる' }], true);
     });
     if (selComp) selComp.addEventListener('change', () => repositionOverlay());
-    if (selScope) selScope.addEventListener('change', () => repositionOverlay());
+    if (selScope) selScope.addEventListener('change', () => { lastCompiledH.clear(); repositionOverlay(); });
     window.addEventListener('resize', () => { syncPreviewTypography(); if (active) repositionOverlay(); });
 
     return { setActive, onDocChanged, repositionOverlay, clearOverlayDom, compileBlock, compileWholeDocument };
