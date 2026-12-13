@@ -1314,6 +1314,9 @@ const ZipUtil = (() => {
     const buf = await new Response(ds.readable).arrayBuffer();
     return new Uint8Array(buf);
   }
+  function getUint64LE(dv, off) {
+    return dv.getUint32(off + 4, true) * 4294967296 + dv.getUint32(off, true);
+  }
   async function unzip(arrayBuffer) {
     const u8 = new Uint8Array(arrayBuffer);
     const dv = new DataView(arrayBuffer);
@@ -1323,23 +1326,51 @@ const ZipUtil = (() => {
       if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     }
     if (eocd < 0) throw new Error('有効な ZIP ファイルではありません');
-    const total = dv.getUint16(eocd + 10, true);
-    const cdOffset = dv.getUint32(eocd + 16, true);
+    let total = dv.getUint16(eocd + 10, true);
+    let cdOffset = dv.getUint32(eocd + 16, true);
+    // ZIP64 EOCD Locator (0x07064b50) & ZIP64 EOCD (0x06064b50)
+    if ((total === 0xffff || cdOffset === 0xffffffff) && eocd >= 20 && dv.getUint32(eocd - 20, true) === 0x07064b50) {
+      const z64Off = getUint64LE(dv, eocd - 20 + 8);
+      if (z64Off + 56 <= u8.length && dv.getUint32(z64Off, true) === 0x06064b50) {
+        if (total === 0xffff) total = getUint64LE(dv, z64Off + 32);
+        if (cdOffset === 0xffffffff) cdOffset = getUint64LE(dv, z64Off + 48);
+      }
+    }
     const entries = [];
     let pos = cdOffset;
     for (let k = 0; k < total; k++) {
       if (pos + 46 > u8.length || dv.getUint32(pos, true) !== 0x02014b50) break;
       const flags = dv.getUint16(pos + 8, true);
       const method = dv.getUint16(pos + 10, true);
-      const compSize = dv.getUint32(pos + 20, true);
+      let compSize = dv.getUint32(pos + 20, true);
+      let uncompSize = dv.getUint32(pos + 24, true);
       const nameLen = dv.getUint16(pos + 28, true);
       const extraLen = dv.getUint16(pos + 30, true);
       const commentLen = dv.getUint16(pos + 32, true);
-      const localOff = dv.getUint32(pos + 42, true);
+      let localOff = dv.getUint32(pos + 42, true);
+      // ZIP64 Extended Information Extra Field (0x0001)
+      if (compSize === 0xffffffff || uncompSize === 0xffffffff || localOff === 0xffffffff) {
+        let ep = pos + 46 + nameLen;
+        const extraEnd = Math.min(u8.length, ep + extraLen);
+        while (ep + 4 <= extraEnd) {
+          const hdrId = dv.getUint16(ep, true);
+          const hdrLen = dv.getUint16(ep + 2, true);
+          ep += 4;
+          if (hdrId === 0x0001) {
+            let fp = ep;
+            const fEnd = Math.min(extraEnd, ep + hdrLen);
+            if (uncompSize === 0xffffffff && fp + 8 <= fEnd) { uncompSize = getUint64LE(dv, fp); fp += 8; }
+            if (compSize === 0xffffffff && fp + 8 <= fEnd) { compSize = getUint64LE(dv, fp); fp += 8; }
+            if (localOff === 0xffffffff && fp + 8 <= fEnd) { localOff = getUint64LE(dv, fp); fp += 8; }
+            break;
+          }
+          ep += hdrLen;
+        }
+      }
       const name = decodeName(u8.subarray(pos + 46, pos + 46 + nameLen), !!(flags & 0x800)).replace(/\\/g, '/');
       pos += 46 + nameLen + extraLen + commentLen;
       if (name.endsWith('/') || name.startsWith('__MACOSX/') || /(^|\/)\.DS_Store$/.test(name)) continue;
-      if (dv.getUint32(localOff, true) !== 0x04034b50) continue;
+      if (localOff + 30 > u8.length || dv.getUint32(localOff, true) !== 0x04034b50) continue;
       const lNameLen = dv.getUint16(localOff + 26, true);
       const lExtraLen = dv.getUint16(localOff + 28, true);
       const dataStart = localOff + 30 + lNameLen + lExtraLen;
@@ -8218,7 +8249,8 @@ const TikzEditor = (() => {
       sheetsEl.replaceChildren();
       return;
     }
-    const pre = (meta && meta.preamble) || (typeof project !== "undefined" && project.active && project.mainPreamble) || "";
+    const rawPre = (meta && meta.preamble) || (typeof project !== "undefined" && project.active && project.mainPreamble) || "";
+    const pre = typeof resolveEffectivePreamble === "function" ? resolveEffectivePreamble(rawPre) : rawPre;
     const { fontPt, paperWpt, paperHpt, paperName, marginLpt, marginRpt, marginTpt, marginBpt } = parseDocLayoutMetrics(pre);
     const pw = page.getBoundingClientRect().width || 794;
     if (pw < 200) return;
@@ -8352,7 +8384,8 @@ const TikzEditor = (() => {
       page.classList.remove("no-indent-first", "has-parskip");
       syncPseudoPages(); return;
     }
-    const pre = (meta && meta.preamble) || (typeof project !== "undefined" && project.active && project.mainPreamble) || "";
+    const rawPre = (meta && meta.preamble) || (typeof project !== "undefined" && project.active && project.mainPreamble) || "";
+    const pre = typeof resolveEffectivePreamble === "function" ? resolveEffectivePreamble(rawPre) : rawPre;
     const { fontPt, paperWpt, marginLpt, marginRpt, parindentPt, parskipPt, hasParskip, noIndentFirst } = parseDocLayoutMetrics(pre);
     const pw = page.getBoundingClientRect().width || 794;
     const pxPerPt = pw / paperWpt;
@@ -10159,6 +10192,18 @@ const TikzEditor = (() => {
     return { found: true, inProject: true, resolved, snippet: snippet || '（空のファイル）' };
   });
 
+  function resolveEffectivePreamble(rawPre) {
+    let pre = String(rawPre || '');
+    if (!pre.trim() && typeof project !== 'undefined' && project.active && project.mainPreamble) {
+      pre = project.mainPreamble;
+    }
+    if (typeof project !== 'undefined' && project.active && project.files && project.files.size && /\\(?:input|include)\s*\{/.test(pre)) {
+      const basePath = project.currentPath || project.mainPath || '';
+      const expanded = expandTexInputs(pre, basePath, project.files, project.mainPath, new Set([basePath]));
+      if (expanded && expanded.text) return expanded.text;
+    }
+    return pre;
+  }
   function collectAllMacroSources(curPre) {
     let buf = (curPre || '') + '\n';
     if (project.active) {
@@ -11987,7 +12032,7 @@ const TikzEditor = (() => {
       const full = ta.value || '';
       const bd = DocModel.findUncommented(full, '\\begin{document}', 0);
       let pre = bd >= 0 ? full.slice(0, bd) : ((meta && meta.preamble) || '');
-      if (!pre.trim() && project.active && project.mainPreamble) pre = project.mainPreamble;
+      pre = typeof resolveEffectivePreamble === 'function' ? resolveEffectivePreamble(pre) : pre;
       if (!/\\documentclass/.test(pre)) {
         pre = '\\documentclass[uplatex,dvipdfmx,a4paper,10pt]{jsarticle}\n\\usepackage{amsmath,amssymb,bm}\n\\usepackage{graphicx}\n' + pre;
       }
