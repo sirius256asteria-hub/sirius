@@ -438,7 +438,14 @@ body[data-view="tex"] .editpane, body[data-view="tex"] .gutter { display: none; 
 .im .mq { font-size: 1.0em; }
 .rf { color: var(--accent); cursor: default; text-indent: 0; }
 .rf.bad { color: var(--warn); font-weight: 700; }
-.ri { font-family: var(--mono); font-size: 12px; background: #f1eee6; color: #6d6455; border: 1px solid #e3ddcf; border-radius: 4px; padding: 0 4px; cursor: pointer; text-indent: 0; white-space: nowrap; }
+.ri { font-family: var(--mono); font-size: 1em; background: #f1eee6; color: #6d6455; border: 1px solid #e3ddcf; border-radius: 4px; padding: 0 4px; cursor: pointer; text-indent: 0; white-space: nowrap; }
+.ri.ok-ruby { white-space: normal; }
+.ri.ok-ruby ruby { ruby-align: center; }
+.ri.ok-ruby rt { font-size: 0.52em; line-height: 1; }
+.ri.ok-kenten { white-space: normal; text-emphasis: filled dot; -webkit-text-emphasis: filled dot; text-emphasis-position: over right; -webkit-text-emphasis-position: over right; }
+.ri.ok-keytop { font-family: var(--ui); font-size: 0.88em; padding: 0 0.35em; border: 1px solid #444; border-bottom-width: 2px; border-radius: 4px; background: #fafafa; color: #15171a; margin: 0 0.1em; }
+.ri.ok-maru { display: inline-flex; align-items: center; justify-content: center; min-width: 1.15em; height: 1.15em; padding: 0 0.12em; border: 1px solid currentColor; border-radius: 999px; font-size: 0.82em; line-height: 1; vertical-align: 0.05em; }
+#wys code { font-family: var(--mono); font-size: 1em; }
 .ri.soft { font-family: inherit; font-size: inherit; background: transparent; border-color: transparent; color: inherit; padding: 0; }
 .ri.soft:hover { background: #f1eee6; }
 .ri.tt { font-family: var(--mono); }
@@ -470,7 +477,7 @@ body[data-view="tex"] .editpane, body[data-view="tex"] .gutter { display: none; 
 /* raw block */
 .raw { margin: .8em 0; border: 1px dashed #d6cfbf; background: #faf8f3; border-radius: 7px; padding: 8px 12px 10px; cursor: pointer; position: relative; text-align: left; }
 .raw:hover { border-color: #b9ad94; background: #f6f2e8; }
-.raw pre { margin: 4px 0 0; font-family: var(--mono); font-size: 12px; color: #6d6455; white-space: pre-wrap; line-height: 1.5; }
+.raw pre { margin: 4px 0 0; font-family: var(--mono); font-size: 1em; color: #6d6455; white-space: pre-wrap; line-height: 1.55; }
 .rawtag { display: inline-block; font-family: var(--ui); font-size: 11px; font-weight: 700; color: #8a7b5e; background: #efe8d8; border-radius: 4px; padding: 0 6px; }
 .rawimg { margin: 6px auto 2px; width: 60%; min-height: 110px; display: flex; align-items: center; justify-content: center; border: 1px dashed #c9c1ae; border-radius: 6px; color: #8b8579; font-family: var(--ui); font-size: 13px; background: repeating-linear-gradient(45deg, #faf9f5, #faf9f5 8px, #f2efe7 8px, #f2efe7 16px); }
 .rawcap { text-align: center; font-size: 14.5px; margin-top: 4px; }
@@ -556,21 +563,40 @@ input.rawedit.small { width: 100%; height: 36px; min-height: 0; font-family: var
 .bx-del:hover { background: #fdf0ee; color: var(--warn); border-color: #f0c9c4; }
 
 /* box (theorem etc.) */
-.box { position: relative; margin: .9em 0; border-radius: 6px; }
-.boxhead { display: flex; align-items: baseline; gap: .4em; font-family: var(--ui); font-size: 14px; }
+.box { position: relative; margin: .9em 0; border-radius: 6px; font-size: 1em; }
+.boxhead { display: flex; align-items: baseline; gap: .35em; font-family: var(--serif); font-size: 1em; margin-bottom: .15em; }
 .boxname { font-weight: 700; }
-.boxopt { min-width: 1em; color: #333; }
+.boxopt { min-width: 1em; color: #222; font-weight: 700; }
 .boxopt:empty::before { content: attr(data-ph); color: #c9c3b6; font-weight: 400; }
 .boxopt:not(:empty)::before { content: "（"; } .boxopt:not(:empty)::after { content: "）"; }
-.boxbody { outline: none; }
-.boxbody > p { margin: 0 0 .25em; }
-.box[data-env="theorem"], .box[data-env="lemma"], .box[data-env="proposition"], .box[data-env="corollary"] { padding: 8px 12px 8px 14px; background: #f6f9f8; border-left: 3px solid var(--accent); }
-.box[data-env="theorem"] .boxbody, .box[data-env="lemma"] .boxbody, .box[data-env="proposition"] .boxbody, .box[data-env="corollary"] .boxbody { font-style: italic; }
-.box[data-env="definition"], .box[data-env="example"], .box[data-env="remark"] { padding: 8px 12px 8px 14px; background: #fbf8f2; border-left: 3px solid #c59b5a; }
+.boxbody { outline: none; font-size: 1em; }
+.boxbody > p { margin: 0 0 .25em; text-indent: var(--parindent, 1em); }
+.boxbody > p:first-child { text-indent: 0; }
+.box-thm { padding: 8px 12px 8px 14px; background: #f7faf9; border-left: 3px solid var(--accent); }
+.box-thm.box-thm-def { background: #fbf9f4; border-left-color: #c59b5a; }
+.box-thm.box-thm-sol { background: #f8f8fa; border-left-color: #7c8594; }
+.box-tcb { padding: 0; border: 1.5px solid var(--tcb-frame, #4a5568); background: var(--tcb-back, #f7f8fa); border-radius: 5px; overflow: hidden; }
+.box-tcb > .boxhead { margin: 0; padding: 5px 12px; background: var(--tcb-frame, #4a5568); color: var(--tcb-title, #ffffff); font-family: var(--ui); font-weight: 700; }
+.box-tcb > .boxhead.tcb-notitle { background: transparent; color: #8c8577; font-size: 0.78em; padding: 2px 10px 0; height: 18px; }
+.box-tcb > .boxhead.tcb-notitle .boxname { opacity: 0; font-weight: 400; }
+.box-tcb:hover > .boxhead.tcb-notitle .boxname { opacity: 1; }
+.box-tcb > .boxhead .boxopt { color: inherit; }
+.box-tcb > .boxhead .boxopt:not(:empty)::before, .box-tcb > .boxhead .boxopt:not(:empty)::after { content: ""; }
+.box-tcb > .boxhead .bx-del { color: rgba(255,255,255,0.85); top: 3px; }
+.box-tcb > .boxhead.tcb-notitle .bx-del { color: #a39d91; }
+.box-tcb > .boxbody { padding: 8px 12px; }
+.box-itembox { margin-top: 1.25em; padding: 14px 14px 10px; border: 1.2px solid #333; border-radius: 7px; background: #fff; }
+.box-itembox > .boxhead { position: absolute; top: -0.75em; left: 14px; background: #fff; padding: 0 6px; margin: 0; }
+.box-itembox > .boxhead .boxname { display: none; }
+.box-itembox > .boxhead .boxopt:not(:empty)::before, .box-itembox > .boxhead .boxopt:not(:empty)::after { content: ""; }
+.box-screen { padding: 10px 14px; border: 1.2px solid #333; border-radius: 8px; background: #fff; }
+.box-shadebox { padding: 10px 14px; border: 1.2px solid #333; background: #fff; box-shadow: 4px 4px 0 #333; }
+.box-screen > .boxhead, .box-shadebox > .boxhead { font-size: 0.75em; color: #b8b1a3; height: 14px; margin: 0; }
+.box-screen > .boxhead .boxname, .box-shadebox > .boxhead .boxname { opacity: 0; font-weight: 400; }
 .box-proof { padding: 2px 4px 2px 0; }
 .box-proof .boxhead { display: inline-flex; float: left; margin-right: .6em; }
 .box-proof .qed { display: block; text-align: right; margin-top: -1.6em; pointer-events: none; }
-.box-abstract { margin: 0 2.4em 1.6em; font-size: 14.5px; }
+.box-abstract { margin: 0 2.4em 1.6em; font-size: 0.94em; }
 .box-abstract > .boxhead { justify-content: center; margin-bottom: .2em; }
 .box-quote, .box-quotation, .box-verse { margin-left: 2em; margin-right: 2em; padding-left: 12px; border-left: 2px solid #ddd8cd; }
 .box-quote > .boxhead, .box-quotation > .boxhead, .box-verse > .boxhead, .box-center > .boxhead, .box-flushright > .boxhead, .box-flushleft > .boxhead { font-size: 10.5px; color: #b8b1a3; font-weight: 400; height: 14px; }
@@ -598,7 +624,7 @@ input.rawedit.small { width: 100%; height: 36px; min-height: 0; font-family: var
 /* code, toc, page break, appendix, bibliography */
 .codeb { position: relative; margin: .8em 0; }
 .codeb > .boxhead { font-size: 10.5px; color: #b8b1a3; height: 16px; }
-.codeb pre.code { margin: 0; font-family: var(--mono); font-size: 13px; background: #f5f3ee; border: 1px solid #e7e3da; border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; line-height: 1.55; min-height: 2.6em; outline: none; text-align: left; }
+.codeb pre.code { margin: 0; font-family: var(--mono); font-size: 1em; background: #f5f3ee; border: 1px solid #e7e3da; border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; line-height: 1.55; min-height: 2.6em; outline: none; text-align: left; }
 .codeb pre.code:focus { border-color: rgba(47,111,106,.45); }
 .toc, .pb, .appx { position: relative; margin: 1em 0; font-family: var(--ui); }
 .toc { padding: 10px 14px; border: 1px solid #ebe7de; border-radius: 6px; }
@@ -3935,13 +3961,45 @@ const DocModel = (() => {
   const CJK = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/;
   const HEAD = { part: 1, chapter: 1, section: 1, subsection: 2, subsubsection: 3, paragraph: 3 };
   const MARKS = ['b', 'i', 'u', 'tt', 'sc', 'sup', 'sub', 'color'];
-  const THM = { theorem: '定理', lemma: '補題', proposition: '命題', corollary: '系', definition: '定義', example: '例', remark: '注意' };
-  const THM_DEF_STYLE = new Set(['definition', 'example', 'remark']);
-  const BOX_ENVS = new Set(['abstract', 'quote', 'quotation', 'verse', 'center', 'flushleft', 'flushright', 'proof', ...Object.keys(THM)]);
+  const THM = {
+    theorem: '定理', lemma: '補題', proposition: '命題', corollary: '系',
+    definition: '定義', example: '例', remark: '注意', note: '注',
+    problem: '問題', exercise: '演習', law: '法則', principle: '原理',
+    axiom: '公理', claim: '主張', assumption: '仮定', conjecture: '予想',
+    supplement: '補足', solution: '解答', answer: '解答', hint: 'ヒント',
+    summary: 'まとめ', point: 'ポイント', caution: '注意'
+  };
+  const THM_DEF_STYLE = new Set(['definition', 'example', 'remark', 'note', 'problem', 'exercise', 'supplement', 'hint', 'summary', 'point', 'caution']);
+  const THM_SOL_STYLE = new Set(['solution', 'answer']);
+  const customThm = {};
+  const customThmStar = new Set();
+  const customTcb = new Set();
+  function setCustomEnvs(pre) {
+    for (const k of Object.keys(customThm)) delete customThm[k];
+    customThmStar.clear();
+    customTcb.clear();
+    const clean = String(pre || '').replace(/(^|[^\\])%.*$/gm, '$1');
+    let m;
+    const reThm = /\\newtheorem(\*?)\s*\{([^}]+)\}(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}/g;
+    while ((m = reThm.exec(clean))) {
+      const env = m[2].trim(), lbl = m[3].trim();
+      if (env) { customThm[env] = lbl; if (m[1] === '*') customThmStar.add(env); }
+    }
+    const reTcb = /\\(?:newtcolorbox|DeclareTColorBox)(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}/g;
+    while ((m = reTcb.exec(clean))) { const env = m[1].trim(); if (env) customTcb.add(env); }
+    const reTcbThm = /\\newtcbtheorem(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}\s*\{([^}]+)\}/g;
+    while ((m = reTcbThm.exec(clean))) { const env = m[1].trim(), lbl = m[2].trim(); if (env) { customThm[env] = lbl; customTcb.add(env); } }
+  }
+  function isThmEnv(env) { return !!(customThm[env] || THM[env]); }
+  function getThmLabel(env) { return customThm[env] || THM[env] || ''; }
+  function isThmStarred(env) { return customThmStar.has(env) || env === 'solution' || env === 'answer'; }
+  function isTcbEnv(env) { return env === 'tcolorbox' || customTcb.has(env); }
+  const BOX_ENVS = new Set(['abstract', 'quote', 'quotation', 'verse', 'center', 'flushleft', 'flushright', 'proof', 'tcolorbox', 'itembox', 'screen', 'shadebox', ...Object.keys(THM)]);
   const CODE_ENVS = new Set(['verbatim', 'lstlisting', 'Verbatim']);
   const sameMarks = (a, b) => MARKS.every(k => (a[k] || false) === (b[k] || false));
   const INLINE_CMDS = new Set(['textbf', 'textit', 'emph', 'underline', 'textsl', 'ref', 'eqref', 'autoref', 'cref', 'Cref', 'pageref',
-    'cite', 'footnote', 'texttt', 'textsf', 'textrm', 'textsc', 'url', 'href', 'LaTeX', 'TeX', 'today', 'ldots', 'dots', 'mbox', 'text', 'textcolor', 'ruby', 'kenten', 'textsuperscript', 'textsubscript', 'noindent']);
+    'cite', 'footnote', 'texttt', 'textsf', 'textrm', 'textsc', 'url', 'href', 'LaTeX', 'TeX', 'today', 'ldots', 'dots', 'mbox', 'text', 'textcolor',
+    'ruby', 'kenten', 'bou', 'keytop', 'MARU', 'maru', 'yen', 'kuro', 'kurokaku', 'shirokaku', 'textsuperscript', 'textsubscript', 'noindent']);
 
   /* ---------------- 出力 ---------------- */
   function escText(s) {
@@ -4059,7 +4117,16 @@ const DocModel = (() => {
       case 'table': return tableToTex(b);
       case 'raw': return b.tex;
       case 'box': {
-        const head = '\\begin{' + b.env + '}' + (b.opt && b.opt.length ? '[' + inlineToTex(b.opt) + ']' : '') + (b.label ? '\\label{' + b.label + '}' : '');
+        let head = '\\begin{' + b.env + '}';
+        if (b.env === 'itembox') {
+          if (b.pos) head += '[' + b.pos + ']';
+          head += '{' + inlineToTex(b.opt || []) + '}';
+        } else if (b.tcbOpt != null) {
+          if (b.tcbOpt !== '') head += '[' + b.tcbOpt + ']';
+        } else if (b.opt && b.opt.length) {
+          head += '[' + inlineToTex(b.opt) + ']';
+        }
+        if (b.label) head += '\\label{' + b.label + '}';
         return head + '\n' + blocksToTex(b.blocks || []) + '\n\\end{' + b.env + '}';
       }
       case 'figure': {
@@ -4417,7 +4484,16 @@ const DocModel = (() => {
   function parseBox(ctx, env, a, b, doc) {
     const src = ctx.src; const box = { t: 'box', env };
     let s = a;
-    if (THM[env] || env === 'proof') { const o = T.readOpt(src, s); if (o.ok) { box.opt = inlineFromTex(src.slice(o.a, o.b)); s = o.end; } }
+    if (env === 'itembox') {
+      const o = T.readOpt(src, s); if (o.ok) { box.pos = src.slice(o.a, o.b).trim(); s = o.end; }
+      const g = T.readArg(src, s); if (g.ok) { box.opt = inlineFromTex(src.slice(g.a, g.b)); s = g.end; }
+    } else if (isTcbEnv(env)) {
+      const o = T.readOpt(src, s);
+      if (o.ok) { box.tcbOpt = src.slice(o.a, o.b); s = o.end; }
+      else box.tcbOpt = '';
+    } else if (isThmEnv(env) || env === 'proof') {
+      const o = T.readOpt(src, s); if (o.ok) { box.opt = inlineFromTex(src.slice(o.a, o.b)); s = o.end; }
+    }
     const lm = /^[ \t]*\n?[ \t]*\\label\{([^}]*)\}/.exec(src.slice(s, s + 200));
     if (lm) { box.label = lm[1]; s += lm[0].length; }
     box.blocks = parseBlocks(ctx, s, b, doc).map(x => { delete x._s; delete x._e; return x; });
@@ -4591,7 +4667,7 @@ const DocModel = (() => {
             if (env === 'itemize' || env === 'enumerate' || env === 'description') blk = parseList(ctx, env, g.end, E.a);
             else if (env === 'table' || env === 'tabular') blk = parseTable(ctx, env, i, g.end, E.a, E.end);
             else if (env === 'center') blk = parseTable(ctx, env, i, g.end, E.a, E.end) || parseBox(ctx, env, g.end, E.a, doc);
-            else if (BOX_ENVS.has(env)) blk = parseBox(ctx, env, g.end, E.a, doc);
+            else if (BOX_ENVS.has(env) || isThmEnv(env) || isTcbEnv(env)) blk = parseBox(ctx, env, g.end, E.a, doc);
             else if (env === 'figure') blk = parseFigure(ctx, g.end, E.a) || parseFigureTikz(ctx, g.end, E.a);
             else if (env === 'tikzpicture') blk = { t: 'tikz', code: dedentCode(src, i, src.slice(i, E.end)) };
             else if (CODE_ENVS.has(env)) { let s0 = g.end; const o = env === 'lstlisting' ? T.readOpt(src, s0) : { ok: false }; if (o.ok) s0 = o.end; blk = { t: 'code', env, text: src.slice(s0, E.a).replace(/^[ \t]*\n/, '').replace(/\n[ \t]*$/, '') }; if (o.ok) blk.opt = src.slice(o.a, o.b); }
@@ -4713,7 +4789,7 @@ const DocModel = (() => {
     while ((g = re.exec(m[1]))) out.push(g[1].replace(/^\.\//, '').replace(/\/$/, ''));
     return out;
   }
-  return { texToDoc, docToTex, inlineToTex, inlineFromTex, blockToTex, blocksToTex, eqToTex, escText, DEFAULT_PRE, blankDoc, tableSpec, getClass, setClass, findUncommented, extractMacros, extractBibKeys, extractGraphicsPaths, THM, BOX_ENVS, MARKS };
+  return { texToDoc, docToTex, inlineToTex, inlineFromTex, blockToTex, blocksToTex, eqToTex, escText, DEFAULT_PRE, blankDoc, tableSpec, getClass, setClass, findUncommented, extractMacros, extractBibKeys, extractGraphicsPaths, setCustomEnvs, isThmEnv, getThmLabel, isThmStarred, isTcbEnv, THM, THM_DEF_STYLE, THM_SOL_STYLE, BOX_ENVS, MARKS };
 })();
 if (typeof module !== 'undefined') module.exports = DocModel;
 
@@ -4747,8 +4823,56 @@ const Wys = (() => {
     if ((m = /^\\label\{([^}]*)\}$/.exec(tex))) return '🏷 ' + m[1];
     return tex.length > 40 ? tex.slice(0, 38) + '…' : tex;
   }
+  function parseCmdArgs(tex, count) {
+    const m = /^\\[a-zA-Z]+/.exec(tex);
+    if (!m) return null;
+    let p = m[0].length;
+    const args = [];
+    for (let k = 0; k < count; k++) {
+      const g = T.readArg(tex, p);
+      if (!g.ok) return null;
+      args.push(tex.slice(g.a, g.b));
+      p = g.end;
+    }
+    return args;
+  }
   function rawAtom(tex) {
-    const s = el('span', 'ri', rawLabel(tex)); s.contentEditable = 'false'; s.dataset.tex = tex; s.title = 'LaTeX: ' + tex + '\n（クリックで編集）';
+    const s = el('span', 'ri'); s.contentEditable = 'false'; s.dataset.tex = tex; s.title = 'LaTeX: ' + tex + '\n（クリックで編集）';
+    if (/^\\ruby\b/.test(tex)) {
+      const a = parseCmdArgs(tex, 2);
+      if (a) {
+        s.classList.add('soft', 'ok-ruby');
+        const rb = el('ruby');
+        rb.appendChild(document.createTextNode(a[0]));
+        rb.appendChild(el('rt', '', a[1]));
+        s.appendChild(rb);
+        return s;
+      }
+    }
+    if (/^\\(kenten|bou)\b/.test(tex)) {
+      const a = parseCmdArgs(tex, 1);
+      if (a) { s.classList.add('soft', 'ok-kenten'); s.textContent = a[0]; return s; }
+    }
+    if (/^\\keytop\b/.test(tex)) {
+      const a = parseCmdArgs(tex, 1);
+      if (a) { s.classList.add('soft', 'ok-keytop'); s.textContent = a[0]; return s; }
+    }
+    if (/^\\(MARU|maru)\b/.test(tex)) {
+      const a = parseCmdArgs(tex, 1);
+      if (a) {
+        s.classList.add('soft');
+        const n = parseInt(a[0], 10);
+        if (n >= 1 && n <= 20 && String(n) === a[0].trim()) {
+          s.textContent = String.fromCharCode(0x245f + n);
+        } else {
+          s.classList.add('ok-maru');
+          s.textContent = a[0];
+        }
+        return s;
+      }
+    }
+    if (/^\\yen\b/.test(tex)) { s.classList.add('soft'); s.textContent = '¥'; return s; }
+    s.textContent = rawLabel(tex);
     if (/^\\(texttt)/.test(tex)) s.classList.add('tt');
     if (/^\\(today|LaTeX|TeX)\b/.test(tex) || /^\\(textsf|textrm|textsc|mbox|text)\{/.test(tex)) s.classList.add('soft');
     return s;
@@ -4935,14 +5059,71 @@ const Wys = (() => {
     const d = el('button', 'bx-mv', '↓'); d.type = 'button'; d.dataset.mv = '1'; d.title = '下へ移動'; d.tabIndex = -1;
     w.append(u, d); return w;
   }
+  function parseXcolor(spec) {
+    if (!spec) return '';
+    const map = { red: '#c62828', blue: '#1d4ed8', green: '#15803d', orange: '#d97706', purple: '#6d28d9', violet: '#6d28d9', gray: '#6b7280', grey: '#6b7280', brown: '#78350f', cyan: '#0e7490', teal: '#0f766e', magenta: '#be185d', black: '#1f2937', white: '#ffffff', yellow: '#ca8a04' };
+    const parts = String(spec).trim().split('!');
+    const c1 = map[parts[0].toLowerCase()] || parts[0];
+    if (parts.length === 1) return c1;
+    const pct = Math.max(0, Math.min(100, parseFloat(parts[1]) || 50));
+    const c2 = parts[2] ? (map[parts[2].toLowerCase()] || parts[2]) : '#ffffff';
+    return `color-mix(in srgb, ${c1} ${pct}%, ${c2})`;
+  }
+  function extractTcbKey(optStr, key) {
+    if (!optStr) return '';
+    const re = new RegExp('(?:^|,)\s*' + key + '\s*=\s*');
+    const m = re.exec(optStr);
+    if (!m) return '';
+    let i = m.index + m[0].length;
+    if (optStr[i] === '{') {
+      const e = T.matchBrace(optStr, i, '{', '}');
+      return optStr.slice(i + 1, e);
+    }
+    let e = i;
+    while (e < optStr.length && optStr[e] !== ',') e++;
+    return optStr.slice(i, e).trim();
+  }
   function boxBlock(b) {
-    const d = el('div', 'box box-' + b.env); d.contentEditable = 'false'; d.dataset.env = b.env;
+    const isTcb = DocModel.isTcbEnv(b.env);
+    const isThm = !isTcb && DocModel.isThmEnv(b.env);
+    let cls = 'box box-' + b.env;
+    if (isTcb) cls += ' box-tcb';
+    else if (isThm) {
+      cls += ' box-thm';
+      if (DocModel.THM_SOL_STYLE && DocModel.THM_SOL_STYLE.has(b.env)) cls += ' box-thm-sol';
+      else if (DocModel.THM_DEF_STYLE && DocModel.THM_DEF_STYLE.has(b.env)) cls += ' box-thm-def';
+    }
+    const d = el('div', cls); d.contentEditable = 'false'; d.dataset.env = b.env;
     if (b.label) d.dataset.label = b.label; if (b.join) d.dataset.join = '1';
+    if (b.pos) d.dataset.pos = b.pos;
     const head = el('div', 'boxhead');
-    head.appendChild(el('span', 'boxname', BOXNAME[b.env] || b.env));
-    if (DocModel.THM[b.env] || b.env === 'proof') {
-      const opt = el('span', 'boxopt'); opt.contentEditable = 'true'; opt.dataset.ph = '（題名を書けます）';
+    if (isTcb) {
+      d.dataset.tcbOpt = b.tcbOpt || '';
+      const cf = parseXcolor(extractTcbKey(b.tcbOpt, 'colframe'));
+      const cb = parseXcolor(extractTcbKey(b.tcbOpt, 'colback'));
+      const ct = parseXcolor(extractTcbKey(b.tcbOpt, 'coltitle'));
+      if (cf) d.style.setProperty('--tcb-frame', cf);
+      if (cb) d.style.setProperty('--tcb-back', cb);
+      if (ct) d.style.setProperty('--tcb-title', ct);
+      const tTitle = extractTcbKey(b.tcbOpt, 'title');
+      if (tTitle) {
+        const opt = el('span', 'boxopt');
+        inlineToDom(DocModel.inlineFromTex(tTitle), opt);
+        head.appendChild(opt);
+      } else {
+        head.classList.add('tcb-notitle');
+        head.appendChild(el('span', 'boxname', DocModel.getThmLabel(b.env) || b.env));
+      }
+    } else if (b.env === 'itembox') {
+      head.appendChild(el('span', 'boxname', 'itembox'));
+      const opt = el('span', 'boxopt'); opt.contentEditable = 'true'; opt.dataset.ph = '（見出し）';
       inlineToDom(b.opt || [], opt); head.appendChild(opt);
+    } else {
+      head.appendChild(el('span', 'boxname', DocModel.getThmLabel(b.env) || BOXNAME[b.env] || b.env));
+      if (isThm || b.env === 'proof') {
+        const opt = el('span', 'boxopt'); opt.contentEditable = 'true'; opt.dataset.ph = '（題名を書けます）';
+        inlineToDom(b.opt || [], opt); head.appendChild(opt);
+      }
     }
     head.appendChild(delBtn());
     const body = el('div', 'boxbody'); body.contentEditable = 'true';
@@ -4955,7 +5136,13 @@ const Wys = (() => {
   function boxFromEl(d) {
     const b = { t: 'box', env: d.dataset.env };
     if (d.dataset.label) b.label = d.dataset.label; if (d.dataset.join) b.join = true;
-    const opt = d.querySelector(':scope > .boxhead > .boxopt'); if (opt) { const o = trim(readInline(opt)); if (o.length) b.opt = o; }
+    if (d.dataset.pos) b.pos = d.dataset.pos;
+    if (d.dataset.tcbOpt != null) {
+      b.tcbOpt = d.dataset.tcbOpt;
+    } else {
+      const opt = d.querySelector(':scope > .boxhead > .boxopt');
+      if (opt) { const o = trim(readInline(opt)); if (o.length) b.opt = o; }
+    }
     b.blocks = readBlocks(d.querySelector(':scope > .boxbody'));
     return b;
   }
@@ -5323,7 +5510,11 @@ const Wys = (() => {
     const tc = {};
     page.querySelectorAll('#wys .box').forEach(b => {
       const env = b.dataset.env; const nm = b.querySelector(':scope > .boxhead > .boxname');
-      if (DocModel.THM[env]) { tc[env] = (tc[env] || 0) + 1; nm.textContent = DocModel.THM[env] + ' ' + tc[env]; if (b.dataset.label) labels[b.dataset.label] = String(tc[env]); }
+      if (nm && DocModel.isThmEnv(env) && !DocModel.isTcbEnv(env)) {
+        const lbl = DocModel.getThmLabel(env);
+        if (DocModel.isThmStarred(env)) { nm.textContent = lbl; }
+        else { tc[env] = (tc[env] || 0) + 1; nm.textContent = lbl + ' ' + tc[env]; if (b.dataset.label) labels[b.dataset.label] = String(tc[env]); }
+      }
     });
     // 脚注・文献
     let fnn = 0; page.querySelectorAll('#wys .fn, .titleblock .fn').forEach(f => { fnn++; f.textContent = String(fnn); });
@@ -8467,6 +8658,11 @@ const TikzEditor = (() => {
     singleCodeFile.active = false; singleCodeFile.name = ""; singleCodeFile.readOnly = false;
     ta.readOnly = false;
     const titleEl = $("#srcPaneTitle"); if (titleEl) titleEl.textContent = "LaTeX";
+    if (typeof DocModel.setCustomEnvs === 'function') {
+      const bd0 = DocModel.findUncommented(tex, '\\begin{document}', 0);
+      const rawP = bd0 >= 0 ? tex.slice(0, bd0) : '';
+      DocModel.setCustomEnvs(typeof resolveEffectivePreamble === 'function' ? resolveEffectivePreamble(rawP) : rawP);
+    }
     const doc = DocModel.texToDoc(tex);
     meta = { preamble: doc.preamble, tail: doc.tail, fragment: doc.fragment, maketitle: doc.maketitle };
     const macroSrc = (typeof collectAllMacroSources === 'function') ? collectAllMacroSources(doc.preamble) : (doc.preamble || '');
@@ -8936,6 +9132,11 @@ const TikzEditor = (() => {
     e.preventDefault();
     const ctx = caretContext();
     if (/\\[a-zA-Z]|\$/.test(t)) {
+      if (typeof DocModel.setCustomEnvs === 'function') {
+        const bd0 = DocModel.findUncommented(t, '\\begin{document}', 0);
+        const rawP = bd0 >= 0 ? t.slice(0, bd0) : '';
+        DocModel.setCustomEnvs(typeof resolveEffectivePreamble === 'function' ? resolveEffectivePreamble(rawP) : rawP);
+      }
       const doc = DocModel.texToDoc(t);
       const blocks = doc.blocks;
       if (blocks.length === 1 && blocks[0].t === 'p' || !ctx.inMain) {
@@ -10228,6 +10429,7 @@ const TikzEditor = (() => {
     }
     Wys.setExternalBib(bibAll);
     MathCore.setMacros(DocModel.extractMacros(collectAllMacroSources(meta.preamble)));
+    if (typeof DocModel.setCustomEnvs === 'function') DocModel.setCustomEnvs(resolveEffectivePreamble(meta.preamble));
   }
   function syncProjectCurrent(tex) {
     if (!project.active || project.combinedMode || !project.currentPath) return;
