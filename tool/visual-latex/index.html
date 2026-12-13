@@ -1085,7 +1085,12 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
 .pg-fn-area .mq { font-size: 1.0em; }
 .page.paged > .fnfoot { display: none !important; }
 body.has-paged .fnrail { display: none !important; }
-@media print { .page.paged { background: #ffffff !important; } .page-sheets { display: none !important; } #wys > [data-pg-push] { margin-top: 0 !important; } }
+.page-masks { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.pg-gap-mask { position: absolute; left: -6px; right: -6px; background: var(--bg); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .06), inset 0 -1px 2px rgba(0, 0, 0, .04); }
+.pg-margin-mask { position: absolute; left: 0; right: 0; background: #ffffff; }
+.pg-margin-mask.pg-bot-mask::after { content: attr(data-pnum); position: absolute; left: 0; right: 0; bottom: var(--pg-fbot, 22px); text-align: center; font-family: var(--serif); font-size: 0.86em; color: #555; pointer-events: none; }
+.pg-margin-mask.pg-top-mask .pg-tag { position: absolute; top: 8px; right: 12px; font-family: var(--ui); font-size: 10px; color: #a0a6ad; letter-spacing: .03em; user-select: none; }
+@media print { .page.paged { background: #ffffff !important; } .page-sheets, .page-masks { display: none !important; } #wys [data-pg-push] { margin-top: 0 !important; } }
 .splice-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 12px; background: #f2f7f6; border-bottom: 1px solid #c5dfd9; font-size: 12px; color: #1c4a46; flex: none; }
 .splice-banner .sp-title { font-weight: 700; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .splice-banner .sp-stat { font-size: 11.5px; color: var(--sub); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1254,6 +1259,7 @@ body.has-paged .fnrail { display: none !important; }
       </div>
       <article class="page" id="page">
         <div class="page-sheets" id="pageSheets" aria-hidden="true"></div>
+        <div class="page-masks" id="pageMasks" aria-hidden="true"></div>
         <div class="titleblock" contenteditable="false">
           <div class="t-title" data-f="title" contenteditable="true" data-ph="タイトル"></div>
           <div class="t-author" data-f="author" contenteditable="true" data-ph="著者"></div>
@@ -8453,8 +8459,9 @@ const TikzEditor = (() => {
   }
   function syncPseudoPages() {
     const sheetsEl = $("#pageSheets");
+    const masksEl = $("#pageMasks");
     if (!sheetsEl) return;
-    wys.querySelectorAll(":scope > [data-pg-push]").forEach(el => {
+    wys.querySelectorAll("[data-pg-push]").forEach(el => {
       el.style.marginTop = "";
       delete el.dataset.pgPush;
     });
@@ -8465,6 +8472,7 @@ const TikzEditor = (() => {
       page.style.paddingTop = "";
       page.style.paddingBottom = "";
       sheetsEl.replaceChildren();
+      if (masksEl) masksEl.replaceChildren();
       return;
     }
     const rawPre = (meta && meta.preamble) || (typeof project !== "undefined" && project.active && project.mainPreamble) || "";
@@ -8479,6 +8487,7 @@ const TikzEditor = (() => {
     const padT = Math.max(20, Math.min(Math.round(pageH * 0.2), Math.round(marginTpt * pxPerPt)));
     const padB = Math.max(24, Math.min(Math.round(pageH * 0.2), Math.round(marginBpt * pxPerPt)));
     const GAP = 24;
+    const stride = pageH + GAP;
     const bodyH = Math.max(120, pageH - padT - padB);
     const opticalScale = 0.9504;
     const baseFontPx = Math.max(8.5, Math.min(22, fontPt * pxPerPt * opticalScale));
@@ -8494,11 +8503,16 @@ const TikzEditor = (() => {
     allFns.forEach((f, idx) => fnNumMap.set(f, idx + 1));
 
     const pageFns = new Map(); // pageIdx -> Array<{el, num}>
+    const seenFns = new Set();
     const addPageFns = (pIdx, list) => {
-      if (!list.length) return;
+      if (!list || !list.length) return;
       if (!pageFns.has(pIdx)) pageFns.set(pIdx, []);
       const arr = pageFns.get(pIdx);
-      for (const f of list) arr.push({ el: f, num: fnNumMap.get(f) || (arr.length + 1) });
+      for (const f of list) {
+        if (seenFns.has(f)) continue;
+        seenFns.add(f);
+        arr.push({ el: f, num: fnNumMap.get(f) || (arr.length + 1) });
+      }
     };
     const estFnBlockH = (list) => {
       if (!showPageFns || !list || !list.length) return 0;
@@ -8511,89 +8525,193 @@ const TikzEditor = (() => {
       return Math.round(16 + lines * baseFontPx * 0.82 * 1.55);
     };
 
-    // Titleblock footnotes belong to Page 0
     const tbEl = page.querySelector(".titleblock");
     if (tbEl && !tbEl.hidden) addPageFns(0, [...tbEl.querySelectorAll(".fn")]);
 
     const pageTop = page.getBoundingClientRect().top;
     let curPage = 0;
     let forceBreak = false;
-    const children = [...wys.children];
-    for (const el of children) {
-      if (el.classList.contains("raw") && /^\\(newpage|clearpage|cleardoublepage|pagebreak)\b/.test((el.dataset.tex || "").trim())) {
-        forceBreak = true;
-        continue;
+
+    const pushDown = (el, targetTop, curRelTop) => {
+      const delta = Math.ceil(targetTop - curRelTop);
+      if (delta <= 0) return false;
+      const baseMt = parseFloat(getComputedStyle(el).marginTop) || 0;
+      el.style.marginTop = (baseMt + delta) + "px";
+      el.dataset.pgPush = "1";
+      return true;
+    };
+
+    const getBreakableChildren = (el) => {
+      if (el.classList.contains("box")) {
+        const body = el.querySelector(":scope > .boxbody");
+        if (body && body.children.length >= 1) {
+          if (body.children.length >= 2) return [...body.children];
+          const only = body.children[0];
+          if (only && (only.tagName === "UL" || only.tagName === "OL" || only.classList.contains("box"))) return [only];
+        }
       }
+      if ((el.tagName === "UL" || el.tagName === "OL") && el.children.length >= 2) {
+        return [...el.children];
+      }
+      return null;
+    };
+
+    const layoutBlock = (el, depth) => {
+      if (el.classList.contains("pb") || (el.classList.contains("raw") && /^\\(newpage|clearpage|cleardoublepage|pagebreak)\b/.test((el.dataset.tex || "").trim()))) {
+        forceBreak = true;
+        return;
+      }
+      let r = el.getBoundingClientRect();
+      if (r.height <= 0 && r.width <= 0) return;
+      let relTop = r.top - pageTop;
+      let relBot = r.bottom - pageTop;
+      let h = r.height;
+
+      while (relTop >= (curPage + 1) * stride) curPage++;
+      let pageStart = curPage * stride;
+
+      // If this block landed inside the previous page's gap or current page's top margin, push it cleanly to padT
+      if (relTop < pageStart + padT - 1) {
+        if (pushDown(el, pageStart + padT, relTop)) {
+          r = el.getBoundingClientRect();
+          relTop = r.top - pageTop;
+          relBot = r.bottom - pageTop;
+          h = r.height;
+        }
+      }
+
       const elFns = [...el.querySelectorAll(".fn")];
-      const r = el.getBoundingClientRect();
-      const relTop = r.top - pageTop;
-      const relBot = r.bottom - pageTop;
-      const h = r.height;
-      while (relTop >= (curPage + 1) * (pageH + GAP)) curPage++;
-      const pageStart = curPage * (pageH + GAP);
       const curList = pageFns.get(curPage) || [];
       const candList = elFns.length ? curList.concat(elFns.map(f => ({ el: f, num: fnNumMap.get(f) || 1 }))) : curList;
       const reservedFnH = estFnBlockH(candList);
       const limitY = pageStart + pageH - padB - reservedFnH;
-      if (forceBreak || (relBot > limitY && h < bodyH * 0.92 && relTop > pageStart + padT + 4)) {
+
+      if (forceBreak) {
         curPage++;
         forceBreak = false;
-        const targetTop = curPage * (pageH + GAP) + padT;
-        const delta = Math.max(0, Math.ceil(targetTop - relTop));
-        if (delta > 0) {
-          const baseMt = parseFloat(getComputedStyle(el).marginTop) || 0;
-          el.style.marginTop = (baseMt + delta) + "px";
-          el.dataset.pgPush = "1";
+        pageStart = curPage * stride;
+        pushDown(el, pageStart + padT, relTop);
+        r = el.getBoundingClientRect();
+        relTop = r.top - pageTop;
+        relBot = r.bottom - pageTop;
+        h = r.height;
+      }
+
+      const nextLimitY = pageStart + pageH - padB - estFnBlockH(pageFns.get(curPage) || []);
+      const effLimitY = Math.min(limitY, nextLimitY);
+
+      if (relBot > effLimitY) {
+        const sub = depth < 3 ? getBreakableChildren(el) : null;
+        const nearBottomOrphan = el.classList.contains("box") && (effLimitY - relTop < 52) && (relTop > pageStart + padT + 8);
+        if (sub && !nearBottomOrphan && (h > bodyH * 0.42 || relTop <= pageStart + padT + 14)) {
+          for (const ch of sub) layoutBlock(ch, depth + 1);
+          return;
+        }
+        if (relTop > pageStart + padT + 4 && h <= bodyH * 0.96) {
+          curPage++;
+          pageStart = curPage * stride;
+          pushDown(el, pageStart + padT, relTop);
+          r = el.getBoundingClientRect();
+          relTop = r.top - pageTop;
+          relBot = r.bottom - pageTop;
+          // If still overflowing a whole page and breakable, split inside on the new page
+          if (sub && relBot > pageStart + pageH - padB) {
+            for (const ch of sub) layoutBlock(ch, depth + 1);
+            return;
+          }
+        } else if (sub) {
+          for (const ch of sub) layoutBlock(ch, depth + 1);
+          return;
         }
       }
-      addPageFns(curPage, elFns);
-    }
+
+      // Assign each footnote inside this block to its actual visual page
+      for (const f of elFns) {
+        const fp = Math.max(0, Math.floor((f.getBoundingClientRect().top - pageTop) / stride));
+        addPageFns(fp, [f]);
+      }
+      // Advance curPage if this indivisible tall block spanned into later pages
+      const endPage = Math.max(curPage, Math.floor(Math.max(0, relBot - 2) / stride));
+      if (endPage > curPage) curPage = endPage;
+    };
+
+    for (const el of [...wys.children]) layoutBlock(el, 0);
 
     const lastChild = wys.lastElementChild;
     const maxRelBot = Math.max(
       pageH,
       lastChild ? (lastChild.getBoundingClientRect().bottom - pageTop + padB) : pageH
     );
-    const totalPages = Math.max(curPage + 1, Math.min(80, Math.ceil((maxRelBot + GAP - 2) / (pageH + GAP))));
+    const totalPages = Math.max(curPage + 1, Math.min(80, Math.ceil((maxRelBot + GAP - 2) / stride)));
     page.style.minHeight = (totalPages * pageH + (totalPages - 1) * GAP) + "px";
 
     const fbot = Math.max(10, Math.round(padB * 0.36)) + "px";
     const frag = document.createDocumentFragment();
+    const maskFrag = document.createDocumentFragment();
     for (let p = 0; p < totalPages; p++) {
+      const pTop = p * stride;
       const sh = document.createElement("div");
       sh.className = "pg-sheet";
-      sh.style.top = (p * (pageH + GAP)) + "px";
+      sh.style.top = pTop + "px";
       sh.style.height = pageH + "px";
       sh.style.setProperty("--pg-fbot", fbot);
       sh.dataset.pnum = String(p + 1);
-      const tag = document.createElement("span");
-      tag.className = "pg-tag";
-      tag.textContent = `${paperName} · ${p + 1} / ${totalPages}`;
-      sh.appendChild(tag);
-
-      const pf = pageFns.get(p);
-      if (showPageFns && pf && pf.length) {
-        const fnArea = document.createElement("div");
-        fnArea.className = "pg-fn-area";
-        fnArea.style.left = padL + "px";
-        fnArea.style.right = padR + "px";
-        fnArea.style.bottom = padB + "px";
-        for (const item of pf) {
-          const it = mk("div", "fnitem");
-          it.appendChild(mk("span", "fnnum", String(item.num)));
-          if (typeof fnContent === "function") fnContent(item.el, it);
-          else it.appendChild(document.createTextNode(item.el.dataset.tex || ""));
-          it.title = "クリックで脚注を編集";
-          it.addEventListener("click", ev => { ev.stopPropagation(); if (typeof editFootnote === "function") editFootnote(item.el); });
-          it.addEventListener("mouseenter", () => { if (typeof fnHot === "function") fnHot(item.el, it, true); });
-          it.addEventListener("mouseleave", () => { if (typeof fnHot === "function") fnHot(item.el, it, false); });
-          fnArea.appendChild(it);
-        }
-        sh.appendChild(fnArea);
-      }
       frag.appendChild(sh);
+
+      if (masksEl) {
+        // Top margin mask + page tag (clips any spanning box background cleanly at padT)
+        const topMask = document.createElement("div");
+        topMask.className = "pg-margin-mask pg-top-mask";
+        topMask.style.top = pTop + "px";
+        topMask.style.height = Math.max(0, padT - 2) + "px";
+        const tag = document.createElement("span");
+        tag.className = "pg-tag";
+        tag.textContent = `${paperName} · ${p + 1} / ${totalPages}`;
+        topMask.appendChild(tag);
+        maskFrag.appendChild(topMask);
+
+        // Bottom margin mask + page number + clickable footnotes above spanning box backgrounds
+        const pf = pageFns.get(p);
+        const fnH = (showPageFns && pf && pf.length) ? estFnBlockH(pf) : 0;
+        const botMask = document.createElement("div");
+        botMask.className = "pg-margin-mask pg-bot-mask";
+        botMask.style.top = (pTop + pageH - padB - fnH) + "px";
+        botMask.style.height = (padB + fnH) + "px";
+        botMask.style.setProperty("--pg-fbot", fbot);
+        botMask.dataset.pnum = String(p + 1);
+        if (showPageFns && pf && pf.length) {
+          const fnArea = document.createElement("div");
+          fnArea.className = "pg-fn-area";
+          fnArea.style.left = padL + "px";
+          fnArea.style.right = padR + "px";
+          fnArea.style.bottom = padB + "px";
+          for (const item of pf) {
+            const it = mk("div", "fnitem");
+            it.appendChild(mk("span", "fnnum", String(item.num)));
+            if (typeof fnContent === "function") fnContent(item.el, it);
+            else it.appendChild(document.createTextNode(item.el.dataset.tex || ""));
+            it.title = "クリックで脚注を編集";
+            it.addEventListener("click", ev => { ev.stopPropagation(); if (typeof editFootnote === "function") editFootnote(item.el); });
+            it.addEventListener("mouseenter", () => { if (typeof fnHot === "function") fnHot(item.el, it, true); });
+            it.addEventListener("mouseleave", () => { if (typeof fnHot === "function") fnHot(item.el, it, false); });
+            fnArea.appendChild(it);
+          }
+          botMask.appendChild(fnArea);
+        }
+        maskFrag.appendChild(botMask);
+
+        // Inter-page desk gap mask (cleanly separates sheets even if a colored box spans across pages)
+        if (p < totalPages - 1) {
+          const gapMask = document.createElement("div");
+          gapMask.className = "pg-gap-mask";
+          gapMask.style.top = (pTop + pageH) + "px";
+          gapMask.style.height = GAP + "px";
+          maskFrag.appendChild(gapMask);
+        }
+      }
     }
     sheetsEl.replaceChildren(frag);
+    if (masksEl) masksEl.replaceChildren(maskFrag);
   }
   function syncPreviewTypography() {
     if (isViewingNonTex()) {
