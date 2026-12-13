@@ -8837,6 +8837,13 @@ const TikzEditor = (() => {
   function syncFromWys() {
     clearTimeout(wysT);
     if (isViewingNonTex()) return;
+    if (typeof project !== 'undefined' && project.active) {
+      if (project.viewingBinaryFile) return;
+      if (project.pinMainPreview && wys.contentEditable !== 'true') {
+        if (typeof syncProjectCurrent === 'function') syncProjectCurrent(ta.value);
+        return;
+      }
+    }
     ensureBody();
     const d = Wys.read(page);
     const doc = Object.assign({}, meta, d);
@@ -10371,7 +10378,27 @@ const TikzEditor = (() => {
       toast(okMsg);
     } catch (e) { toast('保存できませんでした。コピーをお使いください'); }
   }
-  $('#btnDownload').addEventListener('click', () => { syncFromWys(); const fn = project.active && project.currentPath ? project.currentPath.split('/').pop() : (singleCodeFile.active ? singleCodeFile.name : ((docName.value || 'report') + '.tex')); saveFile(fn, ta.value, fn + ' を保存しました', 'text/plain;charset=utf-8'); });
+  $('#btnDownload').addEventListener('click', () => {
+    if (project.active && project.currentPath) {
+      const f = project.files.get(project.currentPath);
+      const fn = project.currentPath.split('/').pop() || 'file.tex';
+      if (f && (project.viewingBinaryFile || f.kind === 'bin' || (f.kind === 'image' && !f.isSvg))) {
+        if (f.bytes) saveFile(fn, new Blob([f.bytes]), fn + ' を保存しました');
+        else toast('保存できるデータがありません');
+        return;
+      }
+      if (!project.combinedMode) {
+        if (!project.pinMainPreview && !project.editingCodeFile) syncFromWys();
+        syncProjectCurrent(ta.value);
+      }
+      const txt = (f && typeof f.text === 'string') ? f.text : ta.value;
+      saveFile(fn, txt, fn + ' を保存しました', 'text/plain;charset=utf-8');
+      return;
+    }
+    syncFromWys();
+    const fn = singleCodeFile.active ? singleCodeFile.name : ((docName.value || 'report') + '.tex');
+    saveFile(fn, ta.value, fn + ' を保存しました', 'text/plain;charset=utf-8');
+  });
   $('#btnExport').addEventListener('click', () => saveFile((docName.value || 'report') + '.html', exportHtml(), 'HTML を保存しました。ブラウザで開いて印刷すると PDF にできます', 'text/html;charset=utf-8'));
   function exportHtml() {
     const css = [...document.styleSheets].map(s => { try { return [...s.cssRules].map(r => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n');
@@ -10806,6 +10833,7 @@ const TikzEditor = (() => {
         $('#tbCombine').classList.add('on');
         $('#combineBanner').hidden = true;
         openProjectFile(mainPath, true);
+        scheduleSave();
         toast(`プロジェクト「${project.name}」を開きました（.tex ${texPaths.length} 件）`, 3200);
       };
 
@@ -10839,6 +10867,7 @@ const TikzEditor = (() => {
     const titleEl = $('#srcPaneTitle'); if (titleEl) titleEl.textContent = 'LaTeX';
     $('#srcFileTag').textContent = '自動で生成・直接編集OK';
     wys.contentEditable = 'true';
+    if (typeof projectDB !== 'undefined') projectDB.clear();
   }
 
   function updateSrcFileSel() {
@@ -10891,6 +10920,7 @@ const TikzEditor = (() => {
     else openProjectFile(path, true);
     renderProjectTree();
     updateSrcFileSel();
+    scheduleSave();
     toast(`「${path}」を MAIN プレビューに設定しました`);
   }
   function openProjectFile(path, noSyncPrev, forceSource) {
@@ -11149,16 +11179,23 @@ const TikzEditor = (() => {
   }
 
   async function downloadProjectZip() {
-    if (!project.combinedMode) { syncFromWys(); syncProjectCurrent(ta.value); }
+    if (project.active) {
+      if (!project.combinedMode && !project.viewingBinaryFile) {
+        if (!project.pinMainPreview && !project.editingCodeFile) syncFromWys();
+        syncProjectCurrent(ta.value);
+      }
+    } else if (!project.combinedMode) {
+      syncFromWys();
+    }
     const entries = [];
     const enc = new TextEncoder();
     if (project.active) {
       for (const [p, f] of project.files.entries()) {
-        if (f.kind === 'tex' || f.kind === 'code') entries.push({ name: p, bytes: enc.encode(f.text || '') });
+        if (f.kind === 'tex' || f.kind === 'code' || (f.kind === 'image' && f.isSvg)) entries.push({ name: p, bytes: enc.encode(f.text || '') });
         else if (f.bytes) entries.push({ name: p, bytes: f.bytes });
       }
       const blob = ZipUtil.zip(entries);
-      saveFile((project.name || docName.value || 'project') + '.zip', blob, 'プロジェクトを ZIP で保存しました', 'application/zip');
+      saveFile((project.name || docName.value || 'project') + '.zip', blob, `プロジェクトを ZIP で保存しました（${entries.length} 件）`, 'application/zip');
     } else {
       const base = (docName.value || 'report').replace(/\.tex$/i, '');
       entries.push({ name: base + '.tex', bytes: enc.encode(ta.value) });
@@ -14800,13 +14837,135 @@ const TikzEditor = (() => {
   })();
 
   /* ---------------- 保存・状態 ---------------- */
+  const projectDB = (() => {
+    const DB_NAME = 'vl_project_state_v1', STORE = 'state', KEY = 'current';
+    let dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+      dbp = new Promise(resolve => {
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE); };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+      return dbp;
+    }
+    return {
+      async save(snap) {
+        const db = await open();
+        if (!db) return false;
+        return new Promise(resolve => {
+          try {
+            const tx = db.transaction(STORE, 'readwrite');
+            tx.objectStore(STORE).put(snap, KEY);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (_) { resolve(false); }
+        });
+      },
+      async load() {
+        const db = await open();
+        if (!db) return null;
+        return new Promise(resolve => {
+          try {
+            const tx = db.transaction(STORE, 'readonly');
+            const req = tx.objectStore(STORE).get(KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (_) { resolve(null); }
+        });
+      },
+      async clear() {
+        const db = await open();
+        if (!db) return;
+        try { db.transaction(STORE, 'readwrite').objectStore(STORE).delete(KEY); } catch (_) {}
+      }
+    };
+  })();
+
+  function serializeProjectState() {
+    const items = [];
+    for (const [p, f] of project.files.entries()) {
+      items.push({
+        path: p,
+        kind: f.kind,
+        text: typeof f.text === 'string' ? f.text : undefined,
+        isSvg: !!f.isSvg,
+        bytes: f.bytes ? new Uint8Array(f.bytes) : null
+      });
+    }
+    return {
+      name: project.name || docName.value || 'project',
+      rootPrefix: project.rootPrefix || '',
+      mainPath: project.mainPath || '',
+      currentPath: project.currentPath || project.mainPath || '',
+      pinMainPreview: project.pinMainPreview !== false,
+      files: items
+    };
+  }
+
+  function restoreProjectState(snap) {
+    if (!snap || !Array.isArray(snap.files) || !snap.files.length) return false;
+    const files = new Map();
+    for (const it of snap.files) {
+      const bytes = it.bytes ? (it.bytes instanceof Uint8Array ? it.bytes : new Uint8Array(it.bytes)) : null;
+      const obj = { kind: it.kind };
+      if (typeof it.text === 'string') obj.text = it.text;
+      if (bytes) obj.bytes = bytes;
+      if (it.kind === 'image') {
+        obj.isSvg = !!it.isSvg;
+        if (bytes) obj.dataUrl = bytesToDataUrl(bytes, mimeForImg(it.path));
+        if (obj.dataUrl) Wys.images.set(it.path, obj.dataUrl);
+      }
+      files.set(it.path, obj);
+    }
+    const mainPath = files.has(snap.mainPath) ? snap.mainPath : ([...files.keys()].find(p => files.get(p).kind === 'tex') || [...files.keys()][0]);
+    if (!mainPath) return false;
+    project.active = true;
+    project.name = snap.name || 'project';
+    project.rootPrefix = snap.rootPrefix || '';
+    project.files = files;
+    project.mainPath = mainPath;
+    project.combinedMode = false;
+    project.pinMainPreview = snap.pinMainPreview !== false;
+    project.mainExpandedTex = '';
+    const mainText = (files.get(mainPath) && files.get(mainPath).text) || '';
+    const bd = DocModel.findUncommented(mainText, '\\begin{document}', 0);
+    project.mainPreamble = bd >= 0 ? mainText.slice(0, bd) : '';
+    refreshProjectMetadata();
+    docName.value = project.name;
+    $('#tbProj').hidden = false;
+    $('#tbCombine').hidden = false;
+    $('#projBar').hidden = false;
+    $('#chkCombine').checked = project.pinMainPreview;
+    $('#tbCombine').classList.toggle('on', project.pinMainPreview);
+    $('#combineBanner').hidden = true;
+    const openPath = files.has(snap.currentPath) ? snap.currentPath : mainPath;
+    openProjectFile(openPath, true);
+    $('#stSave').textContent = `✓ 前回のプロジェクトを復元しました（${files.size}件）`;
+    return true;
+  }
+
   let saveT = 0;
   function markDirty() { $('#stSave').textContent = '…'; }
   function scheduleSave() {
     clearTimeout(saveT);
-    saveT = setTimeout(() => {
+    saveT = setTimeout(async () => {
+      if (project.active) {
+        if (!project.viewingBinaryFile && !project.combinedMode) syncProjectCurrent(ta.value);
+        const snap = serializeProjectState();
+        const okDb = await projectDB.save(snap);
+        const mainText = (project.files.get(project.mainPath) && project.files.get(project.mainPath).text) || '';
+        store.set({ src: mainText, name: project.name || docName.value, docId: curDocId, settings, hasProject: true });
+        $('#stSave').textContent = okDb ? `✓ プロジェクト全体を自動保存（${project.files.size}件）` : '自動保存できません（ZIP保存をお使いください）';
+        return;
+      }
       syncCurrentToDocList();
-      const ok = store.set({ src: ta.value, name: docName.value, docId: curDocId, settings });
+      projectDB.clear();
+      const ok = store.set({ src: ta.value, name: docName.value, docId: curDocId, settings, hasProject: false });
       $('#stSave').textContent = ok ? '✓ このブラウザに自動保存' : '自動保存できません（コピーで保存してください）';
     }, 500);
   }
@@ -14823,6 +14982,9 @@ const TikzEditor = (() => {
   /* ---------------- 起動 ---------------- */
   const initial = saved.src != null ? saved.src : SAMPLE;
   loadTex(initial);
+  if (saved.hasProject) {
+    projectDB.load().then(snap => { if (snap) restoreProjectState(snap); }).catch(() => {});
+  }
   setView(window.innerWidth <= 860 && settings.view === 'split' ? 'edit' : settings.view);
   if (typeof TeXLiveSplice !== 'undefined' && !isViewingNonTex() && (ta.value || '').trim()) {
     const startSplice = () => setTimeout(() => TeXLiveSplice.setActive(true, { autoWhole: true, silentOnNetworkErr: true }), 400);
