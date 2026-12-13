@@ -1,0 +1,2290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TeX Memo Pad — Visual LaTeX Lite</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.__onKatexLoaded && window.__onKatexLoaded()"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathlive@0.101.0/dist/mathlive.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" onload="window.__onLucideLoaded && window.__onLucideLoaded()"></script>
+  <style>
+    :root {
+      --bg-app: #f6f7f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f3f6;
+      --bg-hover: #e8ecf2;
+      --border-color: #e2e6ed;
+      --text-primary: #181c24;
+      --text-secondary: #5a6475;
+      --text-muted: #8b95a5;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --math-bg: transparent;
+      --math-hover: transparent;
+      --math-active-ring: #2563eb;
+      --kbd-bg: #eef1f6;
+      --kbd-key: #ffffff;
+      --kbd-key-hover: #f8fafc;
+      --kbd-key-active: #dbeafe;
+      --kbd-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+
+    html[data-theme="dark"] {
+      --bg-app: #0f131a;
+      --bg-surface: #171c26;
+      --bg-subtle: #1e2533;
+      --bg-hover: #273042;
+      --border-color: #2b3548;
+      --text-primary: #edf1f7;
+      --text-secondary: #a1aec4;
+      --text-muted: #6f7c94;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.35);
+      --math-bg: transparent;
+      --math-hover: transparent;
+      --math-active-ring: #60a5fa;
+      --kbd-bg: #121721;
+      --kbd-key: #1f2736;
+      --kbd-key-hover: #2a3447;
+      --kbd-key-active: #1e3a5f;
+      --kbd-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    html[data-theme="sepia"] {
+      --bg-app: #f3ede0;
+      --bg-surface: #fbf8f1;
+      --bg-subtle: #efe8d8;
+      --bg-hover: #e6dcc8;
+      --border-color: #dfd4bd;
+      --text-primary: #2d261d;
+      --text-secondary: #685c4c;
+      --text-muted: #928470;
+      --accent: #b45309;
+      --accent-soft: #fef3c7;
+      --accent-border: #fcd34d;
+      --math-bg: transparent;
+      --math-hover: transparent;
+      --math-active-ring: #b45309;
+      --kbd-bg: #ebe3d3;
+      --kbd-key: #fdfaf3;
+      --kbd-key-hover: #f5efe2;
+      --kbd-key-active: #fde68a;
+      --kbd-shadow: 0 1px 2px rgba(68, 52, 29, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app-surface { background: var(--bg-surface); }
+    .app-subtle { background: var(--bg-subtle); }
+    .app-border { border-color: var(--border-color); }
+    .text-main { color: var(--text-primary); }
+    .text-sub { color: var(--text-secondary); }
+    .text-dim { color: var(--text-muted); }
+
+    /* Editor Canvas */
+    #editorBody {
+      outline: none;
+      line-height: 1.9;
+      font-size: 16px;
+      min-height: 360px;
+      word-break: break-word;
+    }
+    #editorBody p, #editorBody div.memo-p {
+      margin: 0 0 0.75em 0;
+    }
+    #editorBody h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin: 1.25em 0 0.5em 0;
+      padding-bottom: 0.25em;
+      border-bottom: 1px solid var(--border-color);
+    }
+    #editorBody h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 1em 0 0.4em 0;
+    }
+    #editorBody ul {
+      list-style: disc;
+      padding-left: 1.5em;
+      margin: 0.4em 0 0.8em 0;
+    }
+    #editorBody li {
+      margin: 0.2em 0;
+    }
+    #editorBody:empty::before {
+      content: "ここにテキストを入力…  「$」キーまたは上のボタンで数式をその場で挿入できます";
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Inline & Display Math Chips */
+    .tex-math-node {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      padding: 1px 2px;
+      margin: 0 1px;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .tex-math-node:hover {
+      background: var(--math-hover);
+      border-color: var(--accent-border);
+    }
+    .tex-math-node.display-math {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      padding: 12px 16px;
+      margin: 12px 0;
+      border-radius: 10px;
+      min-height: 52px;
+    }
+    .tex-math-node.editing {
+      background: transparent;
+      border-color: var(--math-active-ring);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      padding: 2px 6px;
+      cursor: text;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .tex-math-node.display-math.editing {
+      padding: 10px 14px;
+    }
+    .tex-math-node .katex {
+      font-size: 1.08em;
+    }
+    .tex-math-node.display-math .katex {
+      font-size: 1.2em;
+    }
+    .tex-math-placeholder {
+      font-size: 0.85em;
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 0 4px;
+    }
+
+    /* MathLive inline styling */
+    math-field.inline-math-field {
+      display: inline-block;
+      min-width: 44px;
+      max-width: 100%;
+      font-size: 1.12em;
+      padding: 2px 4px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-primary);
+      --caret-color: var(--accent);
+      --selection-background-color: var(--accent-soft);
+      --contains-highlight-background-color: var(--math-bg);
+      --text-font-family: inherit;
+    }
+    .tex-math-node.display-math math-field.inline-math-field {
+      width: 100%;
+      min-width: 120px;
+      font-size: 1.28em;
+      text-align: center;
+    }
+    math-field::part(virtual-keyboard-toggle),
+    math-field::part(menu-toggle) {
+      display: none;
+    }
+
+    /* Fallback input if MathLive unavailable */
+    .fallback-math-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+    }
+    .fallback-math-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.92em;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      outline: none;
+      min-width: 100px;
+    }
+
+    /* Docked On-Screen Math Keyboard */
+    #mathKeyboardDock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: var(--kbd-bg);
+      border-top: 1px solid var(--border-color);
+      box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.14);
+      transform: translateY(105%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    #mathKeyboardDock.open {
+      transform: translateY(0);
+    }
+
+    .kbd-key {
+      background: var(--kbd-key);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      box-shadow: var(--kbd-shadow);
+      min-height: 40px;
+      padding: 4px 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transition: background 0.1s ease, transform 0.06s ease;
+      overflow: hidden;
+    }
+    .kbd-key:hover {
+      background: var(--kbd-key-hover);
+      border-color: var(--accent-border);
+    }
+    .kbd-key:active {
+      background: var(--kbd-key-active);
+      transform: scale(0.96);
+    }
+    .kbd-key .katex {
+      font-size: 0.96em;
+      pointer-events: none;
+    }
+    .kbd-key.key-accent {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .kbd-key.key-muted {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .kbd-tab {
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 7px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .kbd-tab:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+    .kbd-tab.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    /* LaTeX Source Area */
+    #latexSourceArea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 13.5px;
+      line-height: 1.7;
+      tab-size: 2;
+      resize: none;
+      outline: none;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* Print styling */
+    @media print {
+      header, aside, #editorToolbar, #mathKeyboardDock, #sourcePane, #statusBar, #toastContainer {
+        display: none !important;
+      }
+      html, body, #mainContainer, #visualPane {
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #paperSheet {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      .tex-math-node {
+        background: transparent !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen">
+
+  <!-- Top Header -->
+  <header class="app-surface border-b app-border h-[52px] px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30">
+    <div class="flex items-center gap-2 min-w-0">
+      <a
+        href="https://sirius.sirius256asteria.workers.dev/tool/"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="ツールポータルに戻る"
+        class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-sub hover:text-main hover:bg-[var(--bg-hover)] transition shrink-0"
+      >
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span class="hidden md:inline">Tools</span>
+      </a>
+
+      <button
+        id="btnToggleSidebar"
+        type="button"
+        title="メモ一覧を開閉"
+        class="p-1.5 rounded-lg text-sub hover:text-main hover:bg-[var(--bg-hover)] transition shrink-0"
+      >
+        <i data-lucide="panel-left" class="w-4 h-4"></i>
+      </button>
+
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 rounded-lg bg-[var(--accent)] text-white flex items-center justify-center font-serif font-bold text-sm shrink-0 shadow-sm">
+          T
+        </div>
+        <div class="flex items-baseline gap-1.5 truncate">
+          <h1 class="font-bold text-sm sm:text-base tracking-tight truncate">TeX Memo Pad</h1>
+          <span class="hidden lg:inline text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)]">Visual LaTeX Lite</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- View Mode Segmented Control -->
+    <div class="flex items-center app-subtle p-0.5 rounded-lg border app-border shrink-0" role="tablist" aria-label="表示モード">
+      <button type="button" data-view="visual" class="view-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold transition">
+        エディタ
+      </button>
+      <button type="button" data-view="split" class="view-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold transition hidden sm:inline-flex">
+        分割
+      </button>
+      <button type="button" data-view="source" class="view-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold transition">
+        LaTeX
+      </button>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <button
+        id="btnCopyLatex"
+        type="button"
+        title="LaTeXソースをコピー"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent)] text-white hover:opacity-90 transition shadow-sm"
+      >
+        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">LaTeXコピー</span>
+      </button>
+
+      <div class="relative">
+        <button
+          id="btnExportMenu"
+          type="button"
+          title="書き出し・読み込み"
+          class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-sub hover:text-main hover:bg-[var(--bg-hover)] border app-border transition"
+        >
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">書き出し</span>
+        </button>
+        <div
+          id="exportDropdown"
+          class="hidden absolute right-0 mt-1.5 w-56 app-surface border app-border rounded-xl shadow-xl py-1.5 z-50 text-xs"
+        >
+          <button type="button" id="actCopyFullTex" class="w-full px-3 py-2 text-left hover:bg-[var(--bg-hover)] flex items-center gap-2">
+            <i data-lucide="file-code" class="w-3.5 h-3.5 text-sub"></i>
+            <span>完全な.texをコピー (ltjsarticle)</span>
+          </button>
+          <button type="button" id="actDownloadTex" class="w-full px-3 py-2 text-left hover:bg-[var(--bg-hover)] flex items-center gap-2">
+            <i data-lucide="file-down" class="w-3.5 h-3.5 text-sub"></i>
+            <span>.texファイルを保存</span>
+          </button>
+          <button type="button" id="actDownloadHtml" class="w-full px-3 py-2 text-left hover:bg-[var(--bg-hover)] flex items-center gap-2">
+            <i data-lucide="globe" class="w-3.5 h-3.5 text-sub"></i>
+            <span>HTMLとして保存 (KaTeX付)</span>
+          </button>
+          <button type="button" id="actPrintPdf" class="w-full px-3 py-2 text-left hover:bg-[var(--bg-hover)] flex items-center gap-2">
+            <i data-lucide="printer" class="w-3.5 h-3.5 text-sub"></i>
+            <span>印刷 / PDF保存</span>
+          </button>
+          <div class="my-1 border-t app-border"></div>
+          <button type="button" id="actImportTex" class="w-full px-3 py-2 text-left hover:bg-[var(--bg-hover)] flex items-center gap-2">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-sub"></i>
+            <span>.texファイルを読み込む</span>
+          </button>
+          <input type="file" id="fileImportInput" accept=".tex,.txt,.md" class="hidden" />
+        </div>
+      </div>
+
+      <button
+        id="btnCycleTheme"
+        type="button"
+        title="テーマ切替 (ライト / セピア / ダーク)"
+        class="p-1.5 rounded-lg text-sub hover:text-main hover:bg-[var(--bg-hover)] transition"
+      >
+        <i data-lucide="sun-moon" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div id="mainContainer" class="flex-1 flex min-h-0 relative overflow-hidden">
+
+    <!-- Memo Sidebar -->
+    <aside
+      id="memoSidebar"
+      class="app-surface border-r app-border w-64 shrink-0 flex flex-col z-20 transition-all duration-200 absolute sm:relative inset-y-0 left-0 -translate-x-full sm:translate-x-0"
+    >
+      <div class="p-2.5 border-b app-border flex items-center gap-1.5">
+        <button
+          id="btnNewMemo"
+          type="button"
+          class="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] hover:opacity-90 transition"
+        >
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>新規メモ</span>
+        </button>
+        <button
+          id="btnCloseSidebarMobile"
+          type="button"
+          class="sm:hidden p-1.5 rounded-lg text-sub hover:bg-[var(--bg-hover)]"
+          title="閉じる"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-2 border-b app-border">
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-dim absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            id="memoSearchInput"
+            type="text"
+            placeholder="メモを検索..."
+            class="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg app-subtle border app-border text-main placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+      </div>
+      <div id="memoList" class="flex-1 overflow-y-auto p-1.5 space-y-1"></div>
+    </aside>
+
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebarBackdrop" class="hidden fixed inset-0 bg-black/30 z-10 sm:hidden"></div>
+
+    <!-- Editor + Source Split Container -->
+    <main class="flex-1 flex min-w-0 min-h-0 overflow-hidden">
+
+      <!-- Visual Editor Pane -->
+      <section id="visualPane" class="flex-1 flex flex-col min-w-0 min-h-0">
+        <!-- Lightweight Formatting & Math Insert Toolbar -->
+        <div id="editorToolbar" class="app-surface border-b app-border px-3 py-1.5 flex items-center gap-1 overflow-x-auto shrink-0">
+          <button
+            id="btnInsertInlineMath"
+            type="button"
+            onmousedown="event.preventDefault()"
+            title="インライン数式を挿入 (ショートカット: $)"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-border)] hover:opacity-90 transition shrink-0"
+          >
+            <span class="font-serif italic font-bold text-sm leading-none">$x$</span>
+            <span>インライン数式</span>
+          </button>
+
+          <button
+            id="btnInsertDisplayMath"
+            type="button"
+            onmousedown="event.preventDefault()"
+            title="ディスプレイ数式ブロックを挿入 (Ctrl+M)"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold app-subtle text-main border app-border hover:bg-[var(--bg-hover)] transition shrink-0"
+          >
+            <span class="font-serif italic font-bold text-xs leading-none">\[ \]</span>
+            <span>数式ブロック</span>
+          </button>
+
+          <div class="w-px h-5 bg-[var(--border-color)] mx-1 shrink-0"></div>
+
+          <button type="button" data-fmt="bold" onmousedown="event.preventDefault()" title="太字 (\textbf)" class="p-1.5 rounded-md text-sub hover:text-main hover:bg-[var(--bg-hover)] transition shrink-0">
+            <i data-lucide="bold" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" data-fmt="italic" onmousedown="event.preventDefault()" title="斜体 (\textit)" class="p-1.5 rounded-md text-sub hover:text-main hover:bg-[var(--bg-hover)] transition shrink-0">
+            <i data-lucide="italic" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" data-fmt="h2" onmousedown="event.preventDefault()" title="見出し (\section*)" class="px-1.5 py-1 rounded-md text-xs font-bold text-sub hover:text-main hover:bg-[var(--bg-hover)] transition shrink-0">
+            H1
+          </button>
+          <button type="button" data-fmt="h3" onmousedown="event.preventDefault()" title="小見出し (\subsection*)" class="px-1.5 py-1 rounded-md text-xs font-bold text-sub hover:text-main hover:bg-[var(--bg-hover)] transition shrink-0">
+            H2
+          </button>
+          <button type="button" data-fmt="ul" onmousedown="event.preventDefault()" title="箇条書き (itemize)" class="p-1.5 rounded-md text-sub hover:text-main hover:bg-[var(--bg-hover)] transition shrink-0">
+            <i data-lucide="list" class="w-3.5 h-3.5"></i>
+          </button>
+
+          <div class="w-px h-5 bg-[var(--border-color)] mx-1 shrink-0"></div>
+
+          <button type="button" id="btnUndo" onmousedown="event.preventDefault()" title="元に戻す" class="p-1.5 rounded-md text-sub hover:text-main hover:bg-[var(--bg-hover)] transition shrink-0">
+            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" id="btnRedo" onmousedown="event.preventDefault()" title="やり直す" class="p-1.5 rounded-md text-sub hover:text-main hover:bg-[var(--bg-hover)] transition shrink-0">
+            <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+          </button>
+
+          <div class="flex-1"></div>
+
+          <button
+            id="btnToggleKeyboardManual"
+            type="button"
+            onmousedown="event.preventDefault()"
+            title="数式キーボードを表示/非表示"
+            class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-sub hover:text-main hover:bg-[var(--bg-hover)] transition shrink-0"
+          >
+            <i data-lucide="keyboard" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">数式キーボード</span>
+          </button>
+        </div>
+
+        <!-- Scrollable Paper Area -->
+        <div id="visualScrollArea" class="flex-1 overflow-y-auto px-3 sm:px-6 py-5 sm:py-8">
+          <div id="paperSheet" class="max-w-3xl mx-auto app-surface border app-border rounded-2xl shadow-sm px-5 sm:px-10 py-6 sm:py-9 transition-all">
+            <input
+              id="memoTitleInput"
+              type="text"
+              placeholder="無題のメモ"
+              class="w-full text-2xl sm:text-3xl font-bold bg-transparent border-none outline-none text-main placeholder:text-[var(--text-muted)] mb-4 tracking-tight"
+            />
+            <div id="editorBody" contenteditable="true" spellcheck="false"></div>
+          </div>
+          <!-- Extra scroll cushion when virtual keyboard is open -->
+          <div id="keyboardSpacer" class="h-24 transition-all duration-200"></div>
+        </div>
+      </section>
+
+      <!-- Live LaTeX Source Pane -->
+      <section id="sourcePane" class="hidden flex-1 flex-col min-w-0 min-h-0 border-l app-border">
+        <div class="app-subtle border-b app-border px-3 py-1.5 flex items-center justify-between text-xs shrink-0">
+          <div class="flex items-center gap-2 font-semibold text-sub">
+            <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+            <span>LaTeX ソース（双方向同期）</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-sub cursor-pointer select-none">
+              <input id="chkDisplayBrackets" type="checkbox" checked class="rounded accent-[var(--accent)]" />
+              <span>ディスプレイ数式に <code>\[...\]</code> を使用</span>
+            </label>
+          </div>
+        </div>
+        <textarea
+          id="latexSourceArea"
+          spellcheck="false"
+          placeholder="ここにLaTeXソースが表示されます。直接編集するとエディタへ反映されます。"
+          class="flex-1 w-full p-4 sm:p-5 border-none"
+        ></textarea>
+      </section>
+    </main>
+  </div>
+
+  <!-- Compact Status Bar -->
+  <footer id="statusBar" class="app-surface border-t app-border px-3 sm:px-4 h-7 flex items-center justify-between text-[11px] text-dim shrink-0 z-10">
+    <div class="flex items-center gap-3">
+      <span id="statChars">0 文字</span>
+      <span id="statMath">数式 0 個</span>
+      <span id="statSaved" class="hidden sm:inline text-emerald-600 dark:text-emerald-400">自動保存済み</span>
+    </div>
+    <div class="flex items-center gap-2 truncate">
+      <span class="hidden sm:inline">ヒント: 数式をタップしてその場で編集 / テキスト中で <kbd class="px-1 py-0.5 rounded app-subtle border app-border text-[10px]">$</kbd> で数式挿入</span>
+    </div>
+  </footer>
+
+  <!-- Docked On-Screen Math Keyboard (No Modal / No Screen Transition) -->
+  <div id="mathKeyboardDock" aria-label="数式キーボード">
+    <!-- Top Strip: Mode Toggle + Live LaTeX Input + Actions -->
+    <div class="px-2.5 sm:px-4 py-1.5 border-b app-border app-surface flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div class="inline-flex app-subtle p-0.5 rounded-lg border app-border shrink-0">
+        <button id="kbdModeInline" type="button" onmousedown="event.preventDefault()" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition">
+          インライン $
+        </button>
+        <button id="kbdModeDisplay" type="button" onmousedown="event.preventDefault()" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition">
+          ブロック \[ \]
+        </button>
+      </div>
+
+      <!-- Direct LaTeX strip synced with in-place math field -->
+      <div class="flex-1 min-w-[140px] flex items-center app-subtle border app-border rounded-lg px-2 py-1 focus-within:border-[var(--accent)]">
+        <span class="text-[11px] font-mono text-dim mr-1.5 select-none">TeX</span>
+        <input
+          id="kbdLatexInput"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="\frac{1}{2}mv^2"
+          class="w-full bg-transparent border-none outline-none font-mono text-xs text-main"
+        />
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="kbdToggleOsKbd" type="button" onmousedown="event.preventDefault()" title="iPad/スマホのOSキーボード入力を切替" class="px-2 py-1 rounded-lg text-[11px] font-medium text-sub hover:text-main hover:bg-[var(--bg-hover)] border app-border transition">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5 inline"></i>
+          <span class="hidden md:inline ml-0.5">OS鍵盤</span>
+        </button>
+        <button id="kbdDeleteMath" type="button" onmousedown="event.preventDefault()" title="この数式を削除" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="kbdDone" type="button" onmousedown="event.preventDefault()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--accent)] text-white hover:opacity-90 transition shadow-sm">
+          完了
+        </button>
+      </div>
+    </div>
+
+    <!-- Category Tabs + Cursor / Backspace Controls -->
+    <div class="px-2.5 sm:px-4 py-1.5 flex items-center justify-between gap-2 border-b app-border">
+      <div id="kbdTabs" class="flex items-center gap-1 overflow-x-auto">
+        <button type="button" data-tab="basic" onmousedown="event.preventDefault()" class="kbd-tab active">基本</button>
+        <button type="button" data-tab="physics" onmousedown="event.preventDefault()" class="kbd-tab">微積・物理</button>
+        <button type="button" data-tab="func" onmousedown="event.preventDefault()" class="kbd-tab">関数・書体</button>
+        <button type="button" data-tab="greek" onmousedown="event.preventDefault()" class="kbd-tab">ギリシャ</button>
+        <button type="button" data-tab="matrix" onmousedown="event.preventDefault()" class="kbd-tab">行列・構造</button>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="kbdMoveLeft" type="button" onmousedown="event.preventDefault()" title="カーソルを左へ" class="kbd-key key-muted !min-h-[30px] px-2.5 text-xs">◀</button>
+        <button id="kbdMoveRight" type="button" onmousedown="event.preventDefault()" title="カーソルを右へ" class="kbd-key key-muted !min-h-[30px] px-2.5 text-xs">▶</button>
+        <button id="kbdBackspace" type="button" onmousedown="event.preventDefault()" title="1文字削除" class="kbd-key key-muted !min-h-[30px] px-2.5 text-xs">⌫</button>
+      </div>
+    </div>
+
+    <!-- Keys Grid -->
+    <div id="kbdKeysGrid" class="max-w-4xl mx-auto px-2.5 sm:px-4 py-2 grid grid-cols-6 sm:grid-cols-10 gap-1.5 max-h-[210px] overflow-y-auto"></div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="app-surface border app-border rounded-2xl shadow-2xl max-w-sm w-full p-5">
+      <h3 class="font-bold text-base mb-1.5">メモを削除しますか？</h3>
+      <p id="confirmModalMsg" class="text-xs text-sub mb-4 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelDelete" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium app-subtle hover:bg-[var(--bg-hover)] transition">キャンセル</button>
+        <button id="btnConfirmDelete" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'tex_memo_pad_v1';
+      const THEME_KEY = 'tex_memo_pad_theme_v1';
+
+      // Default Sample Memos
+      const DEFAULT_MEMOS = [
+        {
+          id: 'memo_harmonic',
+          title: '単振動とエネルギー保存',
+          updatedAt: Date.now(),
+          latex: [
+            '質量 $m$ の質点がばね定数 $k$ のばねにつながれ，$x$ 軸上を運動している．このとき運動方程式は次式で与えられる．',
+            '',
+            '\\[',
+            'm\\ddot{x} = -kx',
+            '\\]',
+            '',
+            '角振動数を $\\omega = \\sqrt{\\frac{k}{m}}$ とおくと，一般解は初期条件に応じた定数 $A, \\phi$ を用いて',
+            '',
+            '\\[',
+            'x(t) = A\\cos(\\omega t + \\phi)',
+            '\\]',
+            '',
+            'と表される．両辺に $\\dot{x}$ を掛けて時間積分すると，力学的エネルギー保存則が得られる．',
+            '',
+            '\\[',
+            'E = \\frac{1}{2}m\\dot{x}^2 + \\frac{1}{2}kx^2 = \\frac{1}{2}kA^2 = \\text{const.}',
+            '\\]',
+            '',
+            '\\subsection*{使い方メモ}',
+            '- 数式をクリック（タップ）すると，別画面へ遷移せずその場で数式キーボードが開いて編集できます．',
+            '- テキスト入力中に $ を押すとインライン数式，上の「数式ブロック」ボタンでディスプレイ数式を挿入できます．'
+          ].join('\n')
+        },
+        {
+          id: 'memo_maxwell',
+          title: '真空中のMaxwell方程式',
+          updatedAt: Date.now() - 60000,
+          latex: [
+            '真空中における電場 $\\mathbf{E}$ と磁束密度 $\\mathbf{B}$ の基本方程式は以下の4式である．',
+            '',
+            '\\[',
+            '\\begin{aligned}',
+            '\\nabla \\cdot \\mathbf{E} &= \\frac{\\rho}{\\varepsilon_0} \\\\',
+            '\\nabla \\cdot \\mathbf{B} &= 0 \\\\',
+            '\\nabla \\times \\mathbf{E} &= -\\frac{\\partial \\mathbf{B}}{\\partial t} \\\\',
+            '\\nabla \\times \\mathbf{B} &= \\mu_0 \\mathbf{j} + \\mu_0\\varepsilon_0 \\frac{\\partial \\mathbf{E}}{\\partial t}',
+            '\\end{aligned}',
+            '\\]',
+            '',
+            '電荷・電流が存在しない空間では光速 $c = \\frac{1}{\\sqrt{\\varepsilon_0\\mu_0}}$ で伝わる波動方程式が導かれる．'
+          ].join('\n')
+        }
+      ];
+
+      // Virtual Keyboard Layouts
+      const KEYBOARD_TABS = {
+        basic: [
+          { tex: '\\frac{#@}{#?}', label: '\\frac{a}{b}', title: '分数' },
+          { tex: '^{#?}', label: 'x^{\\square}', title: '上付き(累乗)' },
+          { tex: '_{#?}', label: 'x_{\\square}', title: '下付き' },
+          { tex: '\\sqrt{#?}', label: '\\sqrt{\\square}', title: '平方根' },
+          { tex: '\\sqrt[#?]{#?}', label: '\\sqrt[n]{\\square}', title: 'n乗根' },
+          { tex: '\\left(#?\\right)', label: '(\\square)', title: '丸括弧' },
+          { tex: '\\left[#?\\right]', label: '[\\square]', title: '角括弧' },
+          { tex: '\\left\\{#?\\right\\}', label: '\\{\\square\\}', title: '波括弧' },
+          { tex: '\\left|#?\\right|', label: '|\\square|', title: '絶対値' },
+          { tex: '\\infty', label: '\\infty', title: '無限大' },
+
+          { tex: '7', text: '7' }, { tex: '8', text: '8' }, { tex: '9', text: '9' },
+          { tex: '+', text: '+' }, { tex: '-', text: '−' },
+          { tex: '\\times', label: '\\times' }, { tex: '\\cdot', label: '\\cdot' },
+          { tex: '=', text: '=' }, { tex: '\\neq', label: '\\neq' }, { tex: '\\approx', label: '\\approx' },
+
+          { tex: '4', text: '4' }, { tex: '5', text: '5' }, { tex: '6', text: '6' },
+          { tex: 'x', label: 'x' }, { tex: 'y', label: 'y' },
+          { tex: 'z', label: 'z' }, { tex: 't', label: 't' },
+          { tex: '<', text: '<' }, { tex: '>', text: '>' }, { tex: '\\le', label: '\\le' },
+
+          { tex: '1', text: '1' }, { tex: '2', text: '2' }, { tex: '3', text: '3' },
+          { tex: '0', text: '0' }, { tex: '.', text: '.' },
+          { tex: ',', text: ',' }, { tex: '\\pm', label: '\\pm' },
+          { tex: '\\mp', label: '\\mp' }, { tex: '\\ge', label: '\\ge' }, { tex: '\\equiv', label: '\\equiv' }
+        ],
+        physics: [
+          { tex: '\\frac{d#?}{dt}', label: '\\frac{d}{dt}', title: '時間微分' },
+          { tex: '\\frac{d^2#?}{dt^2}', label: '\\frac{d^2}{dt^2}', title: '2階微分' },
+          { tex: '\\frac{\\partial #?}{\\partial #?}', label: '\\frac{\\partial}{\\partial x}', title: '偏微分' },
+          { tex: '\\dot{#?}', label: '\\dot{x}', title: '1階時間微分ドット' },
+          { tex: '\\ddot{#?}', label: '\\ddot{x}', title: '2階時間微分ドット' },
+          { tex: '\\vec{#?}', label: '\\vec{v}', title: 'ベクトル矢印' },
+          { tex: '\\mathbf{#?}', label: '\\mathbf{E}', title: '太字ベクトル' },
+          { tex: '\\hat{#?}', label: '\\hat{r}', title: '単位ベクトル/演算子' },
+          { tex: '\\nabla', label: '\\nabla', title: 'ナブラ' },
+          { tex: '\\Delta', label: '\\Delta', title: 'デルタ' },
+
+          { tex: '\\int ', label: '\\int', title: '不定積分' },
+          { tex: '\\int_{#?}^{#?}', label: '\\int_a^b', title: '定積分' },
+          { tex: '\\oint ', label: '\\oint', title: '周回積分' },
+          { tex: '\\sum_{#?}^{#?}', label: '\\sum_i^n', title: '総和' },
+          { tex: '\\prod_{#?}^{#?}', label: '\\prod', title: '総乗' },
+          { tex: '\\lim_{#? \\to #?}', label: '\\lim', title: '極限' },
+          { tex: '\\partial', label: '\\partial', title: 'ラウンドd' },
+          { tex: '\\mathrm{d}', label: '\\mathrm{d}', title: '立体d' },
+          { tex: '\\hbar', label: '\\hbar', title: 'ディラック定数' },
+          { tex: '\\propto', label: '\\propto', title: '比例' },
+
+          { tex: '\\nabla \\cdot ', label: '\\nabla\\cdot', title: '発散' },
+          { tex: '\\nabla \\times ', label: '\\nabla\\times', title: '回転' },
+          { tex: '\\langle #? \\rangle', label: '\\langle \\cdot \\rangle', title: '期待値/内積' },
+          { tex: '\\left|#?\\right\\rangle', label: '|\\psi\\rangle', title: 'ケット' },
+          { tex: '\\left\\langle#?\\right|', label: '\\langle\\psi|', title: 'ブラ' },
+          { tex: '\\varepsilon_0', label: '\\varepsilon_0', title: '真空の誘電率' },
+          { tex: '\\mu_0', label: '\\mu_0', title: '真空の透磁率' },
+          { tex: '^{\\circ}', label: '^{\\circ}', title: '度' },
+          { tex: '\\mathrm{e}^{#?}', label: '\\mathrm{e}^x', title: '指数(立体e)' },
+          { tex: '\\mathrm{i}', label: '\\mathrm{i}', title: '虚数単位' }
+        ],
+        func: [
+          { tex: '\\sin\\left(#?\\right)', label: '\\sin' },
+          { tex: '\\cos\\left(#?\\right)', label: '\\cos' },
+          { tex: '\\tan\\left(#?\\right)', label: '\\tan' },
+          { tex: '\\arcsin', label: '\\arcsin' },
+          { tex: '\\arccos', label: '\\arccos' },
+          { tex: '\\arctan', label: '\\arctan' },
+          { tex: '\\sinh', label: '\\sinh' },
+          { tex: '\\cosh', label: '\\cosh' },
+          { tex: '\\tanh', label: '\\tanh' },
+          { tex: '\\exp\\left(#?\\right)', label: '\\exp' },
+
+          { tex: '\\ln\\left(#?\\right)', label: '\\ln' },
+          { tex: '\\log_{#?}', label: '\\log_a' },
+          { tex: '\\max', label: '\\max' },
+          { tex: '\\min', label: '\\min' },
+          { tex: '\\det', label: '\\det' },
+          { tex: '\\mathrm{#?}', label: '\\mathrm{rm}', title: '立体文字' },
+          { tex: '\\mathbf{#?}', label: '\\mathbf{bf}', title: '太字' },
+          { tex: '\\mathcal{#?}', label: '\\mathcal{L}', title: 'カリグラフィ' },
+          { tex: '\\mathbb{#?}', label: '\\mathbb{R}', title: '黒板太字' },
+          { tex: '\\text{#?}', text: 'テキスト', title: '数式内テキスト' },
+
+          { tex: '\\overline{#?}', label: '\\overline{x}', title: '上線' },
+          { tex: '\\underline{#?}', label: '\\underline{x}', title: '下線' },
+          { tex: '\\tilde{#?}', label: '\\tilde{x}', title: 'チルダ' },
+          { tex: '\\boldsymbol{#?}', label: '\\boldsymbol{\\omega}', title: 'ギリシャ文字太字' },
+          { tex: '\\binom{#?}{#?}', label: '\\binom{n}{k}', title: '二項係数' },
+          { tex: '\\Re', label: '\\Re' },
+          { tex: '\\Im', label: '\\Im' },
+          { tex: '\\!', text: '詰', title: '負のスペース' },
+          { tex: '\\,', text: '微空', title: '狭いスペース' },
+          { tex: '\\quad ', text: '空白', title: '広いスペース' }
+        ],
+        greek: [
+          { tex: '\\alpha', label: '\\alpha' }, { tex: '\\beta', label: '\\beta' },
+          { tex: '\\gamma', label: '\\gamma' }, { tex: '\\delta', label: '\\delta' },
+          { tex: '\\epsilon', label: '\\epsilon' }, { tex: '\\varepsilon', label: '\\varepsilon' },
+          { tex: '\\zeta', label: '\\zeta' }, { tex: '\\eta', label: '\\eta' },
+          { tex: '\\theta', label: '\\theta' }, { tex: '\\kappa', label: '\\kappa' },
+
+          { tex: '\\lambda', label: '\\lambda' }, { tex: '\\mu', label: '\\mu' },
+          { tex: '\\nu', label: '\\nu' }, { tex: '\\xi', label: '\\xi' },
+          { tex: '\\pi', label: '\\pi' }, { tex: '\\rho', label: '\\rho' },
+          { tex: '\\sigma', label: '\\sigma' }, { tex: '\\tau', label: '\\tau' },
+          { tex: '\\phi', label: '\\phi' }, { tex: '\\varphi', label: '\\varphi' },
+
+          { tex: '\\chi', label: '\\chi' }, { tex: '\\psi', label: '\\psi' },
+          { tex: '\\omega', label: '\\omega' }, { tex: '\\Gamma', label: '\\Gamma' },
+          { tex: '\\Delta', label: '\\Delta' }, { tex: '\\Theta', label: '\\Theta' },
+          { tex: '\\Lambda', label: '\\Lambda' }, { tex: '\\Pi', label: '\\Pi' },
+          { tex: '\\Sigma', label: '\\Sigma' }, { tex: '\\Omega', label: '\\Omega' }
+        ],
+        matrix: [
+          { tex: '\\begin{pmatrix} #? & #? \\\\ #? & #? \\end{pmatrix}', label: '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}', title: '2x2丸括弧行列' },
+          { tex: '\\begin{bmatrix} #? & #? \\\\ #? & #? \\end{bmatrix}', label: '\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}', title: '2x2角括弧行列' },
+          { tex: '\\begin{pmatrix} #? \\\\ #? \\\\ #? \\end{pmatrix}', label: '\\begin{pmatrix} x \\\\ y \\\\ z \\end{pmatrix}', title: '3次元列ベクトル' },
+          { tex: '\\begin{vmatrix} #? & #? \\\\ #? & #? \\end{vmatrix}', label: '\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix}', title: '行列式' },
+          { tex: '\\begin{cases} #? & (#?) \\\\ #? & (#?) \\end{cases}', label: '\\begin{cases} a \\\\ b \\end{cases}', title: '場合分け' },
+          { tex: '\\begin{aligned} #? &= #? \\\\ &= #? \\end{aligned}', label: '\\begin{aligned} a &= b \\\\ &= c \\end{aligned}', title: '複数行整列' },
+          { tex: '\\\\ ', text: '改行 \\\\', title: '数式内改行' },
+          { tex: '&= ', text: '&=', title: '整列イコール' },
+          { tex: '\\to', label: '\\to' },
+          { tex: '\\Rightarrow', label: '\\Rightarrow' },
+
+          { tex: '\\Leftrightarrow', label: '\\Leftrightarrow' },
+          { tex: '\\mapsto', label: '\\mapsto' },
+          { tex: '\\in', label: '\\in' },
+          { tex: '\\notin', label: '\\notin' },
+          { tex: '\\subset', label: '\\subset' },
+          { tex: '\\forall', label: '\\forall' },
+          { tex: '\\exists', label: '\\exists' },
+          { tex: '\\because', label: '\\because' },
+          { tex: '\\therefore', label: '\\therefore' },
+          { tex: '\\cdots', label: '\\cdots' }
+        ]
+      };
+
+      // App State
+      let memos = [];
+      let currentMemoId = null;
+      let currentView = 'visual'; // 'visual' | 'split' | 'source'
+      let currentTheme = 'light'; // 'light' | 'sepia' | 'dark'
+      let currentKbdTab = 'basic';
+      let allowOsKeyboard = false;
+
+      // Active in-place math editing state
+      let activeMathNode = null;
+      let activeMathField = null; // <math-field> or fallback <input>
+      let isFallbackMath = false;
+      let isSyncingFromSource = false;
+      let isSyncingFromVisual = false;
+      let pendingDeleteMemoId = null;
+
+      // DOM Refs
+      const elMemoSidebar = document.getElementById('memoSidebar');
+      const elSidebarBackdrop = document.getElementById('sidebarBackdrop');
+      const elMemoList = document.getElementById('memoList');
+      const elMemoSearch = document.getElementById('memoSearchInput');
+      const elTitleInput = document.getElementById('memoTitleInput');
+      const elEditorBody = document.getElementById('editorBody');
+      const elSourceArea = document.getElementById('latexSourceArea');
+      const elVisualPane = document.getElementById('visualPane');
+      const elSourcePane = document.getElementById('sourcePane');
+      const elVisualScroll = document.getElementById('visualScrollArea');
+      const elKeyboardSpacer = document.getElementById('keyboardSpacer');
+      const elKbdDock = document.getElementById('mathKeyboardDock');
+      const elKbdLatexInput = document.getElementById('kbdLatexInput');
+      const elKbdGrid = document.getElementById('kbdKeysGrid');
+      const elKbdModeInline = document.getElementById('kbdModeInline');
+      const elKbdModeDisplay = document.getElementById('kbdModeDisplay');
+      const elChkDisplayBrackets = document.getElementById('chkDisplayBrackets');
+      const elStatChars = document.getElementById('statChars');
+      const elStatMath = document.getElementById('statMath');
+      const elStatSaved = document.getElementById('statSaved');
+      const elExportDropdown = document.getElementById('exportDropdown');
+      const elConfirmModal = document.getElementById('confirmModal');
+      const elConfirmModalMsg = document.getElementById('confirmModalMsg');
+
+      // Utilities
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colorCls = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'success'
+            ? 'bg-emerald-600 text-white'
+            : 'bg-slate-800 text-white';
+        toast.className = `${colorCls} px-3.5 py-2 rounded-xl shadow-lg text-xs font-medium pointer-events-auto transition-all duration-200 opacity-0 translate-y-1`;
+        toast.textContent = msg;
+        container.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-1');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-1');
+          setTimeout(() => toast.remove(), 220);
+        }, 2300);
+      }
+
+      function copyToClipboard(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(successMsg, 'success');
+          }).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg, 'success');
+        } catch (e) {
+          showToast('コピーに失敗しました', 'error');
+        }
+        ta.remove();
+      }
+
+      function loadStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              memos = parsed;
+            }
+          }
+          const savedTheme = localStorage.getItem(THEME_KEY);
+          if (savedTheme && ['light', 'sepia', 'dark'].includes(savedTheme)) {
+            currentTheme = savedTheme;
+          }
+        } catch (e) {
+          // Ignore sandbox storage errors
+        }
+        if (memos.length === 0) {
+          memos = JSON.parse(JSON.stringify(DEFAULT_MEMOS));
+        }
+        currentMemoId = memos[0].id;
+      }
+
+      function saveStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
+          elStatSaved.textContent = '自動保存済み';
+        } catch (e) {
+          elStatSaved.textContent = 'メモリ保持中';
+        }
+      }
+
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        try { localStorage.setItem(THEME_KEY, currentTheme); } catch (e) {}
+      }
+
+      function getCurrentMemo() {
+        return memos.find(m => m.id === currentMemoId) || memos[0];
+      }
+
+      // Render KaTeX into an element safely
+      function renderKatexInto(el, latex, displayMode) {
+        const cleaned = (latex || '').trim();
+        if (!cleaned) {
+          el.innerHTML = `<span class="tex-math-placeholder">${displayMode ? '数式ブロックを入力…' : '数式…'}</span>`;
+          return;
+        }
+        if (window.katex) {
+          try {
+            window.katex.render(cleaned, el, {
+              displayMode: Boolean(displayMode),
+              throwOnError: false,
+              strict: false,
+              trust: true
+            });
+            return;
+          } catch (e) {}
+        }
+        el.textContent = cleaned;
+      }
+
+      // Create a rendered math node for the visual editor
+      function createMathNode(latex, displayMode) {
+        const node = document.createElement(displayMode ? 'div' : 'span');
+        node.className = displayMode ? 'tex-math-node display-math' : 'tex-math-node';
+        node.setAttribute('contenteditable', 'false');
+        node.dataset.latex = latex || '';
+        node.dataset.display = displayMode ? '1' : '0';
+        renderKatexInto(node, latex, displayMode);
+        return node;
+      }
+
+      // ============================================================
+      // LaTeX <-> Visual DOM Bidirectional Converter
+      // ============================================================
+      function parseInlineLatexToFragment(text) {
+        const frag = document.createDocumentFragment();
+        // Tokenize: $...$, \textbf{...}, \textit{...}, plain text
+        let i = 0;
+        const len = text.length;
+        let buf = '';
+
+        function flushBuf() {
+          if (buf) {
+            frag.appendChild(document.createTextNode(buf));
+            buf = '';
+          }
+        }
+
+        while (i < len) {
+          // Escaped dollar \$
+          if (text[i] === '\\' && text[i + 1] === '$') {
+            buf += '$';
+            i += 2;
+            continue;
+          }
+          // Inline math $...$
+          if (text[i] === '$' && text[i + 1] !== '$') {
+            let j = i + 1;
+            let found = -1;
+            while (j < len) {
+              if (text[j] === '\\' && j + 1 < len) { j += 2; continue; }
+              if (text[j] === '$') { found = j; break; }
+              j++;
+            }
+            if (found !== -1) {
+              flushBuf();
+              const mathContent = text.slice(i + 1, found);
+              frag.appendChild(createMathNode(mathContent, false));
+              i = found + 1;
+              continue;
+            }
+          }
+          // Inline math \(...\)
+          if (text[i] === '\\' && text[i + 1] === '(') {
+            const endIdx = text.indexOf('\\)', i + 2);
+            if (endIdx !== -1) {
+              flushBuf();
+              frag.appendChild(createMathNode(text.slice(i + 2, endIdx), false));
+              i = endIdx + 2;
+              continue;
+            }
+          }
+          // \textbf{...} or \textit{...}
+          if (text.startsWith('\\textbf{', i) || text.startsWith('\\textit{', i)) {
+            const isBold = text.startsWith('\\textbf{', i);
+            let depth = 0;
+            let j = i + 7;
+            let endBrace = -1;
+            while (j < len) {
+              if (text[j] === '{') depth++;
+              else if (text[j] === '}') {
+                depth--;
+                if (depth === 0) { endBrace = j; break; }
+              }
+              j++;
+            }
+            if (endBrace !== -1) {
+              flushBuf();
+              const inner = text.slice(i + 8, endBrace);
+              const tag = document.createElement(isBold ? 'strong' : 'em');
+              tag.appendChild(parseInlineLatexToFragment(inner));
+              frag.appendChild(tag);
+              i = endBrace + 1;
+              continue;
+            }
+          }
+
+          buf += text[i];
+          i++;
+        }
+        flushBuf();
+        return frag;
+      }
+
+      function renderLatexToVisual(latex) {
+        closeActiveMathEditor(false);
+        elEditorBody.innerHTML = '';
+
+        const src = (latex || '').replace(/\r\n/g, '\n');
+        if (!src.trim()) {
+          const p = document.createElement('p');
+          p.innerHTML = '<br>';
+          elEditorBody.appendChild(p);
+          return;
+        }
+
+        // Split out display math blocks first: \[...\], $$...$$, \begin{equation*}...\end{equation*}, \begin{align*}...\end{align*}
+        const blockRegex = /(\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\begin\{(equation\*?|align\*?)\}[\s\S]*?\\end\{\2\})/g;
+        const parts = src.split(blockRegex);
+
+        // Because regex has 2 capturing groups, split produces [text, fullMatch, envName, text, ...]
+        for (let idx = 0; idx < parts.length; idx++) {
+          const part = parts[idx];
+          if (part === undefined) continue;
+
+          // Check if this index is a display math match (idx % 3 === 1)
+          if (idx % 3 === 1) {
+            let inner = part.trim();
+            if (inner.startsWith('\\[') && inner.endsWith('\\]')) {
+              inner = inner.slice(2, -2).trim();
+            } else if (inner.startsWith('$$') && inner.endsWith('$$')) {
+              inner = inner.slice(2, -2).trim();
+            } else {
+              const m = inner.match(/^\\begin\{(equation\*?|align\*?)\}([\s\S]*?)\\end\{\1\}$/);
+              if (m) {
+                if (m[1].startsWith('align')) {
+                  inner = `\\begin{aligned}\n${m[2].trim()}\n\\end{aligned}`;
+                } else {
+                  inner = m[2].trim();
+                }
+              }
+            }
+            elEditorBody.appendChild(createMathNode(inner, true));
+            continue;
+          }
+          // Skip capturing group 2 (idx % 3 === 2)
+          if (idx % 3 === 2) continue;
+
+          // Parse text chunk line by line
+          const lines = part.split('\n');
+          let currentUl = null;
+          let paraLines = [];
+
+          function flushPara() {
+            if (paraLines.length > 0) {
+              const p = document.createElement('p');
+              p.appendChild(parseInlineLatexToFragment(paraLines.join('\n')));
+              elEditorBody.appendChild(p);
+              paraLines = [];
+            }
+          }
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line) {
+              flushPara();
+              currentUl = null;
+              continue;
+            }
+
+            // Section / Subsection
+            const secMatch = line.match(/^\\section\*?\{(.+)\}$/);
+            if (secMatch) {
+              flushPara();
+              currentUl = null;
+              const h2 = document.createElement('h2');
+              h2.appendChild(parseInlineLatexToFragment(secMatch[1]));
+              elEditorBody.appendChild(h2);
+              continue;
+            }
+            const subMatch = line.match(/^\\subsection\*?\{(.+)\}$/);
+            if (subMatch) {
+              flushPara();
+              currentUl = null;
+              const h3 = document.createElement('h3');
+              h3.appendChild(parseInlineLatexToFragment(subMatch[1]));
+              elEditorBody.appendChild(h3);
+              continue;
+            }
+
+            // Itemize list (- item or \item ...)
+            if (line === '\\begin{itemize}' || line === '\\end{itemize}') {
+              flushPara();
+              if (line === '\\end{itemize}') currentUl = null;
+              continue;
+            }
+            const itemMatch = line.match(/^(?:-\s+|\\item\s+)(.+)$/);
+            if (itemMatch) {
+              flushPara();
+              if (!currentUl) {
+                currentUl = document.createElement('ul');
+                elEditorBody.appendChild(currentUl);
+              }
+              const li = document.createElement('li');
+              li.appendChild(parseInlineLatexToFragment(itemMatch[1]));
+              currentUl.appendChild(li);
+              continue;
+            }
+
+            currentUl = null;
+            paraLines.push(rawLine);
+          }
+          flushPara();
+        }
+      }
+
+      function serializeInlineNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return node.textContent.replace(/\u200B/g, '');
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+        if (node.classList.contains('tex-math-node')) {
+          let tex = node.dataset.latex || '';
+          if (node === activeMathNode && activeMathField) {
+            tex = getMathFieldValue(activeMathField);
+          }
+          tex = tex.trim();
+          if (node.dataset.display === '1') {
+            return formatDisplayMathLatex(tex);
+          }
+          return `$${tex}$`;
+        }
+
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'br') return '\n';
+
+        let inner = '';
+        for (const child of node.childNodes) {
+          inner += serializeInlineNode(child);
+        }
+
+        if (tag === 'strong' || tag === 'b') return inner ? `\\textbf{${inner}}` : '';
+        if (tag === 'em' || tag === 'i') return inner ? `\\textit{${inner}}` : '';
+        return inner;
+      }
+
+      function formatDisplayMathLatex(tex) {
+        const useBrackets = elChkDisplayBrackets ? elChkDisplayBrackets.checked : true;
+        if (useBrackets) {
+          return `\\[\n${tex}\n\\]`;
+        }
+        return `$$\n${tex}\n$$`;
+      }
+
+      function serializeVisualToLatex() {
+        const blocks = [];
+        const children = Array.from(elEditorBody.childNodes);
+
+        let inlineRun = '';
+        function flushInlineRun() {
+          const trimmed = inlineRun.trim();
+          if (trimmed) blocks.push(trimmed);
+          inlineRun = '';
+        }
+
+        for (const child of children) {
+          if (child.nodeType === Node.TEXT_NODE) {
+            inlineRun += child.textContent.replace(/\u200B/g, '');
+            continue;
+          }
+          if (child.nodeType !== Node.ELEMENT_NODE) continue;
+
+          if (child.classList.contains('tex-math-node') && child.dataset.display === '1') {
+            flushInlineRun();
+            let tex = child.dataset.latex || '';
+            if (child === activeMathNode && activeMathField) {
+              tex = getMathFieldValue(activeMathField);
+            }
+            blocks.push(formatDisplayMathLatex(tex.trim()));
+            continue;
+          }
+
+          const tag = child.tagName.toLowerCase();
+          if (tag === 'h2') {
+            flushInlineRun();
+            const txt = serializeInlineNode(child).trim();
+            if (txt) blocks.push(`\\section*{${txt}}`);
+          } else if (tag === 'h3') {
+            flushInlineRun();
+            const txt = serializeInlineNode(child).trim();
+            if (txt) blocks.push(`\\subsection*{${txt}}`);
+          } else if (tag === 'ul') {
+            flushInlineRun();
+            const items = Array.from(child.querySelectorAll(':scope > li'))
+              .map(li => `- ${serializeInlineNode(li).trim()}`)
+              .filter(s => s !== '- ');
+            if (items.length) blocks.push(items.join('\n'));
+          } else if (tag === 'p' || tag === 'div') {
+            flushInlineRun();
+            // Check if div/p wraps a display math node
+            if (child.querySelector(':scope > .tex-math-node.display-math')) {
+              for (const sub of child.childNodes) {
+                const subTxt = serializeInlineNode(sub).trim();
+                if (subTxt) blocks.push(subTxt);
+              }
+            } else {
+              const txt = serializeInlineNode(child).trim();
+              if (txt) blocks.push(txt);
+            }
+          } else {
+            inlineRun += serializeInlineNode(child);
+          }
+        }
+        flushInlineRun();
+        return blocks.join('\n\n');
+      }
+
+      function syncFromVisual() {
+        if (isSyncingFromSource) return;
+        isSyncingFromVisual = true;
+        const latex = serializeVisualToLatex();
+        elSourceArea.value = latex;
+        const memo = getCurrentMemo();
+        if (memo) {
+          memo.latex = latex;
+          memo.updatedAt = Date.now();
+          saveStorage();
+          renderMemoList();
+        }
+        updateStats();
+        isSyncingFromVisual = false;
+      }
+
+      function syncFromSource() {
+        if (isSyncingFromVisual) return;
+        isSyncingFromSource = true;
+        const latex = elSourceArea.value;
+        const memo = getCurrentMemo();
+        if (memo) {
+          memo.latex = latex;
+          memo.updatedAt = Date.now();
+          saveStorage();
+          renderMemoList();
+        }
+        renderLatexToVisual(latex);
+        updateStats();
+        isSyncingFromSource = false;
+      }
+
+      function updateStats() {
+        const textOnly = (elEditorBody.textContent || '').replace(/\s+/g, '');
+        const mathCount = elEditorBody.querySelectorAll('.tex-math-node').length;
+        elStatChars.textContent = `${textOnly.length} 文字`;
+        elStatMath.textContent = `数式 ${mathCount} 個`;
+      }
+
+      // ============================================================
+      // In-Place Math Editor + Docked On-Screen Math Keyboard
+      // ============================================================
+      function getMathFieldValue(mf) {
+        if (!mf) return '';
+        if (isFallbackMath) return mf.value || '';
+        return typeof mf.getValue === 'function' ? mf.getValue('latex') : (mf.value || '');
+      }
+
+      function setMathFieldValue(mf, latex) {
+        if (!mf) return;
+        if (isFallbackMath) {
+          mf.value = latex;
+          return;
+        }
+        if (typeof mf.setValue === 'function') {
+          mf.setValue(latex, { suppressChangeNotifications: true });
+        } else {
+          mf.value = latex;
+        }
+      }
+
+      function updateKeyboardModeButtons() {
+        if (!activeMathNode) return;
+        const isDisp = activeMathNode.dataset.display === '1';
+        elKbdModeInline.className = isDisp
+          ? 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-sub hover:text-main transition'
+          : 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent)] text-white shadow-sm transition';
+        elKbdModeDisplay.className = isDisp
+          ? 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent)] text-white shadow-sm transition'
+          : 'px-2 py-0.5 rounded-md text-[11px] font-semibold text-sub hover:text-main transition';
+      }
+
+      function openInPlaceMathEditor(mathNode) {
+        if (activeMathNode === mathNode && activeMathField) {
+          activeMathField.focus();
+          showKeyboardDock(true);
+          return;
+        }
+
+        if (activeMathNode) {
+          closeActiveMathEditor(false);
+        }
+
+        activeMathNode = mathNode;
+        const latex = mathNode.dataset.latex || '';
+        const isDisplay = mathNode.dataset.display === '1';
+
+        mathNode.classList.add('editing');
+        mathNode.innerHTML = '';
+
+        const hasMathLive = Boolean(window.customElements && window.customElements.get('math-field'));
+
+        if (hasMathLive) {
+          isFallbackMath = false;
+          const mf = document.createElement('math-field');
+          mf.className = 'inline-math-field';
+          mf.mathVirtualKeyboardPolicy = 'manual';
+          mf.smartFence = true;
+          mf.smartSuperscript = true;
+          mf.defaultMode = 'math';
+          if (!allowOsKeyboard) {
+            mf.setAttribute('inputmode', 'none');
+          }
+          mf.value = latex;
+
+          mf.addEventListener('input', () => {
+            const val = getMathFieldValue(mf);
+            mathNode.dataset.latex = val;
+            if (document.activeElement !== elKbdLatexInput) {
+              elKbdLatexInput.value = val;
+            }
+            syncFromVisual();
+          });
+
+          mf.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              closeActiveMathEditor(true);
+            } else if (e.key === 'Enter' && !e.shiftKey && !isDisplay) {
+              e.preventDefault();
+              closeActiveMathEditor(true);
+            }
+          });
+
+          mathNode.appendChild(mf);
+          activeMathField = mf;
+          setTimeout(() => mf.focus(), 10);
+        } else {
+          // Graceful fallback if MathLive CDN is unavailable
+          isFallbackMath = true;
+          const wrap = document.createElement('span');
+          wrap.className = 'fallback-math-wrap';
+
+          const preview = document.createElement('span');
+          renderKatexInto(preview, latex, isDisplay);
+
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'fallback-math-input';
+          inp.value = latex;
+          inp.placeholder = 'LaTeX数式...';
+          if (!allowOsKeyboard) inp.setAttribute('inputmode', 'none');
+
+          inp.addEventListener('input', () => {
+            mathNode.dataset.latex = inp.value;
+            renderKatexInto(preview, inp.value, isDisplay);
+            if (document.activeElement !== elKbdLatexInput) {
+              elKbdLatexInput.value = inp.value;
+            }
+            syncFromVisual();
+          });
+
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey)) {
+              e.preventDefault();
+              closeActiveMathEditor(true);
+            }
+          });
+
+          wrap.appendChild(preview);
+          wrap.appendChild(inp);
+          mathNode.appendChild(wrap);
+          activeMathField = inp;
+          setTimeout(() => inp.focus(), 10);
+        }
+
+        elKbdLatexInput.value = latex;
+        updateKeyboardModeButtons();
+        showKeyboardDock(true);
+
+        // Smoothly keep the active math node visible above the docked keyboard
+        setTimeout(() => {
+          mathNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 80);
+      }
+
+      function closeActiveMathEditor(restoreCaretAfter = false) {
+        if (!activeMathNode) {
+          showKeyboardDock(false);
+          return;
+        }
+        const node = activeMathNode;
+        const val = activeMathField ? getMathFieldValue(activeMathField).trim() : (node.dataset.latex || '').trim();
+        const isDisplay = node.dataset.display === '1';
+
+        node.classList.remove('editing');
+        node.dataset.latex = val;
+
+        activeMathNode = null;
+        activeMathField = null;
+
+        if (!val) {
+          // Remove empty math node cleanly
+          const parent = node.parentNode;
+          node.remove();
+          if (parent && parent === elEditorBody && elEditorBody.childNodes.length === 0) {
+            const p = document.createElement('p');
+            p.innerHTML = '<br>';
+            elEditorBody.appendChild(p);
+          }
+        } else {
+          renderKatexInto(node, val, isDisplay);
+          if (restoreCaretAfter) {
+            placeCaretAfterNode(node, isDisplay);
+          }
+        }
+
+        showKeyboardDock(false);
+        syncFromVisual();
+      }
+
+      function placeCaretAfterNode(node, isDisplay) {
+        const sel = window.getSelection();
+        if (!sel) return;
+        const range = document.createRange();
+        if (isDisplay) {
+          let next = node.nextSibling;
+          if (!next) {
+            next = document.createElement('p');
+            next.innerHTML = '<br>';
+            node.parentNode.appendChild(next);
+          }
+          range.setStart(next, 0);
+          range.collapse(true);
+        } else {
+          // Ensure there is a text node after inline math so user can keep typing immediately
+          let next = node.nextSibling;
+          if (!next || next.nodeType !== Node.TEXT_NODE) {
+            next = document.createTextNode('\u200B');
+            node.parentNode.insertBefore(next, node.nextSibling);
+          }
+          range.setStart(next, next.textContent.length);
+          range.collapse(true);
+        }
+        sel.removeAllRanges();
+        sel.addRange(range);
+        elEditorBody.focus();
+      }
+
+      function showKeyboardDock(open) {
+        if (open) {
+          elKbdDock.classList.add('open');
+          elKeyboardSpacer.style.height = '320px';
+        } else {
+          elKbdDock.classList.remove('open');
+          elKeyboardSpacer.style.height = '96px';
+        }
+      }
+
+      function insertLatexFromKeyboard(snippet) {
+        if (!activeMathNode) {
+          // If user tapped a key without an active formula, insert an inline math node first
+          insertNewMathNode(false);
+        }
+        if (!activeMathField) return;
+
+        if (isFallbackMath) {
+          const inp = activeMathField;
+          const clean = snippet.replace(/#@/g, '').replace(/#\?/g, '');
+          const start = inp.selectionStart ?? inp.value.length;
+          const end = inp.selectionEnd ?? inp.value.length;
+          inp.value = inp.value.slice(0, start) + clean + inp.value.slice(end);
+          inp.selectionStart = inp.selectionEnd = start + clean.length;
+          inp.dispatchEvent(new Event('input'));
+          inp.focus();
+        } else {
+          activeMathField.executeCommand(['insert', snippet, { focus: true, feedback: false }]);
+          const val = getMathFieldValue(activeMathField);
+          activeMathNode.dataset.latex = val;
+          elKbdLatexInput.value = val;
+          syncFromVisual();
+        }
+      }
+
+      function insertNewMathNode(displayMode, initialLatex = '') {
+        closeActiveMathEditor(false);
+
+        const node = createMathNode(initialLatex, displayMode);
+        const sel = window.getSelection();
+        let inserted = false;
+
+        if (sel && sel.rangeCount > 0 && elEditorBody.contains(sel.anchorNode)) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          if (displayMode) {
+            // Insert block math cleanly between paragraphs
+            let block = range.startContainer;
+            while (block && block.parentNode !== elEditorBody) {
+              block = block.parentNode;
+            }
+            if (block && block.parentNode === elEditorBody) {
+              elEditorBody.insertBefore(node, block.nextSibling);
+            } else {
+              elEditorBody.appendChild(node);
+            }
+          } else {
+            range.insertNode(node);
+          }
+          inserted = true;
+        }
+
+        if (!inserted) {
+          if (displayMode) {
+            elEditorBody.appendChild(node);
+          } else {
+            let last = elEditorBody.lastElementChild;
+            if (!last || last.tagName.toLowerCase() !== 'p') {
+              last = document.createElement('p');
+              elEditorBody.appendChild(last);
+            }
+            last.appendChild(node);
+          }
+        }
+
+        openInPlaceMathEditor(node);
+        syncFromVisual();
+      }
+
+      function renderKeyboardKeys(tabName) {
+        currentKbdTab = tabName;
+        document.querySelectorAll('#kbdTabs .kbd-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+
+        const keys = KEYBOARD_TABS[tabName] || KEYBOARD_TABS.basic;
+        elKbdGrid.innerHTML = '';
+
+        for (const item of keys) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'kbd-key';
+          if (item.title) btn.title = item.title;
+
+          if (item.label && window.katex) {
+            try {
+              window.katex.render(item.label, btn, { throwOnError: false, displayMode: false });
+            } catch (e) {
+              btn.textContent = item.text || item.tex;
+            }
+          } else {
+            btn.textContent = item.text || item.tex;
+          }
+
+          btn.addEventListener('mousedown', (e) => e.preventDefault());
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            insertLatexFromKeyboard(item.tex);
+          });
+          elKbdGrid.appendChild(btn);
+        }
+      }
+
+      // ============================================================
+      // Memo List & Multi-Memo Management
+      // ============================================================
+      function renderMemoList() {
+        const query = (elMemoSearch.value || '').trim().toLowerCase();
+        const filtered = memos.filter(m =>
+          !query ||
+          (m.title || '').toLowerCase().includes(query) ||
+          (m.latex || '').toLowerCase().includes(query)
+        );
+
+        elMemoList.innerHTML = '';
+        if (filtered.length === 0) {
+          elMemoList.innerHTML = '<div class="text-xs text-dim text-center py-6">一致するメモがありません</div>';
+          return;
+        }
+
+        for (const memo of filtered) {
+          const isActive = memo.id === currentMemoId;
+          const row = document.createElement('div');
+          row.className = `group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg cursor-pointer transition ${
+            isActive
+              ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-semibold'
+              : 'hover:bg-[var(--bg-hover)] text-main'
+          }`;
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 flex-1';
+          const titleEl = document.createElement('div');
+          titleEl.className = 'text-xs truncate';
+          titleEl.textContent = memo.title || '無題のメモ';
+
+          const previewEl = document.createElement('div');
+          previewEl.className = 'text-[10.5px] text-dim truncate font-normal mt-0.5';
+          previewEl.textContent = (memo.latex || '').replace(/\s+/g, ' ').slice(0, 40) || '空のメモ';
+
+          info.appendChild(titleEl);
+          info.appendChild(previewEl);
+          row.appendChild(info);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'メモを削除';
+          delBtn.className = 'opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-rose-500/15 text-dim hover:text-rose-500 transition shrink-0';
+          delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            requestDeleteMemo(memo.id);
+          });
+          row.appendChild(delBtn);
+
+          row.addEventListener('click', () => {
+            selectMemo(memo.id);
+            closeSidebarMobile();
+          });
+
+          elMemoList.appendChild(row);
+        }
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function selectMemo(id) {
+        closeActiveMathEditor(false);
+        currentMemoId = id;
+        const memo = getCurrentMemo();
+        if (!memo) return;
+        elTitleInput.value = memo.title || '';
+        elSourceArea.value = memo.latex || '';
+        renderLatexToVisual(memo.latex || '');
+        renderMemoList();
+        updateStats();
+      }
+
+      function createNewMemo() {
+        closeActiveMathEditor(false);
+        const newMemo = {
+          id: 'memo_' + Date.now(),
+          title: '新しい数式メモ',
+          updatedAt: Date.now(),
+          latex: ''
+        };
+        memos.unshift(newMemo);
+        saveStorage();
+        selectMemo(newMemo.id);
+        elTitleInput.focus();
+        elTitleInput.select();
+        showToast('新しいメモを作成しました', 'success');
+      }
+
+      function requestDeleteMemo(id) {
+        if (memos.length <= 1) {
+          showToast('最後のメモは削除できません', 'error');
+          return;
+        }
+        const target = memos.find(m => m.id === id);
+        if (!target) return;
+        pendingDeleteMemoId = id;
+        elConfirmModalMsg.textContent = `「${target.title || '無題のメモ'}」を削除します。この操作は元に戻せません。`;
+        elConfirmModal.classList.remove('hidden');
+      }
+
+      function confirmDeleteMemo() {
+        if (!pendingDeleteMemoId) return;
+        memos = memos.filter(m => m.id !== pendingDeleteMemoId);
+        if (currentMemoId === pendingDeleteMemoId) {
+          currentMemoId = memos[0].id;
+        }
+        pendingDeleteMemoId = null;
+        elConfirmModal.classList.add('hidden');
+        saveStorage();
+        selectMemo(currentMemoId);
+        showToast('メモを削除しました');
+      }
+
+      // ============================================================
+      // View Mode & Sidebar
+      // ============================================================
+      function setViewMode(mode) {
+        currentView = mode;
+        document.querySelectorAll('.view-mode-btn').forEach(btn => {
+          const active = btn.dataset.view === mode;
+          btn.classList.toggle('bg-[var(--bg-surface)]', active);
+          btn.classList.toggle('text-main', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-sub', !active);
+        });
+
+        if (mode === 'visual') {
+          elVisualPane.classList.remove('hidden');
+          elSourcePane.classList.add('hidden');
+          elSourcePane.classList.remove('flex');
+        } else if (mode === 'source') {
+          closeActiveMathEditor(false);
+          elVisualPane.classList.add('hidden');
+          elSourcePane.classList.remove('hidden');
+          elSourcePane.classList.add('flex');
+        } else {
+          elVisualPane.classList.remove('hidden');
+          elSourcePane.classList.remove('hidden');
+          elSourcePane.classList.add('flex');
+        }
+      }
+
+      let sidebarCollapsedDesktop = false;
+      function toggleSidebar() {
+        if (window.innerWidth < 640) {
+          const isOpen = !elMemoSidebar.classList.contains('-translate-x-full');
+          if (isOpen) closeSidebarMobile();
+          else {
+            elMemoSidebar.classList.remove('-translate-x-full');
+            elSidebarBackdrop.classList.remove('hidden');
+          }
+        } else {
+          sidebarCollapsedDesktop = !sidebarCollapsedDesktop;
+          elMemoSidebar.classList.toggle('hidden', sidebarCollapsedDesktop);
+        }
+      }
+
+      function closeSidebarMobile() {
+        if (window.innerWidth < 640) {
+          elMemoSidebar.classList.add('-translate-x-full');
+          elSidebarBackdrop.classList.add('hidden');
+        }
+      }
+
+      // ============================================================
+      // Export Helpers
+      // ============================================================
+      function buildFullLatexDocument() {
+        const memo = getCurrentMemo();
+        const title = (memo?.title || 'TeX Memo').replace(/([#$%&_{}])/g, '\\$1');
+        const body = convertBulletsToItemize(memo?.latex || '');
+        return [
+          '\\documentclass[a4paper,11pt]{ltjsarticle}',
+          '\\usepackage{amsmath,amssymb,bm}',
+          `\\title{${title}}`,
+          '\\date{\\today}',
+          '',
+          '\\begin{document}',
+          '\\maketitle',
+          '',
+          body,
+          '',
+          '\\end{document}'
+        ].join('\n');
+      }
+
+      function convertBulletsToItemize(latex) {
+        const lines = latex.split('\n');
+        const out = [];
+        let inList = false;
+        for (const line of lines) {
+          const m = line.match(/^-\s+(.+)$/);
+          if (m) {
+            if (!inList) { out.push('\\begin{itemize}'); inList = true; }
+            out.push('  \\item ' + m[1]);
+          } else {
+            if (inList) { out.push('\\end{itemize}'); inList = false; }
+            out.push(line);
+          }
+        }
+        if (inList) out.push('\\end{itemize}');
+        return out.join('\n');
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function buildStandaloneHtml() {
+        closeActiveMathEditor(false);
+        const memo = getCurrentMemo();
+        const title = (memo?.title || 'TeX Memo').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+        return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${title}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+  body { max-width: 760px; margin: 40px auto; padding: 0 20px; font-family: "Hiragino Sans", "Yu Gothic", sans-serif; line-height: 1.9; color: #181c24; }
+  h1 { border-bottom: 1px solid #e2e6ed; padding-bottom: 10px; }
+  .display-math { display: flex; justify-content: center; margin: 16px 0; }
+</style>
+</head>
+<body>
+<h1>${title}</h1>
+${elEditorBody.innerHTML}
+</body>
+</html>`;
+      }
+
+      // ============================================================
+      // Event Listeners
+      // ============================================================
+      function bindEvents() {
+        // View mode buttons
+        document.querySelectorAll('.view-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => setViewMode(btn.dataset.view));
+        });
+
+        // Sidebar controls
+        document.getElementById('btnToggleSidebar').addEventListener('click', toggleSidebar);
+        document.getElementById('btnCloseSidebarMobile').addEventListener('click', closeSidebarMobile);
+        elSidebarBackdrop.addEventListener('click', closeSidebarMobile);
+        document.getElementById('btnNewMemo').addEventListener('click', createNewMemo);
+        elMemoSearch.addEventListener('input', renderMemoList);
+
+        // Delete modal
+        document.getElementById('btnCancelDelete').addEventListener('click', () => {
+          pendingDeleteMemoId = null;
+          elConfirmModal.classList.add('hidden');
+        });
+        document.getElementById('btnConfirmDelete').addEventListener('click', confirmDeleteMemo);
+
+        // Theme cycle
+        document.getElementById('btnCycleTheme').addEventListener('click', () => {
+          const order = ['light', 'sepia', 'dark'];
+          currentTheme = order[(order.indexOf(currentTheme) + 1) % order.length];
+          applyTheme();
+          const names = { light: 'ライト', sepia: 'セピア', dark: 'ダーク' };
+          showToast(`テーマ: ${names[currentTheme]}`);
+        });
+
+        // Copy & Export menu
+        document.getElementById('btnCopyLatex').addEventListener('click', () => {
+          syncFromVisual();
+          copyToClipboard(elSourceArea.value, 'LaTeX本文をコピーしました');
+        });
+
+        document.getElementById('btnExportMenu').addEventListener('click', (e) => {
+          e.stopPropagation();
+          elExportDropdown.classList.toggle('hidden');
+        });
+        document.addEventListener('click', () => elExportDropdown.classList.add('hidden'));
+
+        document.getElementById('actCopyFullTex').addEventListener('click', () => {
+          syncFromVisual();
+          copyToClipboard(buildFullLatexDocument(), '完全な .tex コードをコピーしました');
+        });
+        document.getElementById('actDownloadTex').addEventListener('click', () => {
+          syncFromVisual();
+          const name = (getCurrentMemo()?.title || 'memo').replace(/[\\/:*?"<>|]/g, '_') + '.tex';
+          downloadFile(name, buildFullLatexDocument(), 'application/x-tex;charset=utf-8');
+          showToast(`${name} を保存しました`, 'success');
+        });
+        document.getElementById('actDownloadHtml').addEventListener('click', () => {
+          const name = (getCurrentMemo()?.title || 'memo').replace(/[\\/:*?"<>|]/g, '_') + '.html';
+          downloadFile(name, buildStandaloneHtml(), 'text/html;charset=utf-8');
+          showToast(`${name} を保存しました`, 'success');
+        });
+        document.getElementById('actPrintPdf').addEventListener('click', () => {
+          closeActiveMathEditor(false);
+          window.print();
+        });
+        document.getElementById('actImportTex').addEventListener('click', () => {
+          document.getElementById('fileImportInput').click();
+        });
+        document.getElementById('fileImportInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            let content = String(reader.result || '');
+            // If full .tex file, extract document body
+            const bodyMatch = content.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
+            if (bodyMatch) {
+              content = bodyMatch[1].replace(/\\maketitle/g, '').trim();
+            }
+            const newMemo = {
+              id: 'memo_' + Date.now(),
+              title: file.name.replace(/\.[^.]+$/, ''),
+              updatedAt: Date.now(),
+              latex: content
+            };
+            memos.unshift(newMemo);
+            saveStorage();
+            selectMemo(newMemo.id);
+            showToast(`${file.name} を読み込みました`, 'success');
+          };
+          reader.readAsText(file, 'utf-8');
+          e.target.value = '';
+        });
+
+        // Title input
+        elTitleInput.addEventListener('input', () => {
+          const memo = getCurrentMemo();
+          if (memo) {
+            memo.title = elTitleInput.value;
+            memo.updatedAt = Date.now();
+            saveStorage();
+            renderMemoList();
+          }
+        });
+
+        // Visual editor interactions
+        elEditorBody.addEventListener('click', (e) => {
+          const mathNode = e.target.closest('.tex-math-node');
+          if (mathNode) {
+            e.stopPropagation();
+            openInPlaceMathEditor(mathNode);
+          } else if (activeMathNode) {
+            closeActiveMathEditor(false);
+          }
+        });
+
+        elEditorBody.addEventListener('input', () => {
+          syncFromVisual();
+        });
+
+        // Shortcut: typing "$" in visual text immediately opens an inline math editor in-place!
+        elEditorBody.addEventListener('keydown', (e) => {
+          if (activeMathNode) return;
+          if (e.key === '$' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            insertNewMathNode(false);
+          } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') {
+            e.preventDefault();
+            insertNewMathNode(true);
+          }
+        });
+
+        // Toolbar buttons
+        document.getElementById('btnInsertInlineMath').addEventListener('click', () => insertNewMathNode(false));
+        document.getElementById('btnInsertDisplayMath').addEventListener('click', () => insertNewMathNode(true));
+        document.getElementById('btnUndo').addEventListener('click', () => { document.execCommand('undo'); syncFromVisual(); });
+        document.getElementById('btnRedo').addEventListener('click', () => { document.execCommand('redo'); syncFromVisual(); });
+
+        document.querySelectorAll('[data-fmt]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const fmt = btn.dataset.fmt;
+            elEditorBody.focus();
+            if (fmt === 'bold') document.execCommand('bold');
+            else if (fmt === 'italic') document.execCommand('italic');
+            else if (fmt === 'h2') document.execCommand('formatBlock', false, 'h2');
+            else if (fmt === 'h3') document.execCommand('formatBlock', false, 'h3');
+            else if (fmt === 'ul') document.execCommand('insertUnorderedList');
+            syncFromVisual();
+          });
+        });
+
+        document.getElementById('btnToggleKeyboardManual').addEventListener('click', () => {
+          if (elKbdDock.classList.contains('open')) {
+            closeActiveMathEditor(false);
+          } else {
+            insertNewMathNode(false);
+          }
+        });
+
+        // Source pane live sync
+        let sourceTimer = null;
+        elSourceArea.addEventListener('input', () => {
+          clearTimeout(sourceTimer);
+          sourceTimer = setTimeout(syncFromSource, 180);
+        });
+        elChkDisplayBrackets.addEventListener('change', () => syncFromVisual());
+
+        // Keyboard Dock Controls
+        document.querySelectorAll('#kbdTabs .kbd-tab').forEach(tab => {
+          tab.addEventListener('click', () => renderKeyboardKeys(tab.dataset.tab));
+        });
+
+        elKbdModeInline.addEventListener('click', () => {
+          if (!activeMathNode || activeMathNode.dataset.display === '0') return;
+          const val = activeMathField ? getMathFieldValue(activeMathField) : (activeMathNode.dataset.latex || '');
+          const replacement = createMathNode(val, false);
+          const p = document.createElement('p');
+          p.appendChild(replacement);
+          activeMathNode.replaceWith(p);
+          activeMathNode = null;
+          activeMathField = null;
+          openInPlaceMathEditor(replacement);
+          syncFromVisual();
+        });
+
+        elKbdModeDisplay.addEventListener('click', () => {
+          if (!activeMathNode || activeMathNode.dataset.display === '1') return;
+          const val = activeMathField ? getMathFieldValue(activeMathField) : (activeMathNode.dataset.latex || '');
+          const replacement = createMathNode(val, true);
+          let block = activeMathNode;
+          while (block && block.parentNode !== elEditorBody) {
+            block = block.parentNode;
+          }
+          activeMathNode.remove();
+          if (block && block.parentNode === elEditorBody) {
+            elEditorBody.insertBefore(replacement, block.nextSibling);
+          } else {
+            elEditorBody.appendChild(replacement);
+          }
+          activeMathNode = null;
+          activeMathField = null;
+          openInPlaceMathEditor(replacement);
+          syncFromVisual();
+        });
+
+        // Sync direct LaTeX strip -> active in-place math field
+        elKbdLatexInput.addEventListener('input', () => {
+          if (!activeMathNode || !activeMathField) return;
+          const val = elKbdLatexInput.value;
+          activeMathNode.dataset.latex = val;
+          setMathFieldValue(activeMathField, val);
+          if (isFallbackMath) {
+            const prev = activeMathNode.querySelector('.fallback-math-wrap > span');
+            if (prev) renderKatexInto(prev, val, activeMathNode.dataset.display === '1');
+          }
+          syncFromVisual();
+        });
+        elKbdLatexInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === 'Escape') {
+            e.preventDefault();
+            closeActiveMathEditor(true);
+          }
+        });
+
+        document.getElementById('kbdMoveLeft').addEventListener('click', () => {
+          if (!activeMathField) return;
+          if (isFallbackMath) {
+            const p = Math.max(0, (activeMathField.selectionStart || 0) - 1);
+            activeMathField.setSelectionRange(p, p);
+            activeMathField.focus();
+          } else {
+            activeMathField.executeCommand('moveToPreviousChar');
+            activeMathField.focus();
+          }
+        });
+
+        document.getElementById('kbdMoveRight').addEventListener('click', () => {
+          if (!activeMathField) return;
+          if (isFallbackMath) {
+            const p = Math.min(activeMathField.value.length, (activeMathField.selectionStart || 0) + 1);
+            activeMathField.setSelectionRange(p, p);
+            activeMathField.focus();
+          } else {
+            activeMathField.executeCommand('moveToNextChar');
+            activeMathField.focus();
+          }
+        });
+
+        document.getElementById('kbdBackspace').addEventListener('click', () => {
+          if (!activeMathField) return;
+          if (isFallbackMath) {
+            const s = activeMathField.selectionStart || 0;
+            const e = activeMathField.selectionEnd || 0;
+            if (s !== e) {
+              activeMathField.value = activeMathField.value.slice(0, s) + activeMathField.value.slice(e);
+              activeMathField.setSelectionRange(s, s);
+            } else if (s > 0) {
+              activeMathField.value = activeMathField.value.slice(0, s - 1) + activeMathField.value.slice(s);
+              activeMathField.setSelectionRange(s - 1, s - 1);
+            }
+            activeMathField.dispatchEvent(new Event('input'));
+            activeMathField.focus();
+          } else {
+            activeMathField.executeCommand('deleteBackward');
+            activeMathField.focus();
+          }
+        });
+
+        document.getElementById('kbdDeleteMath').addEventListener('click', () => {
+          if (!activeMathNode) return;
+          if (activeMathField) setMathFieldValue(activeMathField, '');
+          activeMathNode.dataset.latex = '';
+          closeActiveMathEditor(false);
+          showToast('数式を削除しました');
+        });
+
+        document.getElementById('kbdDone').addEventListener('click', () => {
+          closeActiveMathEditor(true);
+        });
+
+        document.getElementById('kbdToggleOsKbd').addEventListener('click', (e) => {
+          allowOsKeyboard = !allowOsKeyboard;
+          e.currentTarget.classList.toggle('bg-[var(--accent-soft)]', allowOsKeyboard);
+          e.currentTarget.classList.toggle('text-[var(--accent)]', allowOsKeyboard);
+          if (activeMathField) {
+            if (allowOsKeyboard) activeMathField.removeAttribute('inputmode');
+            else activeMathField.setAttribute('inputmode', 'none');
+            activeMathField.focus();
+          }
+          showToast(allowOsKeyboard ? 'OSキーボード入力: オン' : 'OSキーボード入力: オフ（数式鍵盤のみ）');
+        });
+
+        // Clicking outside paper & keyboard commits math cleanly
+        elVisualScroll.addEventListener('click', (e) => {
+          if (activeMathNode && !e.target.closest('.tex-math-node')) {
+            closeActiveMathEditor(false);
+          }
+        });
+      }
+
+      function rerenderAllMathNodes() {
+        elEditorBody.querySelectorAll('.tex-math-node').forEach(node => {
+          if (node === activeMathNode) return;
+          renderKatexInto(node, node.dataset.latex || '', node.dataset.display === '1');
+        });
+        renderKeyboardKeys(currentKbdTab);
+      }
+
+      window.__onKatexLoaded = () => {
+        if (elEditorBody) rerenderAllMathNodes();
+      };
+      window.__onLucideLoaded = () => {
+        if (window.lucide) window.lucide.createIcons();
+      };
+
+      // Initialize once DOM is ready
+      function initApp() {
+        loadStorage();
+        applyTheme();
+        bindEvents();
+        setViewMode('visual');
+        renderKeyboardKeys('basic');
+        selectMemo(currentMemoId);
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      window.addEventListener('DOMContentLoaded', initApp);
+      window.addEventListener('load', () => {
+        rerenderAllMathNodes();
+        if (window.lucide) window.lucide.createIcons();
+      });
+    })();
+  </script>
+</body>
+</html>
