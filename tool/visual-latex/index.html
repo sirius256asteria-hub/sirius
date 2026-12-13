@@ -434,6 +434,11 @@ body[data-view="tex"] .editpane, body[data-view="tex"] .gutter { display: none; 
 
 /* inline atoms */
 .im { cursor: pointer; border-radius: 3px; padding: 0 1px; transition: background .12s; display: inline-block; text-indent: 0; }
+.im.im-disp { display: block; text-align: center; margin: 0.45em 0; padding: 0.15em 0; overflow-x: auto; }
+.tcb-lower { border: 0; border-top: 1px dashed var(--tcb-frame, #888); margin: 0.65em 0; }
+.proj-item .pmain { opacity: 0; font-size: 11px; color: var(--accent); padding: 0 4px; border-radius: 4px; }
+.proj-item:hover .pmain { opacity: 0.85; }
+.proj-item .pmain:hover { opacity: 1; background: rgba(47, 111, 106, .12); }
 .im:hover { background: var(--math-bg); box-shadow: 0 0 0 1px rgba(47, 111, 106, .3); }
 .im .mq { font-size: 1.0em; }
 .rf { color: var(--accent); cursor: default; text-indent: 0; }
@@ -1206,7 +1211,7 @@ body.has-paged .fnrail { display: none !important; }
     <button class="btn ghost icon" id="btnProjClose" title="サイドバーを閉じる">✕</button>
   </div>
   <div class="proj-bar-sub">
-    <label class="proj-chk"><input type="checkbox" id="chkCombine"> <span>\input を展開して全体表示</span></label>
+    <label class="proj-chk"><input type="checkbox" id="chkCombine" checked> <span>プレビューは常に MAIN（\input 展開）</span></label>
   </div>
   <div class="proj-tree" id="projTree"></div>
 </aside>
@@ -1264,7 +1269,8 @@ body.has-paged .fnrail { display: none !important; }
   </section>
   <div class="gutter" id="gutter" title="ドラッグで幅を変更"></div>
   <section class="pane src">
-    <div class="pane-h"><b id="srcPaneTitle">LaTeX</b><span class="muted" id="srcFileTag">自動で生成・直接編集OK</span><span class="grow"></span><button class="ac-btn" id="btnAcTrigger" type="button" title="現在位置でコード・\input・\ref 候補を表示 (Ctrl+Space)">✦ 候補</button><button class="ac-btn on" id="btnAcToggle" type="button" title="入力中のコードサジェスト ON/OFF">補完 ON</button><span id="stPos"></span><button id="stEdit" hidden>✎ 数式を編集 <kbd>Ctrl+M</kbd></button></div>
+    <div class="pane-h"><b id="srcPaneTitle">LaTeX</b><select id="srcFileSel" hidden title="プロジェクト内のファイルを切り替え" style="max-width:210px;font-size:12px;height:24px;border:1px solid var(--line2);border-radius:5px;background:#fff;padding:0 6px;cursor:pointer;color:var(--ink);"></select><span class="muted" id="srcFileTag">自動で生成・直接編集OK</span><span class="grow"></span><button class="ac-btn" id="btnAcTrigger" type="button" title="現在位置でコード・\input・\ref 候補を表示 (Ctrl+Space)">✦ 候補</button><button class="ac-btn on" id="btnAcToggle" type="button" title="入力中のコードサジェスト ON/OFF">補完 ON</button><span id="stPos"></span><button id="stEdit" hidden>✎ 数式を編集 <kbd>Ctrl+M</kbd></button></div>
+    <div id="srcImgPreview" hidden style="padding:8px 12px;background:#f7f5f0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;"></div>
     <div class="findbar" id="findBar" hidden>
       <input id="findIn" placeholder="検索..." spellcheck="false">
       <input id="repIn" placeholder="置換後..." spellcheck="false">
@@ -4020,7 +4026,7 @@ const DocModel = (() => {
         let s = escText(r.s);
         if (!s) continue;
         push(wrapMarks(s, r));
-      } else if (r.t === 'math') push('$' + r.tex + '$');
+      } else if (r.t === 'math') push(r.display ? (r.delim === '$$' ? '$$' + r.tex + '$$' : '\\[' + r.tex + '\\]') : ('$' + r.tex + '$'));
       else if (r.t === 'link') {
         const txt = inlineToTex(r.inl);
         const u = r.url.replace(/([%#])/g, '\\$1');
@@ -4123,6 +4129,7 @@ const DocModel = (() => {
           head += '{' + inlineToTex(b.opt || []) + '}';
         } else if (b.tcbOpt != null) {
           if (b.tcbOpt !== '') head += '[' + b.tcbOpt + ']';
+          if (b.tcbArg != null) head += '{' + b.tcbArg + '}';
         } else if (b.opt && b.opt.length) {
           head += '[' + inlineToTex(b.opt) + ']';
         }
@@ -4157,6 +4164,7 @@ const DocModel = (() => {
       case 'toc': return '\\' + (b.cmd || 'tableofcontents');
       case 'pb': return '\\' + (b.cmd || 'newpage');
       case 'appendix': return '\\appendix';
+      case 'tcblower': return '\\tcblower';
       case 'inc': return '\\' + (b.cmd || 'input') + '{' + (b.path || '') + '}';
       case 'bib': return '\\begin{thebibliography}{' + (b.widest || '99') + '}\n' + b.items.map(it => '  \\bibitem' + (it.opt ? '[' + it.opt + ']' : '') + '{' + it.key + '} ' + inlineToTex(it.inl)).join('\n') + '\n\\end{thebibliography}';
     }
@@ -4296,6 +4304,7 @@ const DocModel = (() => {
       if (r && r.end <= b) {
         flush();
         if (r.kind === 'inline') out.push({ t: 'math', tex: src.slice(r.cs, r.ce).trim() });
+        else if (r.kind === 'display') out.push({ t: 'math', tex: src.slice(r.cs, r.ce).trim(), display: true, delim: r.delim || '\\[' });
         else out.push({ t: 'raw', tex: src.slice(r.start, r.end) });
         i = r.end; continue;
       }
@@ -4491,6 +4500,13 @@ const DocModel = (() => {
       const o = T.readOpt(src, s);
       if (o.ok) { box.tcbOpt = src.slice(o.a, o.b); s = o.end; }
       else box.tcbOpt = '';
+      if (env !== 'tcolorbox') {
+        let k = s; while (k < b && /[ \t]/.test(src[k])) k++;
+        if (src[k] === '{') {
+          const g = T.readArg(src, k);
+          if (g.ok) { box.tcbArg = src.slice(g.a, g.b); s = g.end; }
+        }
+      }
     } else if (isThmEnv(env) || env === 'proof') {
       const o = T.readOpt(src, s); if (o.ok) { box.opt = inlineFromTex(src.slice(o.a, o.b)); s = o.end; }
     }
@@ -4638,6 +4654,7 @@ const DocModel = (() => {
           if ((name === 'tableofcontents' || name === 'listoffigures' || name === 'listoftables') && lineAlone(ctx, i, b)) { blocks.push({ t: 'toc', cmd: name, join: !gap }); gap = false; i = j2; continue; }
           if ((name === 'newpage' || name === 'clearpage' || name === 'cleardoublepage' || name === 'pagebreak') && lineAlone(ctx, i, b)) { blocks.push({ t: 'pb', cmd: name, join: !gap }); gap = false; i = j2; continue; }
           if (name === 'appendix' && lineAlone(ctx, i, b)) { blocks.push({ t: 'appendix', join: !gap }); gap = false; i = j2; continue; }
+          if (name === 'tcblower' && lineAlone(ctx, i, b)) { blocks.push({ t: 'tcblower', join: !gap }); gap = false; i = j2; continue; }
           if (name === 'tdplotsetmaincoords') {
             const g1 = T.readArg(src, j2); const g2 = T.readArg(src, g1.end);
             const tdLine = src.slice(i, g2.end).trim();
@@ -4803,9 +4820,11 @@ const Wys = (() => {
   const uid = () => Math.random().toString(36).slice(2, 7);
 
   /* ---------- インライン要素 ---------- */
-  function mathAtom(tex) {
-    const s = el('span', 'im'); s.contentEditable = 'false'; s.dataset.tex = tex; s.title = 'クリックで数式を編集';
-    try { s.appendChild(MathRender.renderLatex(tex, { display: false })); } catch (e) { s.textContent = '$' + tex + '$'; }
+  function mathAtom(tex, display, delim) {
+    const s = el('span', display ? 'im im-disp' : 'im'); s.contentEditable = 'false'; s.dataset.tex = tex;
+    if (display) { s.dataset.display = '1'; if (delim) s.dataset.delim = delim; }
+    s.title = 'クリックで数式を編集';
+    try { s.appendChild(MathRender.renderLatex(tex, { display: !!display })); } catch (e) { s.textContent = display ? '$$' + tex + '$$' : '$' + tex + '$'; }
     return s;
   }
   function refAtom(key, cmd) {
@@ -4901,7 +4920,7 @@ const Wys = (() => {
       else if (r.t === 'link') parent.appendChild(markWrap(linkEl(r), r));
       else if (r.t === 'cite') parent.appendChild(citeAtom(r.key, r.opt));
       else if (r.t === 'fn') parent.appendChild(fnAtom(r.tex));
-      else if (r.t === 'math') parent.appendChild(mathAtom(r.tex));
+      else if (r.t === 'math') parent.appendChild(mathAtom(r.tex, r.display, r.delim));
       else if (r.t === 'ref') parent.appendChild(refAtom(r.key, r.cmd));
       else if (r.t === 'raw') parent.appendChild(rawAtom(r.tex));
       else if (r.t === 'cmt') { const cm = el('span', 'icmt', '%'); cm.contentEditable = 'false'; cm.dataset.s = r.s; cm.title = '行末コメント: ' + r.s + '\n（クリックで編集）'; parent.appendChild(cm); }
@@ -5105,7 +5124,8 @@ const Wys = (() => {
       if (cf) d.style.setProperty('--tcb-frame', cf);
       if (cb) d.style.setProperty('--tcb-back', cb);
       if (ct) d.style.setProperty('--tcb-title', ct);
-      const tTitle = extractTcbKey(b.tcbOpt, 'title');
+      if (b.tcbArg != null) d.dataset.tcbArg = b.tcbArg;
+      const tTitle = extractTcbKey(b.tcbOpt, 'title') || b.tcbArg || '';
       if (tTitle) {
         const opt = el('span', 'boxopt');
         inlineToDom(DocModel.inlineFromTex(tTitle), opt);
@@ -5139,6 +5159,7 @@ const Wys = (() => {
     if (d.dataset.pos) b.pos = d.dataset.pos;
     if (d.dataset.tcbOpt != null) {
       b.tcbOpt = d.dataset.tcbOpt;
+      if (d.dataset.tcbArg != null) b.tcbArg = d.dataset.tcbArg;
     } else {
       const opt = d.querySelector(':scope > .boxhead > .boxopt');
       if (opt) { const o = trim(readInline(opt)); if (o.length) b.opt = o; }
@@ -5322,6 +5343,7 @@ const Wys = (() => {
       case 'toc': return simpleBlock('toc', { tableofcontents: '目次', listoffigures: '図目次', listoftables: '表目次' }[b.cmd || 'tableofcontents'], { cmd: b.cmd, join: b.join ? '1' : null });
       case 'pb': return simpleBlock('pb', '改ページ', { cmd: b.cmd, join: b.join ? '1' : null });
       case 'appendix': return simpleBlock('appx', '付録（ここから後の見出しは A, B, … になります）', { join: b.join ? '1' : null });
+      case 'tcblower': { const d = el('hr', 'tcb-lower'); d.contentEditable = 'false'; return d; }
       case 'inc': return incBlock(b);
       case 'bib': return bibBlock(b);
     }
@@ -5363,7 +5385,7 @@ const Wys = (() => {
       if (n.nodeType === 3) { push(n.data.replace(/\n/g, ' ')); continue; }
       if (n.nodeType !== 1) continue;
       const tag = n.tagName;
-      if (n.classList.contains('im')) { out.push({ t: 'math', tex: n.dataset.tex || '' }); continue; }
+      if (n.classList.contains('im')) { const m = { t: 'math', tex: n.dataset.tex || '' }; if (n.dataset.display) { m.display = true; if (n.dataset.delim) m.delim = n.dataset.delim; } out.push(m); continue; }
       if (n.classList.contains('rf')) { out.push({ t: 'ref', key: n.dataset.key, cmd: n.dataset.cmd || 'ref' }); continue; }
       if (n.classList.contains('ri')) { out.push({ t: 'raw', tex: n.dataset.tex || '' }); continue; }
       if (n.classList.contains('icmt')) { out.push({ t: 'cmt', s: n.dataset.s || '%' }); continue; }
@@ -5434,6 +5456,7 @@ const Wys = (() => {
       if (cl.contains('toc')) { flushLoose(); blocks.push({ t: 'toc', cmd: n.dataset.cmd || 'tableofcontents', join: !!n.dataset.join }); continue; }
       if (cl.contains('pb')) { flushLoose(); blocks.push({ t: 'pb', cmd: n.dataset.cmd || 'newpage', join: !!n.dataset.join }); continue; }
       if (cl.contains('appx')) { flushLoose(); blocks.push({ t: 'appendix', join: !!n.dataset.join }); continue; }
+      if (cl.contains('tcb-lower')) { flushLoose(); blocks.push({ t: 'tcblower' }); continue; }
       if (cl.contains('incblk')) { flushLoose(); blocks.push({ t: 'inc', cmd: n.dataset.cmd || 'input', path: n.dataset.path || '', join: !!n.dataset.join }); continue; }
       if (cl.contains('bib')) { flushLoose(); blocks.push(bibFromEl(n)); continue; }
       if (cl.contains('raw')) { flushLoose(); const b = { t: 'raw', tex: n.dataset.tex || '' }; if (n.dataset.join) b.join = true; blocks.push(b); continue; }
@@ -8343,6 +8366,10 @@ const TikzEditor = (() => {
   let suppressTex = false;
   const singleCodeFile = { active: false, name: "", readOnly: false };
   function isViewingNonTex() {
+    if (typeof project !== "undefined" && project.active && project.pinMainPreview) return false;
+    return (typeof project !== "undefined" && project.active && (project.editingCodeFile || project.viewingBinaryFile)) || singleCodeFile.active;
+  }
+  function isRightPaneNonTex() {
     return (typeof project !== "undefined" && project.active && (project.editingCodeFile || project.viewingBinaryFile)) || singleCodeFile.active;
   }
   function currentEditedPath() {
@@ -8708,6 +8735,15 @@ const TikzEditor = (() => {
   function scheduleFromTex() {
     clearTimeout(texT);
     if (typeof project !== 'undefined' && project.active && project.viewingBinaryFile) { return; }
+    if (typeof project !== 'undefined' && project.active && project.pinMainPreview) {
+      texT = setTimeout(() => {
+        syncProjectCurrent(ta.value);
+        refreshProjectMetadata();
+        if (typeof renderMainPreview === 'function') renderMainPreview(true);
+        scheduleSave();
+      }, 300);
+      markDirty(); refreshHighlight(); return;
+    }
     if (typeof project !== 'undefined' && project.active && project.editingCodeFile) {
       texT = setTimeout(() => { syncProjectCurrent(ta.value); refreshProjectMetadata(); scheduleSave(); }, 250);
       markDirty(); refreshHighlight(); return;
@@ -8741,7 +8777,7 @@ const TikzEditor = (() => {
   }
   function refreshHighlight() {
     const src = ta.value;
-    if (isViewingNonTex()) {
+    if (isRightPaneNonTex()) {
       regions = [];
       hl.innerHTML = highlightGenericCode(src, currentEditedPath());
       hl.scrollTop = ta.scrollTop;
@@ -9209,7 +9245,7 @@ const TikzEditor = (() => {
     ul: () => { needCaret(); hist.push(); exec('insertUnorderedList'); syncFromWys(); }, ol: () => { needCaret(); hist.push(); exec('insertOrderedList'); syncFromWys(); },
     mInline: () => mathFromToolbar('inline'), mDisplay: () => mathFromToolbar('display'), mEquation: () => mathFromToolbar('equation'), mAlign: () => mathFromToolbar('align'),
     table: () => insertTable(), figure: () => insertFigure(), tikz: () => insertTikz(), raw: () => insertRawBlock(''), ref: btn => openRefPicker(btn), footnote: () => insertFootnote(),
-    find: () => openFindBar(), toggleProj: () => toggleProjSidebar(), toggleCombine: () => setCombinedMode(!project.combinedMode),
+    find: () => openFindBar(), toggleProj: () => toggleProjSidebar(), toggleCombine: () => setCombinedMode(!project.pinMainPreview),
     addRow: () => tableOp('addRow'), addCol: () => tableOp('addCol'), delRow: () => tableOp('delRow'), delCol: () => tableOp('delCol'), delTable: () => tableOp('delTable')
   };
   document.querySelectorAll('[data-tb]').forEach(b => b.addEventListener('click', () => { const f = TB[b.dataset.tb]; if (f) f(b); }));
@@ -10336,6 +10372,8 @@ const TikzEditor = (() => {
     mainPreamble: '',
     currentPath: '',
     combinedMode: false,
+    pinMainPreview: true,
+    mainExpandedTex: '',
     files: new Map() // path -> { kind: 'tex'|'image'|'bin', text?, dataUrl?, bytes? }
   };
 
@@ -10627,6 +10665,8 @@ const TikzEditor = (() => {
         project.files = files;
         project.mainPath = mainPath;
         project.combinedMode = false;
+        project.pinMainPreview = true;
+        project.mainExpandedTex = '';
         // 画像を Wys.images に登録
         for (const [p, f] of files.entries()) if (f.kind === 'image') Wys.images.set(p, f.dataUrl);
         const mainText = files.get(mainPath).text || '';
@@ -10637,7 +10677,8 @@ const TikzEditor = (() => {
         $('#tbProj').hidden = false;
         $('#tbCombine').hidden = false;
         $('#projBar').hidden = false;
-        $('#chkCombine').checked = false;
+        $('#chkCombine').checked = true;
+        $('#tbCombine').classList.add('on');
         $('#combineBanner').hidden = true;
         openProjectFile(mainPath, true);
         toast(`プロジェクト「${project.name}」を開きました（.tex ${texPaths.length} 件）`, 3200);
@@ -10664,7 +10705,9 @@ const TikzEditor = (() => {
   }
 
   function closeProjectMode() {
-    project.active = false; project.editingCodeFile = false; project.viewingBinaryFile = false; project.files.clear(); project.mainPath = ''; project.currentPath = ''; project.combinedMode = false; Wys.setExternalBib({});
+    project.active = false; project.editingCodeFile = false; project.viewingBinaryFile = false; project.files.clear(); project.mainPath = ''; project.currentPath = ''; project.combinedMode = false; project.pinMainPreview = true; project.mainExpandedTex = ''; Wys.setExternalBib({});
+    const sel = $('#srcFileSel'); if (sel) sel.hidden = true;
+    const ip = $('#srcImgPreview'); if (ip) { ip.hidden = true; ip.replaceChildren(); }
     singleCodeFile.active = false; singleCodeFile.name = ''; singleCodeFile.readOnly = false;
     ta.readOnly = false;
     $('#projBar').hidden = true; $('#tbProj').hidden = true; $('#tbCombine').hidden = true; $('#combineBanner').hidden = true;
@@ -10673,15 +10716,104 @@ const TikzEditor = (() => {
     wys.contentEditable = 'true';
   }
 
+  function updateSrcFileSel() {
+    const sel = $('#srcFileSel');
+    if (!sel) return;
+    if (!project.active || !project.files.size) { sel.hidden = true; return; }
+    sel.hidden = false;
+    const paths = [...project.files.keys()].sort((a, b) => (a === project.mainPath ? -1 : b === project.mainPath ? 1 : a.localeCompare(b)));
+    sel.replaceChildren();
+    for (const p of paths) {
+      const f = project.files.get(p);
+      const opt = document.createElement('option');
+      opt.value = p;
+      opt.textContent = (p === project.mainPath ? '★ ' : '') + p + (f && f.kind === 'image' ? ' (画像)' : '');
+      if (p === project.currentPath) opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+  function renderMainPreview(keepScroll) {
+    if (!project.active || !project.mainPath || !project.files.has(project.mainPath)) return;
+    const sc = $('#pscroll');
+    const prevTop = (keepScroll && sc) ? sc.scrollTop : 0;
+    const expanded = expandProjectTex(project.mainPath);
+    project.mainExpandedTex = expanded;
+    const mainRaw = (project.files.get(project.mainPath).text || '');
+    const bd = DocModel.findUncommented(mainRaw, '\\begin{document}', 0);
+    if (bd >= 0) project.mainPreamble = mainRaw.slice(0, bd);
+    const hasInputs = /\\(?:input|include|subfile)\s*\{/.test(mainRaw);
+    const canWysEdit = project.currentPath === project.mainPath && !hasInputs && !project.editingCodeFile && !project.viewingBinaryFile;
+    wys.contentEditable = canWysEdit ? 'true' : 'false';
+    const prevEditingCode = project.editingCodeFile, prevViewingBin = project.viewingBinaryFile;
+    loadTex(expanded, true);
+    project.editingCodeFile = prevEditingCode;
+    project.viewingBinaryFile = prevViewingBin;
+    ta.readOnly = !!prevViewingBin;
+    if (keepScroll && sc) sc.scrollTop = prevTop;
+    if (typeof TeXLiveSplice !== 'undefined') TeXLiveSplice.onDocChanged('tex');
+  }
+  function setProjectMain(path) {
+    if (!project.active || !project.files.has(path)) return;
+    const f = project.files.get(path);
+    if (!f || f.kind !== 'tex') return;
+    if (project.currentPath && !project.viewingBinaryFile) syncProjectCurrent(ta.value);
+    project.mainPath = path;
+    const mainText = f.text || '';
+    const bd = DocModel.findUncommented(mainText, '\\begin{document}', 0);
+    project.mainPreamble = bd >= 0 ? mainText.slice(0, bd) : '';
+    refreshProjectMetadata();
+    if (project.pinMainPreview) renderMainPreview(false);
+    else openProjectFile(path, true);
+    renderProjectTree();
+    updateSrcFileSel();
+    toast(`「${path}」を MAIN プレビューに設定しました`);
+  }
   function openProjectFile(path, noSyncPrev, forceSource) {
     if (!project.active || !project.files.has(path)) return;
     if (project.combinedMode) setCombinedMode(false, true);
     if (!noSyncPrev && project.currentPath) {
-      if (project.editingCodeFile) { syncProjectCurrent(ta.value); refreshProjectMetadata(); }
-      else if (!project.viewingBinaryFile) { syncFromWys(); syncProjectCurrent(ta.value); }
+      if (project.pinMainPreview || project.editingCodeFile) {
+        if (!project.viewingBinaryFile) { syncProjectCurrent(ta.value); refreshProjectMetadata(); }
+      } else if (!project.viewingBinaryFile) { syncFromWys(); syncProjectCurrent(ta.value); }
     }
     const f = project.files.get(path);
     singleCodeFile.active = false;
+    const imgPrev = $('#srcImgPreview');
+    if (imgPrev) { imgPrev.hidden = true; imgPrev.replaceChildren(); }
+
+    if (project.pinMainPreview) {
+      project.currentPath = path;
+      const isCode = f.kind === 'code' || (f.kind === 'image' && f.isSvg);
+      const isBin = f.kind === 'bin' || (f.kind === 'image' && !f.isSvg);
+      project.editingCodeFile = isCode;
+      project.viewingBinaryFile = isBin;
+      ta.readOnly = isBin;
+      const titleEl = $('#srcPaneTitle');
+      if (titleEl) titleEl.textContent = fileLangLabel(path, f.kind);
+      if (f.kind === 'image' && imgPrev && f.dataUrl) {
+        imgPrev.hidden = false;
+        const im = document.createElement('img');
+        im.src = f.dataUrl;
+        im.style.cssText = 'max-height:110px;max-width:180px;border:1px solid #ddd;border-radius:4px;background:#fff;';
+        const info = document.createElement('div');
+        info.style.cssText = 'font-size:12px;color:#555;';
+        info.textContent = `${path} (${f.bytes ? f.bytes.length.toLocaleString() : 0} bytes)`;
+        imgPrev.append(im, info);
+      }
+      if (isBin) {
+        $('#srcFileTag').textContent = `プレビュー: ${project.mainPath}（読み取り専用）`;
+        ta.value = (f.kind === 'image' ? `/* 画像ファイル: ${path} (${f.bytes ? f.bytes.length.toLocaleString() : 0} bytes) */\n\n` : '') + formatHexPreview(f.bytes, 4096);
+      } else {
+        $('#srcFileTag').textContent = path === project.mainPath ? 'MAIN（\input 展開プレビュー中）' : `プレビュー: ${project.mainPath}`;
+        ta.value = f.text || '';
+      }
+      if (settings.view === 'edit' && path !== project.mainPath) setView('split');
+      refreshProjectMetadata();
+      renderMainPreview(true);
+      refreshHighlight(); updateCounts(); renderProjectTree(); updateSrcFileSel();
+      return;
+    }
+
     if (f.kind === 'code' || (f.kind === 'image' && f.isSvg && forceSource)) {
       project.currentPath = path; project.editingCodeFile = true; project.viewingBinaryFile = false;
       ta.readOnly = false;
@@ -10692,7 +10824,7 @@ const TikzEditor = (() => {
       renderNonTexLeftCard(path, f);
       if (settings.view === 'edit') setView('split');
       if (typeof TeXLiveSplice !== 'undefined') TeXLiveSplice.clearOverlayDom();
-      refreshHighlight(); updateCounts(); renderProjectTree(); return;
+      refreshHighlight(); updateCounts(); renderProjectTree(); updateSrcFileSel(); return;
     }
     if (f.kind === 'bin' || (f.kind === 'image' && forceSource)) {
       project.currentPath = path; project.editingCodeFile = false; project.viewingBinaryFile = true;
@@ -10704,7 +10836,7 @@ const TikzEditor = (() => {
       renderNonTexLeftCard(path, f);
       if (settings.view === 'edit') setView('split');
       if (typeof TeXLiveSplice !== 'undefined') TeXLiveSplice.clearOverlayDom();
-      refreshHighlight(); updateCounts(); renderProjectTree(); return;
+      refreshHighlight(); updateCounts(); renderProjectTree(); updateSrcFileSel(); return;
     }
     if (f.kind !== 'tex') { toast('このファイルを開けませんでした: ' + path); return; }
     project.currentPath = path; project.editingCodeFile = false; project.viewingBinaryFile = false;
@@ -10714,7 +10846,7 @@ const TikzEditor = (() => {
     $('#srcFileTag').textContent = path + (path === project.mainPath ? '（メイン）' : '');
     refreshProjectMetadata();
     loadTex(f.text || '');
-    renderProjectTree();
+    renderProjectTree(); updateSrcFileSel();
   }
 
   function renderProjectTree() {
@@ -10737,6 +10869,9 @@ const TikzEditor = (() => {
       b.append(mk('span', '', '📄'), mk('span', '', p));
       if (p === project.mainPath) b.appendChild(mk('span', 'pbadge', 'MAIN'));
       else {
+        const mkMain = mk('span', 'pmain', '★'); mkMain.title = 'このファイルを MAIN プレビューに設定';
+        mkMain.addEventListener('click', ev => { ev.stopPropagation(); setProjectMain(p); });
+        b.appendChild(mkMain);
         const del = mk('span', 'pdel', '×'); del.title = '削除';
         del.addEventListener('click', ev => {
           ev.stopPropagation();
@@ -10781,7 +10916,7 @@ const TikzEditor = (() => {
         srcBtn.addEventListener('click', ev => { ev.stopPropagation(); openProjectFile(p, false, true); });
         b.appendChild(srcBtn);
         b.addEventListener('click', () => {
-          if (project.combinedMode || project.editingCodeFile || project.viewingBinaryFile) { openProjectFile(p, false, true); return; }
+          if (project.pinMainPreview || project.combinedMode || project.editingCodeFile || project.viewingBinaryFile) { openProjectFile(p, false, true); return; }
           const r = intoMain();
           const fig = Wys.figBlock({ t: 'figure', file: p, gopt: 'width=0.6\\linewidth', label: 'fig:' + Wys.uid(), placement: 'htbp' });
           insertBlocks([fig], r);
@@ -10871,28 +11006,16 @@ const TikzEditor = (() => {
 
   function setCombinedMode(on, silent) {
     if (!project.active) return;
-    if (on === project.combinedMode) return;
-    if (on) {
-      syncFromWys(); syncProjectCurrent(ta.value);
-      project.combinedMode = true;
-      const combined = expandProjectTex(project.mainPath);
-      $('#chkCombine').checked = true;
-      $('#combineBanner').hidden = false;
-      $('#tbCombine').classList.add('on');
-      $('#srcFileTag').textContent = '結合済み LaTeX（全体プレビュー）';
-      wys.contentEditable = 'false';
-      loadTex(combined);
-      renderProjectTree();
-      if (!silent) toast('\\input / \\include を展開した全体プレビューを表示しています');
-    } else {
-      project.combinedMode = false;
-      $('#chkCombine').checked = false;
-      $('#combineBanner').hidden = true;
-      $('#tbCombine').classList.remove('on');
-      wys.contentEditable = 'true';
-      openProjectFile(project.currentPath || project.mainPath, true);
-    }
+    project.combinedMode = false;
+    project.pinMainPreview = !!on;
+    $('#chkCombine').checked = !!on;
+    $('#combineBanner').hidden = true;
+    $('#tbCombine').classList.toggle('on', !!on);
+    openProjectFile(project.currentPath || project.mainPath, true);
+    if (!silent) toast(on ? `プレビューを MAIN（${project.mainPath}・\\input 展開）に固定しました` : '選択中ファイルの個別プレビューに切り替えました');
   }
+  const _srcFileSel = $('#srcFileSel');
+  if (_srcFileSel) _srcFileSel.addEventListener('change', e => { if (e.target.value) openProjectFile(e.target.value); });
 
   function toggleProjSidebar() {
     if (!project.active) return;
@@ -11374,6 +11497,8 @@ const TikzEditor = (() => {
       project.files = targetFiles;
       project.mainPath = mainPath;
       project.combinedMode = false;
+      project.pinMainPreview = true;
+      project.mainExpandedTex = '';
       for (const [fp, f] of targetFiles.entries()) if (f.kind === 'image') Wys.images.set(fp, f.dataUrl);
       const mainEntry = targetFiles.get(mainPath);
       const mainText = (mainEntry && mainEntry.text) || '';
@@ -11382,7 +11507,7 @@ const TikzEditor = (() => {
       refreshProjectMetadata();
       docName.value = pr.repo;
       $('#tbProj').hidden = false; $('#tbCombine').hidden = false; $('#projBar').hidden = false;
-      $('#chkCombine').checked = false; $('#combineBanner').hidden = true;
+      $('#chkCombine').checked = true; $('#tbCombine').classList.add('on'); $('#combineBanner').hidden = true;
       openProjectFile(mainPath, true);
       toast(`GitHub から ${blobsToImport.length} 件をインポートしました（.tex ${allTexPaths.length} 件）`, 3500);
       hideModal();
@@ -12230,8 +12355,11 @@ const TikzEditor = (() => {
       statEl.className = 'sp-stat' + (cls ? ' ' + cls : '');
     }
 
+    function getPreviewTex() {
+      return (typeof project !== 'undefined' && project.active && project.pinMainPreview && project.mainExpandedTex) ? project.mainExpandedTex : (ta.value || '');
+    }
     function getActivePreamble() {
-      const full = ta.value || '';
+      const full = getPreviewTex();
       const bd = DocModel.findUncommented(full, '\\begin{document}', 0);
       let pre = bd >= 0 ? full.slice(0, bd) : ((meta && meta.preamble) || '');
       pre = typeof resolveEffectivePreamble === 'function' ? resolveEffectivePreamble(pre) : pre;
@@ -12243,7 +12371,7 @@ const TikzEditor = (() => {
 
     function getBlockTex(idx) {
       if (!ranges || idx < 0 || idx >= ranges.length || !ranges[idx]) return '';
-      const raw = ta.value.slice(ranges[idx].start, ranges[idx].end).trim();
+      const raw = getPreviewTex().slice(ranges[idx].start, ranges[idx].end).trim();
       const domEl = wys && wys.children ? wys.children[idx] : null;
       const prevEl = domEl ? domEl.previousElementSibling : null;
       const afterHeading = !!(prevEl && /^H[1-6]$/.test(prevEl.tagName));
