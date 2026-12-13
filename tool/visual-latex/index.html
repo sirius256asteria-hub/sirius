@@ -12288,50 +12288,7 @@ const TikzEditor = (() => {
           basePayload = patchMainResource(basePayload, adaptForUplatex);
           if (origIsLtjs) fallbackNote = '（高速な upLaTeX 互換モードでコンパイル・元ソース未変更）';
         }
-        let r = await sendCompile(basePayload);
-
-        // LuaLaTeX がサーバーのフォントDB再構築でタイムアウトした場合は upLaTeX へ自動フォールバック
-        if (!r.ok && sel.value === 'lualatex' && /timeout|Font names database not found|killed/i.test(r.errText || '')) {
-          status.textContent = 'LuaLaTeX がサーバー側でタイムアウトしたため、高速な upLaTeX で自動再試行中…';
-          const pUp = patchMainResource(Object.assign({}, basePayload, { compiler: 'uplatex' }), adaptForUplatex);
-          const rUp = await sendCompile(pUp);
-          if (rUp.ok) { r = rUp; fallbackNote = '（LuaLaTeX タイムアウトのため upLaTeX へ自動切替）'; }
-        }
-
-        // ltjsreport / jsreport がサーバー未導入・互換エラーの場合は ltjsbook[report] → jlreq[report] へ自動フォールバック
-        const mainRes = basePayload.resources.find(x => x.main && typeof x.content === 'string');
-        const usesLtjsreport = mainRes && /\\documentclass(?:\[[^\]]*\])?\{ltjsreport\}/.test(mainRes.content);
-        if (!r.ok && usesLtjsreport) {
-          status.textContent = 'ltjsreport でエラーが発生したため、互換クラス（ltjsbook [report]）で再試行中…';
-          const pBook = patchMainResource(basePayload, c => c.replace(/\\documentclass(?:\[([^\]]*)\])?\{ltjsreport\}/, (_, opts) => {
-            const o = opts ? opts.split(',').map(x => x.trim()).filter(Boolean) : [];
-            if (!o.includes('report')) o.unshift('report');
-            return `\\documentclass[${o.join(',')}]{ltjsbook}`;
-          }));
-          const r2 = await sendCompile(pBook);
-          if (r2.ok) { r = r2; fallbackNote = '（互換クラス ltjsbook[report] で自動コンパイル）'; }
-          else {
-            status.textContent = 'さらに互換クラス（jlreq [report]）で再試行中…';
-            const pJl = patchMainResource(basePayload, c => c.replace(/\\documentclass(?:\[([^\]]*)\])?\{ltjsreport\}/, (_, opts) => {
-              const o = (opts ? opts.split(',').map(x => x.trim()).filter(Boolean) : []).map(x => {
-                if (/paper$/.test(x)) return 'paper=' + x.replace(/paper$/, '');
-                if (/^\d+(\.\d+)?pt$/.test(x)) return 'fontsize=' + x;
-                return x;
-              });
-              if (!o.includes('report')) o.unshift('report');
-              return `\\documentclass[${o.join(',')}]{jlreq}`;
-            }));
-            const r3 = await sendCompile(pJl);
-            if (r3.ok) { r = r3; fallbackNote = '（互換クラス jlreq[report] で自動コンパイル）'; }
-          }
-        }
-        // Too many math alphabets 対策（bm と数式パッケージ併用時）
-        if (!r.ok && /Too many math alphabets/i.test(r.errText || '')) {
-          status.textContent = '数式フォント上限エラーを自動回避して再試行中…';
-          const pBm = patchMainResource(basePayload, c => c.replace(/\\usepackage\{bm\}/, '\\newcommand\\hmmax{0}\\newcommand\\bmmax{0}\n\\usepackage{bm}'));
-          const rBm = await sendCompile(pBm);
-          if (rBm.ok) { r = rBm; fallbackNote = '（bm フォント制限を自動調整してコンパイル）'; }
-        }
+        const r = await sendCompile(basePayload);
 
         if (r.ok) {
           currentPdfBlob = r.blob;
@@ -12389,6 +12346,9 @@ const TikzEditor = (() => {
     const lastCompiledH = new Map();
     let lastTitleH = 0;
     let lastBlockCount = 0;
+    const failedWholeKeys = new Set();
+    let rateLimitedUntil = 0;
+    let autoPaused = false;
     const MAX_CACHE = 240;
 
     let active = false;
@@ -12817,6 +12777,10 @@ const TikzEditor = (() => {
 
     let lastReqAt = 0;
     async function sendSnippetCompile(payload, signal, timeoutMs = 90000) {
+      if (Date.now() < rateLimitedUntil) {
+        const rem = Math.max(1, Math.ceil((rateLimitedUntil - Date.now()) / 1000));
+        return { ok: false, status: 429, rateLimited: true, errText: `API 制限中のため送信をスキップしました（あと約 ${rem} 秒）` };
+      }
       const since = Date.now() - lastReqAt;
       if (since < 1800) {
         await new Promise((resolve, reject) => {
@@ -12824,46 +12788,45 @@ const TikzEditor = (() => {
           if (signal) signal.addEventListener('abort', () => { clearTimeout(t); reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })); }, { once: true });
         });
       }
-      for (let attempt = 0; attempt <= 1; attempt++) {
-        if (signal && signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
-        lastReqAt = Date.now();
-        const attCtrl = new AbortController();
-        const onOuterAbort = () => attCtrl.abort();
-        if (signal) signal.addEventListener('abort', onOuterAbort, { once: true });
-        let timedOut = false;
-        const tid = setTimeout(() => { timedOut = true; attCtrl.abort(); }, timeoutMs);
-        try {
-          const res = await fetch('https://latex.ytotech.com/builds/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            signal: attCtrl.signal
-          });
-          clearTimeout(tid);
-          if (signal) signal.removeEventListener('abort', onOuterAbort);
-          if ((res.status === 429 || res.status === 503) && attempt === 0) {
-            setStat(`サーバー混雑 (HTTP ${res.status}) のため 5秒後に1回再試行…`, 'busy');
-            await new Promise((resolve, reject) => {
-              const t = setTimeout(resolve, 5000);
-              if (signal) signal.addEventListener('abort', () => { clearTimeout(t); reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })); }, { once: true });
-            });
-            continue;
-          }
-          const ct = (res.headers.get('content-type') || '').toLowerCase();
-          if (res.ok && ct.includes('application/pdf')) return { ok: true, blob: await res.blob() };
+      if (signal && signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+      lastReqAt = Date.now();
+      const attCtrl = new AbortController();
+      const onOuterAbort = () => attCtrl.abort();
+      if (signal) signal.addEventListener('abort', onOuterAbort, { once: true });
+      let timedOut = false;
+      const tid = setTimeout(() => { timedOut = true; attCtrl.abort(); }, timeoutMs);
+      try {
+        const res = await fetch('https://latex.ytotech.com/builds/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: attCtrl.signal
+        });
+        clearTimeout(tid);
+        if (signal) signal.removeEventListener('abort', onOuterAbort);
+        if (res.status === 429 || res.status === 503) {
+          const ra = parseInt(res.headers.get('retry-after') || '', 10);
+          const waitSec = Number.isFinite(ra) && ra > 0 ? Math.min(300, Math.max(30, ra)) : 60;
+          rateLimitedUntil = Date.now() + waitSec * 1000;
+          autoPaused = true;
           let errText = '';
-          try { const j = await res.json(); errText = j.logs || j.error || JSON.stringify(j, null, 2); }
-          catch (_) { errText = await res.text(); }
-          return { ok: false, status: res.status, errText };
-        } catch (e) {
-          clearTimeout(tid);
-          if (signal) signal.removeEventListener('abort', onOuterAbort);
-          if (signal && signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
-          if (timedOut) throw new Error(`タイムアウト (${Math.round(timeoutMs / 1000)}秒)`);
-          throw e;
+          try { errText = await res.text(); } catch (_) {}
+          return { ok: false, status: res.status, rateLimited: true, errText: errText || `HTTP ${res.status} (API制限)` };
         }
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (res.ok && ct.includes('application/pdf')) return { ok: true, blob: await res.blob() };
+        let errText = '';
+        try { const j = await res.json(); errText = j.logs || j.error || JSON.stringify(j, null, 2); }
+        catch (_) { errText = await res.text(); }
+        return { ok: false, status: res.status, errText };
+      } catch (e) {
+        clearTimeout(tid);
+        if (signal) signal.removeEventListener('abort', onOuterAbort);
+        if (signal && signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+        autoPaused = true;
+        if (timedOut) throw new Error(`タイムアウト (${Math.round(timeoutMs / 1000)}秒)`);
+        throw e;
       }
-      throw new Error('コンパイルサーバーに接続できませんでした');
     }
 
     function cropCanvasVertical(canvas, pad = 10) {
@@ -13055,6 +13018,15 @@ const TikzEditor = (() => {
       const comp = selComp.value || guessCompiler(ta.value);
       if (selComp && selComp.value !== comp) selComp.value = comp;
 
+      const docKey = fnv1a(comp + '\0' + getActivePreamble() + '\0' + getPreviewTex());
+      if (opts.force) {
+        failedWholeKeys.delete(docKey);
+        autoPaused = false;
+        rateLimitedUntil = 0;
+      } else if (failedWholeKeys.has(docKey) || autoPaused || Date.now() < rateLimitedUntil) {
+        return false;
+      }
+
       if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
       const myCtrl = new AbortController();
       abortCtrl = myCtrl;
@@ -13064,19 +13036,13 @@ const TikzEditor = (() => {
       setStat(`文書全体を ${comp} で一括コンパイル中…`, 'busy');
 
       try {
-        let built = buildWholeDocPayload(units, includeTitle, comp);
-        let r = await sendSnippetCompile(built.payload, myCtrl.signal, 120000);
-        if (!r.ok && comp === 'lualatex' && /timeout|Font names database not found|killed/i.test(r.errText || '')) {
-          setStat('LuaLaTeX タイムアウトのため upLaTeX で全体再試行中…', 'busy');
-          built = buildWholeDocPayload(units, includeTitle, 'uplatex');
-          r = await sendSnippetCompile(built.payload, myCtrl.signal, 120000);
-        }
-        if (!r.ok && /Too many math alphabets/i.test(r.errText || '')) {
-          built.payload.resources[0].content = built.payload.resources[0].content.replace(/\\usepackage\{bm\}/, '\\newcommand\\hmmax{0}\\newcommand\\bmmax{0}\n\\usepackage{bm}');
-          r = await sendSnippetCompile(built.payload, myCtrl.signal, 120000);
-        }
+        const built = buildWholeDocPayload(units, includeTitle, comp);
+        const r = await sendSnippetCompile(built.payload, myCtrl.signal, 120000);
 
         if (r.ok) {
+          failedWholeKeys.delete(docKey);
+          autoPaused = false;
+          lastNetError = null;
           const orderedTags = [];
           if (includeTitle) orderedTags.push('TITLE');
           for (const ue of built.unitEntries) orderedTags.push(ue.tag);
@@ -13108,9 +13074,15 @@ const TikzEditor = (() => {
           repositionOverlay();
           return true;
         } else {
-          const errLines = String(r.errText || '').split('\n').filter(l => /^!|^l\.\d+|Error:|Undefined control sequence/.test(l.trim())).slice(0, 4);
-          lastWholeError = { msg: errLines[0] || `HTTP ${r.status}`, log: r.errText || 'エラー詳細なし' };
-          setStat(`⚠ 全体コンパイル失敗（${lastWholeError.msg}）`, 'err');
+          failedWholeKeys.add(docKey);
+          if (r.rateLimited) {
+            lastWholeError = { msg: `API制限 (HTTP ${r.status})`, log: r.errText || '' };
+            setStat(`⚠ API制限 (HTTP ${r.status})・自動送信を停止しました`, 'err');
+          } else {
+            const errLines = String(r.errText || '').split('\n').filter(l => /^!|^l\.\d+|Error:|Undefined control sequence/.test(l.trim())).slice(0, 4);
+            lastWholeError = { msg: errLines[0] || `HTTP ${r.status}`, log: r.errText || 'エラー詳細なし' };
+            setStat(`⚠ 全体コンパイル失敗（${lastWholeError.msg}・自動再送信停止）`, 'err');
+          }
           return false;
         }
       } catch (e) {
@@ -13134,10 +13106,17 @@ const TikzEditor = (() => {
       if (!active || isViewingNonTex() || project.combinedMode || !hasVisibleTitleBlock()) return false;
       const comp = selComp.value || guessCompiler(ta.value);
       const tKey = computeTitleKey(comp);
-      if (!force && cache.has(tKey)) {
-        unmasked.delete('title');
-        repositionOverlay();
-        return true;
+      if (force) {
+        errors.delete(tKey);
+        autoPaused = false;
+        rateLimitedUntil = 0;
+      } else {
+        if (cache.has(tKey)) {
+          unmasked.delete('title');
+          repositionOverlay();
+          return true;
+        }
+        if (errors.has(tKey) || autoPaused || Date.now() < rateLimitedUntil) return false;
       }
       if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
       const myCtrl = new AbortController();
@@ -13152,15 +13131,19 @@ const TikzEditor = (() => {
           const img = await renderPdfBlobToCroppedImage(r.blob);
           const ms = Math.round(performance.now() - t0);
           putCache(tKey, Object.assign({}, img, { ms }));
+          errors.delete(tKey);
+          autoPaused = false;
           unmasked.delete('title');
           setStat(`✓ タイトル切り貼り完了（${(ms / 1000).toFixed(1)}s）`);
           repositionOverlay();
           return true;
         }
-        setStat('⚠ タイトル描画でエラー', 'err');
+        errors.set(tKey, { msg: r.rateLimited ? `API制限 (HTTP ${r.status})` : `HTTP ${r.status}`, log: r.errText || '' });
+        setStat(r.rateLimited ? `⚠ API制限 (HTTP ${r.status})・自動送信停止` : '⚠ タイトル描画でエラー（自動再送信停止）', 'err');
         return false;
       } catch (e) {
         if (e && e.name === 'AbortError') return false;
+        errors.set(tKey, { msg: (e && e.message) ? e.message : String(e), log: '' });
         setStat('接続エラー: ' + (e && e.message ? e.message : e), 'err');
         return false;
       } finally {
@@ -13187,10 +13170,17 @@ const TikzEditor = (() => {
       const ctxInfo = collectDocContextForSnippet(targetIdxs[0], snippetTex);
       const key = computeKey(snippetTex, comp, ctxInfo.auxHash);
 
-      if (!force && cache.has(key)) {
-        for (const k of targetIdxs) unmasked.delete(k);
-        repositionOverlay();
-        return true;
+      if (force) {
+        errors.delete(key);
+        autoPaused = false;
+        rateLimitedUntil = 0;
+      } else {
+        if (cache.has(key)) {
+          for (const k of targetIdxs) unmasked.delete(k);
+          repositionOverlay();
+          return true;
+        }
+        if (errors.has(key) || autoPaused || Date.now() < rateLimitedUntil) return false;
       }
 
       if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
@@ -13202,17 +13192,8 @@ const TikzEditor = (() => {
       blocks[idx].classList.add('tl-pending');
 
       try {
-        let payload = buildSnippetPayload(snippetTex, comp, ctxInfo);
-        let r = await sendSnippetCompile(payload, myCtrl.signal);
-        if (!r.ok && comp === 'lualatex' && /timeout|Font names database not found|killed/i.test(r.errText || '')) {
-          setStat('LuaLaTeX タイムアウトのため upLaTeX で再試行中…', 'busy');
-          payload = buildSnippetPayload(snippetTex, 'uplatex', ctxInfo);
-          r = await sendSnippetCompile(payload, myCtrl.signal);
-        }
-        if (!r.ok && /Too many math alphabets/i.test(r.errText || '')) {
-          payload.resources[0].content = payload.resources[0].content.replace(/\\usepackage\{bm\}/, '\\newcommand\\hmmax{0}\\newcommand\\bmmax{0}\n\\usepackage{bm}');
-          r = await sendSnippetCompile(payload, myCtrl.signal);
-        }
+        const payload = buildSnippetPayload(snippetTex, comp, ctxInfo);
+        const r = await sendSnippetCompile(payload, myCtrl.signal);
 
         if (r.ok) {
           setStat(`ブロック #${idx + 1} の PDF を描画中…`, 'busy');
@@ -13220,20 +13201,28 @@ const TikzEditor = (() => {
           const ms = Math.round(performance.now() - t0);
           putCache(key, Object.assign({}, img, { ms, targetIdxs }));
           errors.delete(key);
+          autoPaused = false;
           for (const k of targetIdxs) unmasked.delete(k);
           setStat(`✓ 切り貼り完了（${(ms / 1000).toFixed(1)}s・キャッシュ ${cache.size}件）`);
           repositionOverlay();
           return true;
         } else {
-          const errLines = String(r.errText || '').split('\n').filter(l => /^!|^l\.\d+|Error:|Undefined control sequence/.test(l.trim())).slice(0, 4);
-          errors.set(key, { msg: errLines[0] || `HTTP ${r.status}`, log: r.errText || 'エラー詳細なし' });
-          setStat(`⚠ ブロック #${idx + 1} でエラー（クリックでログ表示）`, 'err');
+          if (r.rateLimited) {
+            errors.set(key, { msg: `API制限 (HTTP ${r.status})`, log: r.errText || '' });
+            setStat(`⚠ API制限 (HTTP ${r.status})・自動送信を停止しました`, 'err');
+          } else {
+            const errLines = String(r.errText || '').split('\n').filter(l => /^!|^l\.\d+|Error:|Undefined control sequence/.test(l.trim())).slice(0, 4);
+            errors.set(key, { msg: errLines[0] || `HTTP ${r.status}`, log: r.errText || 'エラー詳細なし' });
+            setStat(`⚠ ブロック #${idx + 1} でエラー（自動再送信停止）`, 'err');
+          }
           repositionOverlay();
           return false;
         }
       } catch (e) {
         if (e && e.name === 'AbortError') return false;
-        setStat('接続エラー: ' + (e && e.message ? e.message : e), 'err');
+        errors.set(key, { msg: (e && e.message) ? e.message : String(e), log: '' });
+        setStat('接続エラー（自動送信停止）: ' + (e && e.message ? e.message : e), 'err');
+        repositionOverlay();
         return false;
       } finally {
         if (abortCtrl === myCtrl) setBusyUI(false);
@@ -13261,6 +13250,8 @@ const TikzEditor = (() => {
 
     async function compileAllDirty() {
       if (queueRunning || !active || isViewingNonTex()) return;
+      autoPaused = false;
+      rateLimitedUntil = 0;
       const units = buildUnits();
       const comp = selComp.value || 'uplatex';
       let dirtyCount = 0;
@@ -13268,28 +13259,31 @@ const TikzEditor = (() => {
         const tex = u.idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
         if (!tex) continue;
         const ctxInfo = collectDocContextForSnippet(u.idxs[0], tex);
-        if (!cache.has(computeKey(tex, comp, ctxInfo.auxHash))) dirtyCount++;
+        const key = computeKey(tex, comp, ctxInfo.auxHash);
+        if (!cache.has(key) && !errors.has(key)) dirtyCount++;
       }
       // 3箇所以上が未描画なら1回の全体コンパイルの方が高速かつ一貫する
       if (dirtyCount >= 3) {
-        await compileWholeDocument();
+        await compileWholeDocument({ force: true });
         return;
       }
       queueRunning = true;
       try {
         let updated = 0;
+        let failed = false;
         for (let u = 0; u < units.length; u++) {
           if (!active) break;
           const tex = units[u].idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
           if (!tex) continue;
           const ctxInfo = collectDocContextForSnippet(units[u].idxs[0], tex);
           const key = computeKey(tex, comp, ctxInfo.auxHash);
-          if (cache.has(key)) continue;
+          if (cache.has(key) || errors.has(key)) continue;
           const ok = await compileBlock(units[u].rep, false);
-          if (ok) updated++;
+          if (!ok) { failed = true; break; }
+          updated++;
           if (u + 1 < units.length) await new Promise(r => setTimeout(r, 250));
         }
-        if (updated === 0 && active) setStat(`すべてキャッシュ済み（${cache.size}件）`);
+        if (!failed && updated === 0 && active) setStat(`すべてキャッシュ済み（${cache.size}件）`);
       } finally {
         queueRunning = false;
       }
@@ -13574,14 +13568,16 @@ const TikzEditor = (() => {
 
     async function autoCompileDirty(reason) {
       if (!active || isViewingNonTex() || project.combinedMode || queueRunning) return;
+      if (autoPaused || Date.now() < rateLimitedUntil) return;
       const comp = selComp.value || guessCompiler(ta.value);
       const tb = page.querySelector('.titleblock');
       const curTitleSnap = tb ? [...tb.querySelectorAll('[data-f]')].map(el => el.textContent || '').join('\0') : '';
       const titleChanged = hasVisibleTitleBlock() && curTitleSnap !== lastTitleSnap;
       if (titleChanged) {
         const tKey = computeTitleKey(comp);
-        if (!cache.has(tKey)) {
-          await compileTitle(false);
+        if (!cache.has(tKey) && !errors.has(tKey)) {
+          const okT = await compileTitle(false);
+          if (!okT) return;
         }
       }
       const units = buildUnits();
@@ -13593,7 +13589,7 @@ const TikzEditor = (() => {
         if (!tex) continue;
         const ctxInfo = collectDocContextForSnippet(u.idxs[0], tex);
         const key = computeKey(tex, comp, ctxInfo.auxHash);
-        if (cache.has(key)) continue;
+        if (cache.has(key) || errors.has(key)) continue;
         const isCur = curIdx >= 0 && u.idxs.includes(curIdx);
         const isNewOrChanged = !lastSnapKeys.has(key);
         if (isCur) curUnit = u;
@@ -13609,8 +13605,9 @@ const TikzEditor = (() => {
       queueRunning = true;
       try {
         for (let i = 0; i < changedUnits.length; i++) {
-          if (!active) break;
-          await compileBlock(changedUnits[i].rep, false);
+          if (!active || autoPaused || Date.now() < rateLimitedUntil) break;
+          const ok = await compileBlock(changedUnits[i].rep, false);
+          if (!ok) break;
           if (i + 1 < changedUnits.length) await new Promise(r => setTimeout(r, 450));
         }
       } finally {
@@ -13677,7 +13674,7 @@ const TikzEditor = (() => {
 
     if (toggleBtn) toggleBtn.addEventListener('click', () => setActive(!active));
     if (btnClose) btnClose.addEventListener('click', () => setActive(false));
-    if (btnAll) btnAll.addEventListener('click', () => compileWholeDocument());
+    if (btnAll) btnAll.addEventListener('click', () => compileWholeDocument({ force: true }));
     if (btnCur) btnCur.addEventListener('click', () => {
       const idx = getCursorBlockIndex();
       if (idx < 0) { toast('描画対象のブロックが見つかりません'); return; }
@@ -13691,14 +13688,14 @@ const TikzEditor = (() => {
       setStat('中止しました');
     });
     if (btnClear) btnClear.addEventListener('click', () => {
-      cache.clear(); errors.clear(); unmasked.clear(); lastCompiledH.clear(); lastTitleH = 0; lastBlockCount = 0; lastWholeError = null; lastNetError = null;
+      cache.clear(); errors.clear(); unmasked.clear(); lastCompiledH.clear(); failedWholeKeys.clear(); lastTitleH = 0; lastBlockCount = 0; autoPaused = false; rateLimitedUntil = 0; lastWholeError = null; lastNetError = null;
       spliceDB.clear();
       clearOverlayDom();
       syncPseudoPages();
       setStat('キャッシュを消去しました');
     });
     if (statEl) statEl.addEventListener('click', () => {
-      if (lastNetError) { lastNetError = null; compileWholeDocument(); return; }
+      if (lastNetError) { lastNetError = null; compileWholeDocument({ force: true }); return; }
       if (!lastWholeError) return;
       const box = mk('div');
       box.append(mk('p', '', lastWholeError.msg), mk('pre', 'cmp-log', lastWholeError.log));
