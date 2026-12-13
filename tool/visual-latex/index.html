@@ -1200,7 +1200,6 @@ body.has-paged .fnrail { display: none !important; }
   <button class="tb" data-tb="find" title="検索・置換（Ctrl+F）">🔍 検索</button>
   <button class="tb" id="btnSpliceToggle" title="変更ブロックだけを TeX Live で部分コンパイルして切り貼り表示">⚡ TeX Live切り貼り</button>
   <button class="tb" id="tbProj" data-tb="toggleProj" title="プロジェクトのファイル一覧を表示" hidden>📁 ファイル</button>
-  <button class="tb" id="tbCombine" data-tb="toggleCombine" title="\input を展開した全体プレビューに切替" hidden>🧩 結合プレビュー</button>
   <span id="tblGroup" class="tgroup" hidden>
     <span class="tsep"></span>
     <button class="tb" data-tb="addRow" title="下に行を追加">＋行</button>
@@ -1220,19 +1219,10 @@ body.has-paged .fnrail { display: none !important; }
     <button class="btn ghost icon" id="btnProjZip" title="プロジェクト全体を ZIP で保存">⬇</button>
     <button class="btn ghost icon" id="btnProjClose" title="サイドバーを閉じる">✕</button>
   </div>
-  <div class="proj-bar-sub">
-    <label class="proj-chk"><input type="checkbox" id="chkCombine" checked> <span>プレビューは常に MAIN（\input 展開）</span></label>
-  </div>
   <div class="proj-tree" id="projTree"></div>
 </aside>
 <main class="split" id="split">
   <section class="pane editpane">
-    <div class="combine-banner" id="combineBanner" hidden>
-      <span>🧩 <b>結合プレビュー表示中</b>（\input / \include を展開しています・読み取り専用）</span>
-      <span class="grow"></span>
-      <button class="btn" id="btnCopyCombined">結合LaTeXをコピー</button>
-      <button class="btn primary" id="btnExitCombined">編集に戻る</button>
-    </div>
     <div class="splice-banner" id="spliceBar" hidden>
       <span class="sp-title">⚡ TeX Live切り貼り</span>
       <select id="spCompiler" title="部分コンパイルに使用するエンジン">
@@ -9377,7 +9367,7 @@ const TikzEditor = (() => {
     ul: () => { needCaret(); hist.push(); exec('insertUnorderedList'); syncFromWys(); }, ol: () => { needCaret(); hist.push(); exec('insertOrderedList'); syncFromWys(); },
     mInline: () => mathFromToolbar('inline'), mDisplay: () => mathFromToolbar('display'), mEquation: () => mathFromToolbar('equation'), mAlign: () => mathFromToolbar('align'),
     table: () => insertTable(), figure: () => insertFigure(), tikz: () => insertTikz(), raw: () => insertRawBlock(''), ref: btn => openRefPicker(btn), footnote: () => insertFootnote(),
-    find: () => openFindBar(), toggleProj: () => toggleProjSidebar(), toggleCombine: () => setCombinedMode(!project.pinMainPreview),
+    find: () => openFindBar(), toggleProj: () => toggleProjSidebar(),
     addRow: () => tableOp('addRow'), addCol: () => tableOp('addCol'), delRow: () => tableOp('delRow'), delCol: () => tableOp('delCol'), delTable: () => tableOp('delTable')
   };
   document.querySelectorAll('[data-tb]').forEach(b => b.addEventListener('click', () => { const f = TB[b.dataset.tb]; if (f) f(b); }));
@@ -10621,8 +10611,18 @@ const TikzEditor = (() => {
     MathCore.setMacros(DocModel.extractMacros(collectAllMacroSources(meta.preamble)));
     if (typeof DocModel.setCustomEnvs === 'function') DocModel.setCustomEnvs(resolveEffectivePreamble(meta.preamble));
   }
+  function flushActiveEdits() {
+    if (project.active) {
+      if (!project.viewingBinaryFile) {
+        if (!project.pinMainPreview && !project.editingCodeFile) syncFromWys();
+        syncProjectCurrent(ta.value);
+      }
+      return;
+    }
+    syncFromWys();
+  }
   function syncProjectCurrent(tex) {
-    if (!project.active || project.combinedMode || !project.currentPath) return;
+    if (!project.active || !project.currentPath) return;
     const f = project.files.get(project.currentPath);
     if (f && (f.kind === 'tex' || f.kind === 'code' || (f.kind === 'image' && f.isSvg))) {
       f.text = tex;
@@ -10827,11 +10827,7 @@ const TikzEditor = (() => {
         refreshProjectMetadata();
         docName.value = project.name;
         $('#tbProj').hidden = false;
-        $('#tbCombine').hidden = false;
         $('#projBar').hidden = false;
-        $('#chkCombine').checked = true;
-        $('#tbCombine').classList.add('on');
-        $('#combineBanner').hidden = true;
         openProjectFile(mainPath, true);
         scheduleSave();
         toast(`プロジェクト「${project.name}」を開きました（.tex ${texPaths.length} 件）`, 3200);
@@ -10863,7 +10859,8 @@ const TikzEditor = (() => {
     const ip = $('#srcImgPreview'); if (ip) { ip.hidden = true; ip.replaceChildren(); }
     singleCodeFile.active = false; singleCodeFile.name = ''; singleCodeFile.readOnly = false;
     ta.readOnly = false;
-    $('#projBar').hidden = true; $('#tbProj').hidden = true; $('#tbCombine').hidden = true; $('#combineBanner').hidden = true;
+    $('#projBar').hidden = true; $('#tbProj').hidden = true;
+    if (lastNonTexPdfUrl) { URL.revokeObjectURL(lastNonTexPdfUrl); lastNonTexPdfUrl = null; }
     const titleEl = $('#srcPaneTitle'); if (titleEl) titleEl.textContent = 'LaTeX';
     $('#srcFileTag').textContent = '自動で生成・直接編集OK';
     wys.contentEditable = 'true';
@@ -10925,7 +10922,7 @@ const TikzEditor = (() => {
   }
   function openProjectFile(path, noSyncPrev, forceSource) {
     if (!project.active || !project.files.has(path)) return;
-    if (project.combinedMode) setCombinedMode(false, true);
+
     if (!noSyncPrev && project.currentPath) {
       if (project.pinMainPreview || project.editingCodeFile) {
         if (!project.viewingBinaryFile) { syncProjectCurrent(ta.value); refreshProjectMetadata(); }
@@ -10966,6 +10963,7 @@ const TikzEditor = (() => {
       refreshProjectMetadata();
       renderMainPreview(true);
       refreshHighlight(); updateCounts(); renderProjectTree(); updateSrcFileSel();
+      if (!noSyncPrev) scheduleSave();
       return;
     }
 
@@ -11159,16 +11157,7 @@ const TikzEditor = (() => {
     return expandTexInputs(f.text || '', path, project.files, project.mainPath, nextVis).text;
   }
 
-  function setCombinedMode(on, silent) {
-    if (!project.active) return;
-    project.combinedMode = false;
-    project.pinMainPreview = !!on;
-    $('#chkCombine').checked = !!on;
-    $('#combineBanner').hidden = true;
-    $('#tbCombine').classList.toggle('on', !!on);
-    openProjectFile(project.currentPath || project.mainPath, true);
-    if (!silent) toast(on ? `プレビューを MAIN（${project.mainPath}・\\input 展開）に固定しました` : '選択中ファイルの個別プレビューに切り替えました');
-  }
+
   const _srcFileSel = $('#srcFileSel');
   if (_srcFileSel) _srcFileSel.addEventListener('change', e => { if (e.target.value) openProjectFile(e.target.value); });
 
@@ -11237,14 +11226,13 @@ const TikzEditor = (() => {
       const initText = isTex ? ('% ' + fp + '\n\\section{新しい節}\n\n') : '';
       project.files.set(fp, { kind: isTex ? 'tex' : 'code', text: initText, bytes: new TextEncoder().encode(initText) });
       openProjectFile(fp);
+      scheduleSave();
       toast('追加しました: ' + fp);
     }, false);
   });
   $('#btnProjZip').addEventListener('click', downloadProjectZip);
   $('#btnProjClose').addEventListener('click', () => { $('#projBar').hidden = true; layoutFootnotes(); });
-  $('#chkCombine').addEventListener('change', e => setCombinedMode(e.target.checked));
-  $('#btnExitCombined').addEventListener('click', () => setCombinedMode(false));
-  $('#btnCopyCombined').addEventListener('click', () => copyText(ta.value, '結合済み LaTeX をコピーしました'));
+
 
 
 
@@ -11320,7 +11308,7 @@ const TikzEditor = (() => {
   }
 
   function openGitHubModal() {
-    if (!project.combinedMode) { syncFromWys(); syncProjectCurrent(ta.value); }
+    flushActiveEdits();
     const cfg = loadGhCfg();
     const curTok = getGhToken(cfg);
     const defaultPath = project.active ? (project.currentPath || project.mainPath) : (cfg.path || ((docName.value || 'report') + '.tex'));
@@ -11668,8 +11656,7 @@ const TikzEditor = (() => {
       project.mainPreamble = bd >= 0 ? mainText.slice(0, bd) : '';
       refreshProjectMetadata();
       docName.value = pr.repo;
-      $('#tbProj').hidden = false; $('#tbCombine').hidden = false; $('#projBar').hidden = false;
-      $('#chkCombine').checked = true; $('#tbCombine').classList.add('on'); $('#combineBanner').hidden = true;
+      $('#tbProj').hidden = false; $('#projBar').hidden = false;
       openProjectFile(mainPath, true);
       toast(`GitHub から ${blobsToImport.length} 件をインポートしました（.tex ${allTexPaths.length} 件）`, 3500);
       hideModal();
@@ -11934,7 +11921,7 @@ const TikzEditor = (() => {
       setBusy(btnPush, true, '保存中…');
       try {
         if (project.active) {
-          if (!project.combinedMode) { syncFromWys(); syncProjectCurrent(ta.value); }
+          flushActiveEdits();
           const entries = [...project.files.entries()].filter(([, f]) => f.kind === 'tex' || f.kind === 'code' || f.bytes);
           for (let k = 0; k < entries.length; k++) {
             const [fp, f] = entries[k];
@@ -12100,7 +12087,7 @@ const TikzEditor = (() => {
   }
 
   function buildCompilePayload(compiler, opts) {
-    if (!project.combinedMode) { syncFromWys(); syncProjectCurrent(ta.value); }
+    flushActiveEdits();
     const expandInputs = !opts || opts.expandInputs !== false;
     const workingMap = (opts && opts.fileMap) ? opts.fileMap : (project.active ? project.files : new Map());
     const cfg = loadGhCfg();
@@ -12181,7 +12168,7 @@ const TikzEditor = (() => {
   }
 
   function openCompileModal() {
-    if (!project.combinedMode) { syncFromWys(); syncProjectCurrent(ta.value); }
+    flushActiveEdits();
     const cfg = loadGhCfg();
     const hasGhRepo = !!parseRepo(cfg.repo);
     const mainPath = project.active ? project.mainPath : (cfg.path || ((docName.value || 'report') + '.tex'));
@@ -12276,6 +12263,8 @@ const TikzEditor = (() => {
       const wire = { compiler: payload.compiler, resources: payload.resources };
       const res = await fetch('https://latex.ytotech.com/builds/sync', {
         method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(wire)
       });
@@ -12292,7 +12281,7 @@ const TikzEditor = (() => {
       status.className = 'cmp-status';
       outBox.replaceChildren();
       try {
-        if (!project.combinedMode) { syncFromWys(); syncProjectCurrent(ta.value); }
+        flushActiveEdits();
         const workingMap = new Map(project.active ? project.files : []);
         const curMainSrc = project.active ? ((workingMap.get(mainPath) || {}).text || ta.value) : ta.value;
         let ghFetched = 0;
@@ -12743,7 +12732,8 @@ const TikzEditor = (() => {
           const base = p.split('/').pop() || p;
           const stem = base.replace(/\.[^.]+$/, '');
           const isSupport = f.kind === 'code' && /\.(sty|cls|def|clo|cfg|bib|bst)$/i.test(p);
-          const isReferenced = refPool.includes(relP) || refPool.includes(base) || (stem.length >= 2 && refPool.includes(stem));
+          const escStem = stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const isReferenced = refPool.includes(relP) || refPool.includes(base) || (stem.length >= 2 && new RegExp('\\{[^\\}]*(?:^|[/,\\s])' + escStem + '(?:\\.[A-Za-z0-9]+)?(?=[,\\s}\\]])').test(refPool));
           if (!isSupport && !isReferenced) continue;
           if (f.kind === 'code' || f.kind === 'tex') {
             pushRes({ path: relP, content: f.text || '' });
@@ -12778,8 +12768,8 @@ const TikzEditor = (() => {
       return { compiler, resources: collectResources('snippet.tex', mainContent, pre + '\n' + snippetTex) };
     }
 
-    function buildWholeDocPayload(units, includeTitle, compiler) {
-      const pre = getActivePreamble();
+    function buildWholeDocPayload(units, includeTitle, compiler, tagOffset = 0, preComputed = null) {
+      const pre = preComputed || getActivePreamble();
       const tagPre = [
         '\\makeatletter',
         '\\@ifundefined{color}{\\RequirePackage{color}}{}',
@@ -12790,24 +12780,33 @@ const TikzEditor = (() => {
         '\\makeatother'
       ].join('\n');
       const parts = [];
+      let auxPreSet = '';
       if (includeTitle) {
         parts.push('\\makeatletter\\gdef\\vl@tag{TITLE}\\makeatother\n\\maketitle\n\\thispagestyle{vltag}\n\\clearpage');
       }
       const unitEntries = [];
+      let chunkTex = '';
       for (let u = 0; u < units.length; u++) {
         const tex = units[u].idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
         if (!tex) continue;
-        const tag = 'U' + u;
+        const tag = 'U' + (tagOffset + u);
         const ctxInfo = collectDocContextForSnippet(units[u].idxs[0], tex);
+        if (u === 0 && tagOffset > 0 && ctxInfo && ctxInfo.auxBody) {
+          parts.push(ctxInfo.auxBody);
+        }
+        if (u === 0 && tagOffset > 0 && ctxInfo && ctxInfo.auxPre) {
+          auxPreSet = ctxInfo.auxPre + '\n';
+        }
         const key = computeKey(tex, compiler, ctxInfo.auxHash);
         unitEntries.push({ tag, unit: units[u], key });
+        chunkTex += '\n' + tex;
         parts.push(`\\makeatletter\\gdef\\vl@tag{${tag}}\\makeatother\n${tex}\n\\clearpage`);
       }
-      const rawDoc = pre.replace(/\s*$/, '') + '\n' + tagPre + '\n\\begin{document}\n\\pagestyle{vltag}\\thispagestyle{vltag}\n' + parts.join('\n') + '\n\\end{document}\n';
+      const rawDoc = pre.replace(/\s*$/, '') + '\n' + tagPre + '\n' + auxPreSet + '\\begin{document}\n\\pagestyle{vltag}\\thispagestyle{vltag}\n' + parts.join('\n') + '\n\\end{document}\n';
       let mainContent = injectAutoPackages(rawDoc, rawDoc);
       if (compiler === 'uplatex') mainContent = adaptForUplatex(mainContent);
       return {
-        payload: { compiler, resources: collectResources('whole.tex', mainContent, pre + '\n' + (ta.value || '')) },
+        payload: { compiler, resources: collectResources('whole.tex', mainContent, pre + '\n' + chunkTex) },
         unitEntries
       };
     }
@@ -12835,6 +12834,8 @@ const TikzEditor = (() => {
       try {
         const res = await fetch('https://latex.ytotech.com/builds/sync', {
           method: 'POST',
+          mode: 'cors',
+          credentials: 'omit',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
           signal: attCtrl.signal
@@ -12862,6 +12863,10 @@ const TikzEditor = (() => {
         if (signal && signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
         autoPaused = true;
         if (timedOut) throw new Error(`タイムアウト (${Math.round(timeoutMs / 1000)}秒)`);
+        const rawMsg = (e && e.message) ? e.message : String(e || '');
+        if (/load failed|failed to fetch|networkerror/i.test(rawMsg)) {
+          throw new Error('API接続失敗（サーバー混雑・制限またはタイムアウト）');
+        }
         throw e;
       }
     }
@@ -13073,55 +13078,79 @@ const TikzEditor = (() => {
       setStat(`文書全体を ${comp} で一括コンパイル中…`, 'busy');
 
       try {
-        const built = buildWholeDocPayload(units, includeTitle, comp);
-        const r = await sendSnippetCompile(built.payload, myCtrl.signal, 120000);
+        const pre = getActivePreamble();
+        const MAX_UNITS = 18, MAX_CHARS = 12000;
+        const chunks = [];
+        let curUnits = [], curChars = 0, curOffset = 0;
+        for (let u = 0; u < units.length; u++) {
+          const tex = units[u].idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
+          const len = tex.length;
+          if (curUnits.length && (curUnits.length >= MAX_UNITS || curChars + len > MAX_CHARS)) {
+            chunks.push({ units: curUnits, includeTitle: chunks.length === 0 && includeTitle, offset: curOffset });
+            curUnits = []; curChars = 0; curOffset = u;
+          }
+          curUnits.push(units[u]);
+          curChars += len;
+        }
+        if (curUnits.length || (!chunks.length && includeTitle)) {
+          chunks.push({ units: curUnits, includeTitle: chunks.length === 0 && includeTitle, offset: curOffset });
+        }
 
-        if (r.ok) {
-          failedWholeKeys.delete(docKey);
-          autoPaused = false;
-          lastNetError = null;
+        let totalStored = 0;
+        for (let ci = 0; ci < chunks.length; ci++) {
+          if (myCtrl.signal.aborted) return false;
+          const ch = chunks[ci];
+          if (chunks.length > 1) {
+            setStat(`文書を ${comp} で分割コンパイル中 (${ci + 1}/${chunks.length})…`, 'busy');
+          }
+          const built = buildWholeDocPayload(ch.units, ch.includeTitle, comp, ch.offset, pre);
+          const r = await sendSnippetCompile(built.payload, myCtrl.signal, 90000);
+          if (!r.ok) {
+            failedWholeKeys.add(docKey);
+            if (r.rateLimited) {
+              lastWholeError = { msg: `API制限 (HTTP ${r.status})`, log: r.errText || '' };
+              setStat(`⚠ API制限 (HTTP ${r.status})・自動送信を停止しました`, 'err');
+            } else {
+              const errLines = String(r.errText || '').split('\n').filter(l => /^!|^l\.\d+|Error:|Undefined control sequence/.test(l.trim())).slice(0, 4);
+              lastWholeError = { msg: errLines[0] || `HTTP ${r.status}`, log: r.errText || 'エラー詳細なし' };
+              setStat(`⚠ 全体コンパイル失敗（${lastWholeError.msg}・自動再送信停止）`, 'err');
+            }
+            return false;
+          }
           const orderedTags = [];
-          if (includeTitle) orderedTags.push('TITLE');
+          if (ch.includeTitle) orderedTags.push('TITLE');
           for (const ue of built.unitEntries) orderedTags.push(ue.tag);
           const tagMap = await renderWholePdfByTags(
             r.blob,
             orderedTags,
-            (p, tot) => setStat(`全体 PDF を描画中 (${p}/${tot})…`, 'busy'),
+            (p, tot) => setStat(chunks.length > 1 ? `PDF を描画中 (${ci + 1}/${chunks.length}・${p}/${tot})…` : `全体 PDF を描画中 (${p}/${tot})…`, 'busy'),
             myCtrl.signal
           );
-          const ms = Math.round(performance.now() - t0);
-          let stored = 0;
-          if (includeTitle && tagMap.has('TITLE')) {
+          const msChunk = Math.round(performance.now() - t0);
+          if (ch.includeTitle && tagMap.has('TITLE')) {
             const tKey = computeTitleKey(comp);
-            putCache(tKey, Object.assign({}, tagMap.get('TITLE'), { ms }));
+            putCache(tKey, Object.assign({}, tagMap.get('TITLE'), { ms: msChunk }));
             errors.delete(tKey);
             unmasked.delete('title');
-            stored++;
+            totalStored++;
           }
           for (const ue of built.unitEntries) {
             if (tagMap.has(ue.tag)) {
-              putCache(ue.key, Object.assign({}, tagMap.get(ue.tag), { ms, targetIdxs: ue.unit.idxs }));
+              putCache(ue.key, Object.assign({}, tagMap.get(ue.tag), { ms: msChunk, targetIdxs: ue.unit.idxs }));
               errors.delete(ue.key);
               for (const k of ue.unit.idxs) unmasked.delete(k);
-              stored++;
+              totalStored++;
             }
           }
-          captureUnitSnapshot();
-          setStat(`✓ 全体コンパイル完了（${(ms / 1000).toFixed(1)}s・${stored}箇所）`);
           repositionOverlay();
-          return true;
-        } else {
-          failedWholeKeys.add(docKey);
-          if (r.rateLimited) {
-            lastWholeError = { msg: `API制限 (HTTP ${r.status})`, log: r.errText || '' };
-            setStat(`⚠ API制限 (HTTP ${r.status})・自動送信を停止しました`, 'err');
-          } else {
-            const errLines = String(r.errText || '').split('\n').filter(l => /^!|^l\.\d+|Error:|Undefined control sequence/.test(l.trim())).slice(0, 4);
-            lastWholeError = { msg: errLines[0] || `HTTP ${r.status}`, log: r.errText || 'エラー詳細なし' };
-            setStat(`⚠ 全体コンパイル失敗（${lastWholeError.msg}・自動再送信停止）`, 'err');
-          }
-          return false;
         }
+        failedWholeKeys.delete(docKey);
+        autoPaused = false;
+        lastNetError = null;
+        captureUnitSnapshot();
+        const ms = Math.round(performance.now() - t0);
+        setStat(`✓ 全体コンパイル完了（${(ms / 1000).toFixed(1)}s・${totalStored}箇所）`);
+        return true;
       } catch (e) {
         if (e && e.name === 'AbortError') return false;
         const msg = (e && e.message) ? e.message : String(e || '不明なエラー');
@@ -13748,13 +13777,6 @@ const TikzEditor = (() => {
 
   /* ---------- 印刷 / PDF ---------- */
   function printDocument() {
-    if (project.active && !project.combinedMode) {
-      confirmBox('印刷 / PDF として保存', '現在のファイルだけ印刷しますか？それとも \\input を結合した文書全体を印刷しますか？', '結合して印刷', () => {
-        setCombinedMode(true, true);
-        setTimeout(() => window.print(), 150);
-      });
-      return;
-    }
     window.print();
   }
 
@@ -14938,11 +14960,7 @@ const TikzEditor = (() => {
     refreshProjectMetadata();
     docName.value = project.name;
     $('#tbProj').hidden = false;
-    $('#tbCombine').hidden = false;
     $('#projBar').hidden = false;
-    $('#chkCombine').checked = project.pinMainPreview;
-    $('#tbCombine').classList.toggle('on', project.pinMainPreview);
-    $('#combineBanner').hidden = true;
     const openPath = files.has(snap.currentPath) ? snap.currentPath : mainPath;
     openProjectFile(openPath, true);
     $('#stSave').textContent = `✓ 前回のプロジェクトを復元しました（${files.size}件）`;
@@ -14982,16 +15000,18 @@ const TikzEditor = (() => {
   /* ---------------- 起動 ---------------- */
   const initial = saved.src != null ? saved.src : SAMPLE;
   loadTex(initial);
-  if (saved.hasProject) {
-    projectDB.load().then(snap => { if (snap) restoreProjectState(snap); }).catch(() => {});
-  }
   setView(window.innerWidth <= 860 && settings.view === 'split' ? 'edit' : settings.view);
-  if (typeof TeXLiveSplice !== 'undefined' && !isViewingNonTex() && (ta.value || '').trim()) {
-    const startSplice = () => setTimeout(() => TeXLiveSplice.setActive(true, { autoWhole: true, silentOnNetworkErr: true }), 400);
-    if (document.readyState === 'complete') startSplice();
-    else window.addEventListener('load', startSplice, { once: true });
-  }
   $('#stSave').textContent = saved.src != null ? '✓ 前回の内容を復元しました' : '';
+  const bootRestore = saved.hasProject
+    ? projectDB.load().then(snap => { if (snap) restoreProjectState(snap); }).catch(() => {})
+    : Promise.resolve();
+  bootRestore.finally(() => {
+    if (typeof TeXLiveSplice !== 'undefined' && !isViewingNonTex() && (ta.value || '').trim()) {
+      const startSplice = () => setTimeout(() => TeXLiveSplice.setActive(true, { autoWhole: true, silentOnNetworkErr: true }), 400);
+      if (document.readyState === 'complete') startSplice();
+      else window.addEventListener('load', startSplice, { once: true });
+    }
+  });
   window.__app = { field, openMath, syncFromWys, loadTex, ta, page, settings };
 })();
 </script>
