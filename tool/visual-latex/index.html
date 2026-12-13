@@ -9,11 +9,12 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <style>:root {
   --bg: #f4f3ef; --panel: #ffffff; --ink: #1d2024; --sub: #5f6670; --faint: #8b929b; --line: #e2e0da; --line2: #d3d0c8;
   --accent: #2f6f6a; --accent-ink: #ffffff; --accent-soft: #e3efed; --accent-2: #b25b2a;
   --math-bg: rgba(47, 111, 106, .07); --sel: rgba(47, 111, 106, .22); --warn: #b3261e;
-  --paper: #fffefb; --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans JP", monospace;
+  --paper: #ffffff; --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans JP", monospace;
   --ui: "Noto Sans JP", system-ui, -apple-system, "Segoe UI", sans-serif;
   --serif: "STIX Two Text", "Noto Serif JP", "Times New Roman", serif;
   --mathfont: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
@@ -154,8 +155,8 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 0 4px; border: 1px sol
 .paper .empty-hint { font-family: var(--ui); color: var(--faint); text-align: center; padding: 60px 0; }
 
 /* ---------- math rendering ---------- */
-.mq { font-family: var(--mathfont); font-size: 1.08em; line-height: 1.2; white-space: nowrap; display: inline-block; text-indent: 0; font-style: normal; }
-.mq-display { font-size: 1.18em; }
+.mq { font-family: var(--mathfont); font-size: 1.0em; line-height: 1.2; white-space: nowrap; display: inline-block; text-indent: 0; font-style: normal; }
+.mq-display { font-size: 1.0em; }
 .mq-seq { display: inline; }
 .mq-c { display: inline; }
 .mq-v { font-style: italic; }
@@ -399,22 +400,30 @@ body[data-view="tex"] .editpane, body[data-view="tex"] .gutter { display: none; 
 
 /* page */
 .prevscroll { padding: 22px 20px 40vh; }
-.page { max-width: 794px; margin: 0 auto; background: var(--paper); box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 8px 28px rgba(0, 0, 0, .06); padding: 64px 76px 90px; font-family: var(--serif); font-size: 16px; line-height: 1.9; color: #15171a; min-height: 900px; }
+.page { max-width: 794px; margin: 0 auto; background: var(--paper); box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 8px 28px rgba(0, 0, 0, .06); padding: 64px 76px 90px; font-family: var(--serif); font-size: 14px; line-height: 1.72; color: #15171a; min-height: 900px; }
 .page [contenteditable="true"] { outline: none; }
 .titleblock { text-align: center; margin-bottom: 26px; }
 .titleblock[hidden] { display: none; }
-.t-title { font-size: 24px; font-weight: 600; line-height: 1.5; min-height: 1.5em; }
-.t-author, .t-date { font-size: 15px; color: #333; min-height: 1.5em; }
+.t-title { font-size: 1.5em; font-weight: 600; line-height: 1.42; min-height: 1.42em; }
+.t-author, .t-date { font-size: 1.0em; color: #333; min-height: 1.45em; }
 .titleblock [data-f]:empty::before, .titleblock [data-f]:has(> br:only-child)::before { content: attr(data-ph); color: #c3bdb1; font-weight: 400; }
 .titleblock [data-f]:focus { background: rgba(47, 111, 106, .05); border-radius: 4px; }
 #wys { min-height: 300px; caret-color: var(--accent); }
-#wys > p { margin: 0 0 .25em; text-indent: 1em; text-align: justify; }
+#wys > p { margin: 0 0 .25em; text-indent: var(--parindent, 1em); text-align: justify; }
 #wys > p[data-join] { text-indent: 0; }
+#wys > h2 + p[data-join],
+#wys > h3 + p[data-join],
+#wys > h4 + p[data-join] { text-indent: var(--parindent, 1em); }
+#page.no-indent-first #wys > h2 + p,
+#page.no-indent-first #wys > h3 + p,
+#page.no-indent-first #wys > h4 + p { text-indent: 0; }
+#wys > p[data-noindent] { text-indent: 0 !important; }
+#page.has-parskip #wys > p { margin-bottom: var(--parskip, 0.65em); }
 #wys > p:only-child:has(> br:only-child)::before { content: "ここに本文を書きます。$ で数式、# + Space で見出し"; color: #c3bdb1; position: absolute; pointer-events: none; text-indent: 0; }
 #wys h2, #wys h3, #wys h4 { font-family: var(--ui); line-height: 1.5; margin: 1.4em 0 .5em; }
-#wys h2 { font-size: 19px; font-weight: 700; }
-#wys h3 { font-size: 16.5px; font-weight: 700; }
-#wys h4 { font-size: 15px; font-weight: 700; }
+#wys h2 { font-size: 1.18em; font-weight: 700; }
+#wys h3 { font-size: 1.06em; font-weight: 700; }
+#wys h4 { font-size: 1.0em; font-weight: 700; }
 #wys h2::before, #wys h3::before, #wys h4::before { content: attr(data-num); margin-right: .8em; color: #15171a; }
 #wys h2:first-child { margin-top: .4em; }
 #wys ul, #wys ol { margin: .3em 0 .6em; padding-left: 1.9em; }
@@ -426,7 +435,7 @@ body[data-view="tex"] .editpane, body[data-view="tex"] .gutter { display: none; 
 /* inline atoms */
 .im { cursor: pointer; border-radius: 3px; padding: 0 1px; transition: background .12s; display: inline-block; text-indent: 0; }
 .im:hover { background: var(--math-bg); box-shadow: 0 0 0 1px rgba(47, 111, 106, .3); }
-.im .mq { font-size: 1.05em; }
+.im .mq { font-size: 1.0em; }
 .rf { color: var(--accent); cursor: default; text-indent: 0; }
 .rf.bad { color: var(--warn); font-weight: 700; }
 .ri { font-family: var(--mono); font-size: 12px; background: #f1eee6; color: #6d6455; border: 1px solid #e3ddcf; border-radius: 4px; padding: 0 4px; cursor: pointer; text-indent: 0; white-space: nowrap; }
@@ -436,7 +445,7 @@ body[data-view="tex"] .editpane, body[data-view="tex"] .gutter { display: none; 
 .ri:hover { border-color: #cbbfa6; }
 
 /* equation block */
-.eq { display: flex; align-items: center; margin: .5em 0; padding: 6px 2px; border-radius: 6px; cursor: pointer; transition: background .12s; }
+.eq { display: flex; align-items: center; margin: .6em 0; padding: .2em 2px; border-radius: 6px; cursor: pointer; transition: background .12s; }
 .eq:hover { background: var(--math-bg); }
 .eq.empty::after { content: "（空の数式）"; color: var(--faint); }
 .eq .eqbody { flex: 1; text-align: center; overflow-x: auto; overflow-y: hidden; }
@@ -447,12 +456,12 @@ body[data-view="tex"] .editpane, body[data-view="tex"] .gutter { display: none; 
 .eqgrid .eqno { min-width: 3.2em; }
 
 /* table */
-.tbl { margin: 1em 0; text-align: center; }
-.tbl .cap { font-size: 14.5px; margin: .3em auto .4em; max-width: 85%; min-height: 1.5em; display: block; text-align: center; }
+.tbl { margin: .85em 0; text-align: center; }
+.tbl .cap { font-size: 0.92em; margin: .2em auto .35em; max-width: 92%; min-height: 1.4em; line-height: 1.45; display: block; text-align: center; }
 .tbl .cap::before { content: attr(data-num); }
 .tbl .cap:empty::after, .tbl .cap:has(> br:only-child)::after { content: attr(data-ph); color: #c3bdb1; }
-.tbl table { border-collapse: collapse; margin: .2em auto; font-size: 15px; }
-.tbl td { padding: 4px 16px; min-width: 3.4em; height: 2.1em; outline: 1px dashed #e7e3da; outline-offset: -1px; line-height: 1.6; }
+.tbl table { border-collapse: collapse; margin: .25em auto; font-size: 1em; }
+.tbl td { padding: 0.14em 0.55em; min-width: 1.4em; height: auto; outline: 1px dashed #e7e3da; outline-offset: -1px; line-height: 1.3; }
 .tbl td:focus { outline: 2px solid rgba(47, 111, 106, .45); background: rgba(47, 111, 106, .04); }
 .tbl tr.hl td { border-top: 1px solid #222; }
 .tbl[data-hl-end] tr:last-child td { border-bottom: 1px solid #222; }
@@ -577,7 +586,7 @@ input.rawedit.small { width: 100%; height: 36px; min-height: 0; font-family: var
 .figimg img { max-width: 100%; display: block; margin: 0 auto; border-radius: 2px; }
 .figph { white-space: pre-line; width: 100%; min-height: 130px; display: flex; align-items: center; justify-content: center; border: 1px dashed #c9c1ae; border-radius: 6px; color: #8b8579; font-family: var(--ui); font-size: 13px; background: repeating-linear-gradient(45deg, #faf9f5, #faf9f5 8px, #f2efe7 8px, #f2efe7 16px); line-height: 1.6; }
 .figimg:hover .figph { border-color: var(--accent); color: var(--accent); }
-.fig .cap { font-size: 14.5px; margin: .45em auto .2em; max-width: 85%; min-height: 1.5em; text-align: center; }
+.fig .cap { font-size: 0.92em; margin: .45em auto .2em; max-width: 92%; min-height: 1.5em; text-align: center; }
 .fig .cap::before { content: attr(data-num); }
 .fig .cap:empty::after, .fig .cap:has(> br:only-child)::after { content: attr(data-ph); color: #c3bdb1; }
 .figctl { display: flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--ui); font-size: 11.5px; color: var(--faint); opacity: .0; transition: opacity .12s; height: 26px; position: relative; }
@@ -638,7 +647,8 @@ ul.desc .dt { font-weight: 700; margin-right: .4em; }
 .tz-empty { min-width: 260px; min-height: 110px; display: flex; align-items: center; justify-content: center; border: 1px dashed #c9c1ae; border-radius: 6px; color: #8b8579; font-family: var(--ui); font-size: 13px; padding: 10px 16px; background: repeating-linear-gradient(45deg, #faf9f5, #faf9f5 8px, #f2efe7 8px, #f2efe7 16px); }
 .tz-note { font-family: var(--ui); font-size: 11.5px; color: var(--accent-2); margin-top: 6px; text-indent: 0; line-height: 1.5; }
 .tz-loose { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; margin-top: 4px; color: #15171a; font-family: var(--serif); font-size: 14px; }
-.tikz .cap { font-size: 14.5px; margin: .45em auto .2em; max-width: 85%; min-height: 1.5em; text-align: center; }
+.tikz .cap { font-size: 0.92em; margin: .45em auto .2em; max-width: 92%; min-height: 1.5em; text-align: center; }
+.tz-scale-shell { display: inline-block; position: relative; max-width: 100%; overflow: visible; vertical-align: top; }
 .tikz .cap::before { content: attr(data-num); }
 .tikz .cap:empty::after, .tikz .cap:has(> br:only-child)::after { content: attr(data-ph); color: #c3bdb1; }
 .tikz .figctl { justify-content: center; }
@@ -681,7 +691,7 @@ body.tz-open { overflow: hidden; }
 .tz-tool:hover { background: #efede7; }
 .tz-tool.on { background: var(--accent-soft); border-color: #b7d4d0; color: var(--accent); font-weight: 600; }
 .tz-tool svg { flex: none; }
-.tz-stage { position: relative; overflow: hidden; background: #fffefb; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.tz-stage { position: relative; overflow: hidden; background: #ffffff; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
 .tz-stage[data-tool="select"] { cursor: default; }
 .tz-stage[data-tool="select"] .tz-item:not(.tz-locked), .tz-stage[data-tool="select"] .tz-node[data-i]:not(.locked) { cursor: move; }
 .tz-stage[data-tool="text"] { cursor: text; }
@@ -767,7 +777,7 @@ body[data-fn="side"] .welcome { margin-left: max(0px, calc((100% - 794px - 264px
 .fnnote:hover .fnx { opacity: 1; }
 .fnnote .fnx:hover { background: #fdf0ee; color: var(--warn); }
 .fn.hot { background: rgba(47, 111, 106, .16); border-radius: 3px; box-shadow: 0 0 0 2px rgba(47, 111, 106, .16); }
-.fnfoot { display: none; margin-top: 2.6em; font-size: 13.5px; line-height: 1.65; font-family: var(--serif); }
+.fnfoot { display: none; margin-top: 2.6em; font-size: 0.82em; line-height: 1.55; font-family: var(--serif); }
 .fnfoot::before { content: ""; display: block; width: 32%; border-top: 1px solid #9a958b; margin-bottom: .5em; }
 .fnfoot .fnhint { font-family: var(--ui); font-size: 11.5px; color: var(--faint); margin-bottom: .3em; }
 .fnfoot .fnitem { cursor: pointer; border-radius: 4px; padding: 1px 4px; margin: 0 -4px; }
@@ -811,6 +821,39 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
 .findbar input:focus { outline: none; border-color: var(--accent); }
 .findbar .btn { height: 26px; padding: 0 8px; font-size: 12px; }
 .find-cnt { font-size: 11.5px; color: var(--sub); min-width: 44px; }
+
+/* LaTeX ソースコード補完（サジェスト） */
+.pane-h .ac-btn { height: 22px; padding: 0 7px; border-radius: 5px; border: 1px solid var(--line2); background: var(--panel); color: var(--sub); font-size: 11.5px; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.pane-h .ac-btn:hover { background: #efede7; color: var(--ink); }
+.pane-h .ac-btn.on { border-color: #bfd9d5; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.src-ac { position: fixed; z-index: 65; width: min(440px, calc(100vw - 20px)); max-height: 310px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; font-family: var(--ui); }
+.src-ac[hidden] { display: none; }
+.src-ac-h { display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: #f8f7f3; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--sub); flex: none; }
+.src-ac-h b { color: var(--ink); font-weight: 600; }
+.src-ac-h .src-ac-cnt { color: var(--faint); font-size: 11px; }
+.src-ac-h .src-ac-hint { margin-left: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }
+.src-ac-list { flex: 1; overflow-y: auto; padding: 4px; }
+.src-ac-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; border-left: 3px solid transparent; transition: background .08s; }
+.src-ac-item:hover { background: #f4f3ef; }
+.src-ac-item.on { background: var(--accent-soft); border-left-color: var(--accent); }
+.src-ac-tag { flex: none; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; margin-top: 2px; line-height: 1.5; background: #eceae3; color: var(--sub); }
+.src-ac-tag.t-cmd { background: #e6effa; color: #24528a; }
+.src-ac-tag.t-math { background: #e3efed; color: #245a55; }
+.src-ac-tag.t-env { background: #f0e7f8; color: #673b8c; }
+.src-ac-tag.t-macro { background: #fdf0e2; color: #9a4d19; }
+.src-ac-tag.t-label { background: #e4f3ea; color: #1f6a42; }
+.src-ac-tag.t-file { background: #e7eff8; color: #22548a; }
+.src-ac-tag.t-img { background: #f7eaf3; color: #87326c; }
+.src-ac-tag.t-cite { background: #f5efe0; color: #7c5812; }
+.src-ac-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.src-ac-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.src-ac-main { font-family: var(--mono); font-size: 12.5px; color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src-ac-main mark { background: rgba(47, 111, 106, .2); color: var(--accent); border-radius: 2px; padding: 0 1px; }
+.src-ac-src { margin-left: auto; flex: none; font-family: var(--mono); font-size: 10.5px; color: var(--faint); background: #f2f1ec; padding: 0 5px; border-radius: 4px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-ac-item.on .src-ac-src { background: rgba(47, 111, 106, .14); color: #1f4f4b; }
+.src-ac-sub { font-size: 11.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src-ac-empty { padding: 12px 10px; font-size: 12px; color: var(--faint); text-align: center; }
+@media (max-width: 640px) { .src-ac-h .src-ac-hint { display: none; } }
 
 /* \input / \include カード */
 .incblk { position: relative; margin: .85em 0; border: 1px solid #c8deda; background: #f4faf9; border-left: 4px solid var(--accent); border-radius: 7px; padding: 8px 12px; font-family: var(--ui); }
@@ -965,8 +1008,8 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
 /* KaTeX 統合 & 自前数式レンダラの \dot / \int / 上下添字の崩れ修正 */
 :root { --mathfont: "KaTeX_Main", "STIX Two Text", "Cambria Math", "Times New Roman", serif; }
 .mq-katex { display: inline-block; text-indent: 0; line-height: 1.25; }
-.mq-katex .katex { font-size: 1.08em; }
-.mq-katex.mq-display .katex { font-size: 1.15em; }
+.mq-katex .katex { font-size: 1.04em; }
+.mq-katex.mq-display .katex { font-size: 1.04em; }
 .mq-katex .katex-display { margin: 0 !important; display: inline-block; }
 .key .mq-katex .katex { font-size: 0.92em; }
 .tz-node .mq-katex .katex { font-size: 1em; }
@@ -994,6 +1037,64 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
 .icmt:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .codefile-notice { padding: 48px 28px; text-align: center; color: var(--sub); font-family: var(--ui); line-height: 1.8; }
 .codefile-notice b { color: var(--ink); font-size: 15px; display: block; margin-bottom: 6px; }
+/* ---------- TeX Live 部分切り貼りプレビュー & 非TeXソース表示 ---------- */
+.page { position: relative; }
+.page.paged { background: transparent !important; box-shadow: none !important; }
+.page-sheets { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.page > .titleblock, .page > #wys, .page > .fnfoot { position: relative; z-index: 2; }
+.pg-sheet { position: absolute; left: 0; right: 0; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, .10), 0 6px 22px rgba(0, 0, 0, .07); border-radius: 2px; }
+.pg-sheet::after { content: attr(data-pnum); position: absolute; left: 0; right: 0; bottom: var(--pg-fbot, 22px); text-align: center; font-family: var(--serif); font-size: 0.86em; color: #555; pointer-events: none; }
+.pg-sheet .pg-tag { position: absolute; top: 8px; right: 12px; font-family: var(--ui); font-size: 10px; color: #a0a6ad; letter-spacing: .03em; user-select: none; }
+.pg-fn-area { position: absolute; z-index: 4; pointer-events: auto; font-family: var(--serif); font-size: 0.82em; line-height: 1.5; color: #1d2024; }
+.pg-fn-area::before { content: ""; display: block; width: 35%; border-top: 0.8px solid #444; margin-bottom: 0.45em; }
+.pg-fn-area .fnitem { cursor: pointer; border-radius: 3px; padding: 1px 4px; margin: 0 -4px; }
+.pg-fn-area .fnitem:hover, .pg-fn-area .fnitem.hot { background: var(--math-bg); }
+.pg-fn-area .fnnum { font-family: var(--serif); font-size: 0.78em; vertical-align: super; margin-right: 0.35em; color: #1d2024; font-weight: 600; }
+.pg-fn-area .fnph { color: #9ea4ac; font-family: var(--ui); font-size: 0.9em; }
+.pg-fn-area .mq { font-size: 1.0em; }
+.page.paged > .fnfoot { display: none !important; }
+body.has-paged .fnrail { display: none !important; }
+@media print { .page.paged { background: #ffffff !important; } .page-sheets { display: none !important; } #wys > [data-pg-push] { margin-top: 0 !important; } }
+.splice-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 12px; background: #f2f7f6; border-bottom: 1px solid #c5dfd9; font-size: 12px; color: #1c4a46; flex: none; }
+.splice-banner .sp-title { font-weight: 700; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.splice-banner .sp-stat { font-size: 11.5px; color: var(--sub); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.splice-banner .sp-stat.busy { color: var(--accent); font-weight: 600; }
+.splice-banner .sp-stat.err { color: var(--warn); font-weight: 600; }
+.splice-banner select { height: 24px; font-size: 11.5px; border: 1px solid #bfd9d5; border-radius: 5px; background: #fff; padding: 0 6px; color: var(--ink); }
+.splice-banner label.sp-chk { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; cursor: pointer; user-select: none; white-space: nowrap; }
+.splice-banner .btn { height: 24px; font-size: 11.5px; padding: 0 8px; }
+.splice-banner .grow { flex: 1; min-width: 8px; }
+#btnSpliceToggle.on { background: var(--accent-soft); border-color: #9dc7c1; color: var(--accent); font-weight: 600; }
+.splice-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+#wys > .tl-masked, .titleblock.tl-masked { opacity: 0.02 !important; transition: opacity .15s; }
+#wys > .tl-pending { outline: 1.5px dashed rgba(178, 91, 42, .55); outline-offset: 2px; border-radius: 4px; }
+.tl-slot { position: absolute; pointer-events: auto; background: var(--paper); border-radius: 4px; transition: box-shadow .15s; }
+.tl-slot:hover { box-shadow: 0 0 0 1.5px rgba(47, 111, 106, .45); z-index: 8; }
+.tl-slot.stale { opacity: .68; box-shadow: 0 0 0 1.5px rgba(178, 91, 42, .5); }
+.tl-slot.err-slot { pointer-events: auto; background: rgba(179, 38, 30, .05); border: 1px dashed rgba(179, 38, 30, .45); }
+.tl-slot img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.tl-slot-ctl { position: absolute; top: 2px; right: 2px; display: inline-flex; align-items: center; gap: 3px; padding: 2px 5px; border-radius: 5px; background: rgba(255, 255, 255, .95); border: 1px solid var(--line2); box-shadow: 0 1px 4px rgba(0,0,0,.08); font-family: var(--ui); font-size: 10.5px; opacity: 0; transition: opacity .15s; }
+.tl-slot:hover .tl-slot-ctl, .tl-slot.stale .tl-slot-ctl, .tl-slot.err-slot .tl-slot-ctl, .tl-slot.busy .tl-slot-ctl { opacity: 1; }
+.tl-slot-ctl .tl-badge { color: var(--accent); font-weight: 600; padding: 0 2px; }
+.tl-slot-ctl .tl-badge.warn { color: var(--accent-2); }
+.tl-slot-ctl .tl-badge.err { color: var(--warn); }
+.tl-slot-ctl button { border: 1px solid var(--line2); background: #fff; color: var(--ink); border-radius: 4px; padding: 1px 5px; font-size: 10.5px; height: 20px; line-height: 1; }
+.tl-slot-ctl button:hover { background: var(--accent-soft); border-color: #9dc7c1; color: var(--accent); }
+.codefile-notice { padding: 36px 28px; text-align: center; color: var(--sub); font-family: var(--ui); line-height: 1.75; }
+.codefile-notice b { color: var(--ink); font-size: 15px; display: block; margin-bottom: 6px; word-break: break-all; }
+.codefile-meta { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 16px; }
+.codefile-pill { font-family: var(--mono); font-size: 11.5px; background: #f3f2ed; border: 1px solid var(--line); color: var(--sub); padding: 2px 8px; border-radius: 999px; }
+.codefile-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.codefile-preview-img { max-width: 100%; max-height: 360px; border: 1px solid var(--line); border-radius: 6px; background: #fafaf8; margin: 12px auto 0; display: block; }
+.codefile-preview-pdf { width: 100%; height: 480px; border: 1px solid var(--line); border-radius: 6px; margin-top: 14px; background: #f3f2ed; }
+.proj-item .psrc { border: 1px solid transparent; background: transparent; color: var(--faint); font-family: var(--mono); font-size: 10px; padding: 1px 4px; border-radius: 4px; margin-left: auto; flex: none; }
+.proj-item:hover .psrc { color: var(--accent); border-color: #cfe2df; background: #fff; }
+.hl-gc { color: #7c858e; font-style: italic; }
+.hl-gs { color: #9c4a1a; }
+.hl-gk { color: #245b57; font-weight: 600; }
+.hl-gn { color: #6a4c93; }
+@media print { .splice-banner, .tl-slot-ctl { display: none !important; } }
+
 #wys h2[data-cmd="part"] { font-size: 22px; text-align: center; border-bottom: 2px solid var(--line); padding-bottom: 6px; }
 #wys h2[data-cmd="chapter"] { font-size: 21px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
 @media print { .icmt { display: none !important; } }
@@ -1031,7 +1132,7 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
   </div>
   <div hidden>
     <button id="btnNew"></button><button id="btnSettings"></button><button id="btnHelp"></button>
-    <input type="file" id="fileOpen" accept=".tex,.txt,.zip,text/plain,application/zip">
+    <input type="file" id="fileOpen">
     <button id="btnDownload" hidden></button><button id="btnExport" hidden></button>
   </div>
 </header>
@@ -1056,6 +1157,7 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
   <button class="tb" data-tb="ref" title="式・節・図・表を参照">↗ 参照</button>
   <button class="tb" data-tb="footnote" title="脚注を挿入（Ctrl+Alt+F）">※ 脚注</button>
   <button class="tb" data-tb="find" title="検索・置換（Ctrl+F）">🔍 検索</button>
+  <button class="tb" id="btnSpliceToggle" title="変更ブロックだけを TeX Live で部分コンパイルして切り貼り表示">⚡ TeX Live切り貼り</button>
   <button class="tb" id="tbProj" data-tb="toggleProj" title="プロジェクトのファイル一覧を表示" hidden>📁 ファイル</button>
   <button class="tb" id="tbCombine" data-tb="toggleCombine" title="\input を展開した全体プレビューに切替" hidden>🧩 結合プレビュー</button>
   <span id="tblGroup" class="tgroup" hidden>
@@ -1090,6 +1192,28 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
       <button class="btn" id="btnCopyCombined">結合LaTeXをコピー</button>
       <button class="btn primary" id="btnExitCombined">編集に戻る</button>
     </div>
+    <div class="splice-banner" id="spliceBar" hidden>
+      <span class="sp-title">⚡ TeX Live切り貼り</span>
+      <select id="spCompiler" title="部分コンパイルに使用するエンジン">
+        <option value="uplatex">upLaTeX</option>
+        <option value="lualatex">LuaLaTeX</option>
+        <option value="xelatex">XeLaTeX</option>
+        <option value="pdflatex">pdfLaTeX</option>
+      </select>
+      <select id="spScope" title="部分コンパイルの単位">
+        <option value="block">ブロック単位</option>
+        <option value="section">セクション単位</option>
+      </select>
+      <label class="sp-chk" title="編集が止まった約1.8秒後に変更箇所だけ自動再描画"><input type="checkbox" id="spAuto" checked> 自動更新</label>
+      <button class="btn primary" id="spRunAll" title="ドキュメント全体を1回の TeX Live コンパイルで一括描画">📄 全体</button>
+      <button class="btn" id="spRunCur" title="カーソル位置のブロック（またはセクション）を TeX Live で部分描画">▶ 現在箇所</button>
+      <button class="btn" id="spRunDirty" title="未描画・変更済みブロックを順次 TeX Live で部分描画">↻ 変更分</button>
+      <button class="btn" id="spClear" title="切り貼りキャッシュを消去して HTML プレビューに戻す">消去</button>
+      <button class="btn" id="spCancel" hidden title="実行中の部分コンパイルを中止">■ 中止</button>
+      <span class="sp-stat" id="spStat">待機中</span>
+      <span class="grow"></span>
+      <button class="btn ghost icon" id="spClose" title="TeX Live 切り貼りモードを終了">✕</button>
+    </div>
     <div class="prevscroll" id="pscroll">
       <div class="welcome" id="welcome" hidden>
         <button class="btn ghost icon x" title="閉じる">✕</button>
@@ -1098,6 +1222,7 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
         <code>#</code>+Space で見出し、<code>-</code>+Space で箇条書き。右の LaTeX を直接書き換えても左に反映されます。
       </div>
       <article class="page" id="page">
+        <div class="page-sheets" id="pageSheets" aria-hidden="true"></div>
         <div class="titleblock" contenteditable="false">
           <div class="t-title" data-f="title" contenteditable="true" data-ph="タイトル"></div>
           <div class="t-author" data-f="author" contenteditable="true" data-ph="著者"></div>
@@ -1105,6 +1230,7 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
         </div>
         <div id="wys" contenteditable="true" spellcheck="false" aria-label="本文"></div>
         <div class="fnfoot" id="fnfoot" contenteditable="false" aria-label="脚注"></div>
+        <div class="splice-layer" id="spliceLayer" aria-hidden="true"></div>
       </article>
       <div class="fnrail" id="fnrail" aria-label="脚注（余白）"></div>
     </div>
@@ -1112,7 +1238,7 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
   </section>
   <div class="gutter" id="gutter" title="ドラッグで幅を変更"></div>
   <section class="pane src">
-    <div class="pane-h"><b>LaTeX</b><span class="muted" id="srcFileTag">自動で生成・直接編集OK</span><span class="grow"></span><span id="stPos"></span><button id="stEdit" hidden>✎ 数式を編集 <kbd>Ctrl+M</kbd></button></div>
+    <div class="pane-h"><b id="srcPaneTitle">LaTeX</b><span class="muted" id="srcFileTag">自動で生成・直接編集OK</span><span class="grow"></span><button class="ac-btn" id="btnAcTrigger" type="button" title="現在位置でコード・\input・\ref 候補を表示 (Ctrl+Space)">✦ 候補</button><button class="ac-btn on" id="btnAcToggle" type="button" title="入力中のコードサジェスト ON/OFF">補完 ON</button><span id="stPos"></span><button id="stEdit" hidden>✎ 数式を編集 <kbd>Ctrl+M</kbd></button></div>
     <div class="findbar" id="findBar" hidden>
       <input id="findIn" placeholder="検索..." spellcheck="false">
       <input id="repIn" placeholder="置換後..." spellcheck="false">
@@ -1147,6 +1273,7 @@ body[data-fn="bottom"] .fnfoot.has { display: block; }
 </div>
 <div class="modal" id="modal" hidden><div class="modal-card"></div></div>
 <div class="pop" id="pop" hidden></div>
+<div class="src-ac" id="srcAc" hidden role="listbox" aria-label="LaTeX コード候補"></div>
 <div class="toast" id="toast" role="status"></div>
 <script>'use strict';
 /* サイト内から来たときはブラウザの「戻る」，それ以外は一覧ページへ */
@@ -3894,7 +4021,7 @@ const DocModel = (() => {
   }
   function blockToTex(b) {
     switch (b.t) {
-      case 'p': return inlineToTex(b.inl);
+      case 'p': return (b.noindent ? '\\noindent ' : '') + inlineToTex(b.inl);
       case 'h': return '\\' + (b.cmd || ['', 'section', 'subsection', 'subsubsection'][b.level]) + (b.star ? '*' : '') + (b.short != null ? '[' + b.short + ']' : '') + '{' + inlineToTex(b.inl) + '}' + (b.label ? '\\label{' + b.label + '}' : '');
       case 'list': return listToTex(b, '');
       case 'eq': return eqToTex(b);
@@ -3993,12 +4120,16 @@ const DocModel = (() => {
   }
   /* ---- 文書クラス・余白の読み書き ---- */
   function getClass(pre) {
-    const m = /\\documentclass(?:\[([^\]]*)\])?\{([^}]*)\}/.exec(pre || '');
+    const clean = (pre || '').replace(/(^|[^\\])%.*$/gm, '$1');
+    const m = /\\documentclass(?:\[([^\]]*)\])?\{([^}]*)\}/.exec(clean);
     const opts = m && m[1] ? m[1].split(',').map(x => x.trim()).filter(Boolean) : [];
-    const g = /\\usepackage\[([^\]]*)\]\{geometry\}/.exec(pre || '');
+    const g = /\\usepackage\[([^\]]*)\]\{geometry\}/.exec(clean);
     const margin = g ? (/margin=([^,\]]+)/.exec(g[1]) || [])[1] || '' : '';
-    const ls = /\\linespread\{([^}]*)\}/.exec(pre || '');
-    return { cls: m ? m[2] : '', opts, margin, linespread: ls ? ls[1] : '' };
+    const ls = /\\linespread\{([^}]*)\}/.exec(clean);
+    const piSet = [...clean.matchAll(/\\setlength\s*\{\s*\\parindent\s*\}\s*\{([^}]*)\}/g)];
+    const piEq = [...clean.matchAll(/\\parindent\s*=\s*([^%\n\r]+)/g)];
+    const parindent = piSet.length ? piSet[piSet.length - 1][1].trim() : (piEq.length ? piEq[piEq.length - 1][1].trim() : '');
+    return { cls: m ? m[2] : '', opts, margin, linespread: ls ? ls[1] : '', parindent };
   }
   function setClass(pre, c) {
     const line = '\\documentclass' + (c.opts.length ? '[' + c.opts.join(',') + ']' : '') + '{' + c.cls + '}';
@@ -4010,6 +4141,16 @@ const DocModel = (() => {
     const ll = c.linespread ? '\\linespread{' + c.linespread + '}' : '';
     if (/^.*\\linespread\{[^}]*\}.*\n?/m.test(pre)) pre = pre.replace(/^.*\\linespread\{[^}]*\}.*(\n|$)/m, ll ? ll + '\n' : '');
     else if (ll) pre = pre.replace(/\s*$/, '\n') + ll + '\n';
+    if (c.parindent !== undefined) {
+      const pil = c.parindent ? '\\setlength{\\parindent}{' + c.parindent + '}' : '';
+      if (/^[ \t]*\\setlength\s*\{\s*\\parindent\s*\}\s*\{[^}]*\}.*(\n|$)/m.test(pre)) {
+        pre = pre.replace(/^[ \t]*\\setlength\s*\{\s*\\parindent\s*\}\s*\{[^}]*\}.*(\n|$)/m, pil ? pil + '\n' : '');
+      } else if (/^[ \t]*\\parindent\s*=\s*[^%\n]+(\n|$)/m.test(pre)) {
+        pre = pre.replace(/^[ \t]*\\parindent\s*=\s*[^%\n]+(\n|$)/m, pil ? pil + '\n' : '');
+      } else if (pil) {
+        pre = pre.replace(/\s*$/, '\n') + pil + '\n';
+      }
+    }
     return pre;
   }
   // 文書全体 → LaTeX。ranges: 各ブロックのソース上の位置
@@ -4434,8 +4575,11 @@ const DocModel = (() => {
         }
       }
       const e = paraEnd(ctx, i, b);
-      const inl = trimRuns(parseInline(ctx, i, e, {}, []));
-      if (inl.length) { blocks.push({ t: 'p', inl, join: !gap }); gap = false; }
+      let pStart = i, noindent = false;
+      const mNi = /^\\noindent(?![A-Za-z])[ \t]*/.exec(src.slice(i, e));
+      if (mNi) { noindent = true; pStart = i + mNi[0].length; }
+      const inl = trimRuns(parseInline(ctx, pStart, e, {}, []));
+      if (inl.length) { const pb = { t: 'p', inl, join: !gap }; if (noindent) pb.noindent = true; blocks.push(pb); gap = false; }
       i = e > i ? e : i + 1;
     }
     mark(Math.min(i, b));
@@ -4943,7 +5087,7 @@ const Wys = (() => {
   /* ---------- 描画 ---------- */
   function blockToDom(b) {
     switch (b.t) {
-      case 'p': { const p = el('p'); if (b.join) p.dataset.join = '1'; inlineToDom(b.inl, p); if (!p.firstChild) p.appendChild(el('br')); return p; }
+      case 'p': { const p = el('p'); if (b.join) p.dataset.join = '1'; if (b.noindent) p.dataset.noindent = '1'; inlineToDom(b.inl, p); if (!p.firstChild) p.appendChild(el('br')); return p; }
       case 'h': {
         const h = el(['h2', 'h2', 'h3', 'h4'][b.level] || 'h2');
         if (b.label) h.dataset.label = b.label; if (b.star) h.dataset.star = '1'; if (b.cmd) h.dataset.cmd = b.cmd; if (b.short != null) h.dataset.short = b.short;
@@ -5089,7 +5233,7 @@ const Wys = (() => {
         // 段落の中に入り込んだブロック（貼り付け等）も拾う
         if (n.querySelector('.eq, .tbl, .raw, .box, .fig, .tikz, .codeb, ul, ol')) { blocks.push(...readBlocks(n)); continue; }
         const inl = trim(readInline(n));
-        if (inl.length) { const p = { t: 'p', inl }; if (n.dataset.join) p.join = true; blocks.push(p); }
+        if (inl.length) { const p = { t: 'p', inl }; if (n.dataset.join) p.join = true; if (n.dataset.noindent) p.noindent = true; blocks.push(p); }
         continue;
       }
       // インライン要素がルート直下に
@@ -6752,7 +6896,8 @@ const Tikz = (() => {
     if (info.draw) { d.style.border = '1px solid ' + (info.draw === 'cur' ? 'currentColor' : css(info.draw)); d.style.padding = '1px 4px'; }
     if (info.fill) d.style.background = info.fill === 'cur' ? 'currentColor' : css(info.fill);
     if (info.circle) { d.style.borderRadius = '50%'; d.style.padding = '2px 5px'; }
-    d.style.fontSize = (15 * scale * info.size).toFixed(2) + 'px';
+    if (pxPerCm) d.style.fontSize = (15 * scale * info.size).toFixed(2) + 'px';
+    else d.style.fontSize = `calc(var(--tz-node-base, 14.67px) * ${info.size})`;
     if (info.bold) d.style.fontWeight = '700';
     texInline(n.text || '', d);
     return d;
@@ -6800,7 +6945,11 @@ const Tikz = (() => {
       const m = .25;
       const W = (bb.x1 - bb.x0 + 2 * m) * PX, H = (bb.y1 - bb.y0 + 2 * m) * PX;
       const T = { x: u => (u * model.sx - bb.x0 + m) * PX, y: u => (bb.y1 - u * model.sy + m) * PX, kx: model.sx * PX, ky: model.sy * PX, cm: PX, flip: false };
+      const shell = document.createElement('div'); shell.className = 'tz-scale-shell';
+      shell.dataset.baseW = W.toFixed(2); shell.dataset.baseH = H.toFixed(2);
+      shell.style.width = W.toFixed(1) + 'px'; shell.style.height = H.toFixed(1) + 'px';
       const box = document.createElement('div'); box.className = 'tz-box'; box.style.width = W.toFixed(1) + 'px'; box.style.height = H.toFixed(1) + 'px';
+      box.style.transformOrigin = 'top left';
       const svg = svgEl('svg', { width: W.toFixed(1), height: H.toFixed(1), viewBox: '0 0 ' + W.toFixed(1) + ' ' + H.toFixed(1), class: 'tz-svg' });
       const ov = document.createElement('div'); ov.className = 'tz-ov';
       for (const g of list) {
@@ -6808,7 +6957,7 @@ const Tikz = (() => {
         for (const P of g.paths) drawPath(gg, P, T);
         for (const n of g.nodes) ov.appendChild(nodeEl(n, T.x(n.x), T.y(n.y)));
       }
-      box.append(svg, ov); wrap.appendChild(box);
+      box.append(svg, ov); shell.appendChild(box); wrap.appendChild(shell);
     }
     // 位置のわからない文字（未対応の命令の中）も数式として表示
     const loose = []; for (const it of unsupported) for (const t of it.texts || []) if (t.x == null) loose.push(t);
@@ -7841,7 +7990,7 @@ const TikzEditor = (() => {
     set(v) { try { localStorage.setItem(STORE, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
   const saved = store.get() || {};
-  const settings = Object.assign({ autoWords: true, keyboard: true, welcome: true, view: 'split', dollarInTex: false, fnView: 'side', shortcuts: { math: true, link: true, footnote: true } }, saved.settings || {});
+  const settings = Object.assign({ autoWords: true, keyboard: true, welcome: true, view: 'split', dollarInTex: false, fnView: 'side', srcAc: true, shortcuts: { math: true, link: true, footnote: true } }, saved.settings || {});
   settings.shortcuts = Object.assign({ math: true, link: true, footnote: true }, settings.shortcuts || {});
 
   /* ---------------- テンプレート ---------------- */
@@ -7970,7 +8119,321 @@ const TikzEditor = (() => {
    *  同期
    * ================================================================= */
   let suppressTex = false;
+  const singleCodeFile = { active: false, name: "", readOnly: false };
+  function isViewingNonTex() {
+    return (typeof project !== "undefined" && project.active && (project.editingCodeFile || project.viewingBinaryFile)) || singleCodeFile.active;
+  }
+  function currentEditedPath() {
+    if (typeof project !== "undefined" && project.active && project.currentPath) return project.currentPath;
+    if (singleCodeFile.active) return singleCodeFile.name;
+    return (docName.value || "report") + ".tex";
+  }
+  function texLenToPt(valStr, unit, fontPt = 10) {
+    const v = parseFloat(valStr);
+    if (!isFinite(v)) return null;
+    const u = (unit || "pt").toLowerCase();
+    if (u === "mm") return v * (72.27 / 25.4);
+    if (u === "cm") return v * (72.27 / 2.54);
+    if (u === "in") return v * 72.27;
+    if (u === "bp") return v * (72.27 / 72);
+    if (u === "em" || u === "zw" || u === "zh") return v * fontPt;
+    if (u === "ex") return v * fontPt * 0.45;
+    if (u === "q" || u === "h") return v * (0.25 * 72.27 / 25.4);
+    if (u === "sp") return v / 65536;
+    return v;
+  }
+  function parseDocLayoutMetrics(preamble) {
+    const pre = String(preamble || "").replace(/(^|[^\\])%.*$/gm, "$1");
+    let fontPt = 10;
+    let docClass = "";
+    let paperWpt = 595.28, paperHpt = 841.89, paperName = "A4";
+    let marginLpt = 72, marginRpt = 72, marginTpt = 72, marginBpt = 72;
+    const dc = pre.match(/\\documentclass(?:\[([^\]]*)\])?\{([^}]+)\}/);
+    if (dc) {
+      const opts = dc[1] || "";
+      docClass = (dc[2] || "").trim();
+      const mFs = opts.match(/fontsize\s*=\s*(\d+(?:\.\d+)?)pt/i) || opts.match(/(?:^|,|\s)(\d+(?:\.\d+)?)pt(?:$|,|\s)/i);
+      if (mFs) fontPt = Math.max(7, Math.min(20, parseFloat(mFs[1])));
+      if (/b5paper|paper\s*=\s*b5/i.test(opts)) { paperWpt = 515.91; paperHpt = 728.50; paperName = "B5"; }
+      else if (/a5paper|paper\s*=\s*a5/i.test(opts)) { paperWpt = 419.53; paperHpt = 595.28; paperName = "A5"; }
+      else if (/letterpaper|paper\s*=\s*letter/i.test(opts)) { paperWpt = 612.0; paperHpt = 792.0; paperName = "Letter"; }
+      else if (/b4paper|paper\s*=\s*b4/i.test(opts)) { paperWpt = 728.50; paperHpt = 1031.81; paperName = "B4"; }
+    }
+    const geo = pre.match(/\\usepackage\s*\[([^\]]*)\]\s*\{geometry\}|\\geometry\s*\{([^}]*)\}/);
+    if (geo) {
+      const g = geo[1] || geo[2] || "";
+      const mAll = g.match(/(?:^|,|\s)margin\s*=\s*([0-9.]+)\s*(mm|cm|pt|in|bp)/i);
+      if (mAll) { const p = texLenToPt(mAll[1], mAll[2], fontPt); if (p != null) marginLpt = marginRpt = marginTpt = marginBpt = p; }
+      const mH = g.match(/(?:^|,|\s)hmargin\s*=\s*([0-9.]+)\s*(mm|cm|pt|in|bp)/i);
+      if (mH) { const p = texLenToPt(mH[1], mH[2], fontPt); if (p != null) marginLpt = marginRpt = p; }
+      const mV = g.match(/(?:^|,|\s)vmargin\s*=\s*([0-9.]+)\s*(mm|cm|pt|in|bp)/i);
+      if (mV) { const p = texLenToPt(mV[1], mV[2], fontPt); if (p != null) marginTpt = marginBpt = p; }
+      const mL = g.match(/(?:^|,|\s)(?:left|inner)\s*=\s*([0-9.]+)\s*(mm|cm|pt|in|bp)/i);
+      if (mL) { const p = texLenToPt(mL[1], mL[2], fontPt); if (p != null) marginLpt = p; }
+      const mR = g.match(/(?:^|,|\s)(?:right|outer)\s*=\s*([0-9.]+)\s*(mm|cm|pt|in|bp)/i);
+      if (mR) { const p = texLenToPt(mR[1], mR[2], fontPt); if (p != null) marginRpt = p; }
+      const mT = g.match(/(?:^|,|\s)top\s*=\s*([0-9.]+)\s*(mm|cm|pt|in|bp)/i);
+      if (mT) { const p = texLenToPt(mT[1], mT[2], fontPt); if (p != null) marginTpt = p; }
+      const mB = g.match(/(?:^|,|\s)bottom\s*=\s*([0-9.]+)\s*(mm|cm|pt|in|bp)/i);
+      if (mB) { const p = texLenToPt(mB[1], mB[2], fontPt); if (p != null) marginBpt = p; }
+    }
+    const isJapanese = !docClass || /^(ltj|jlreq|js|uj|j|t|bxjs)/i.test(docClass);
+    const hasIndentFirst = /\\usepackage(?:\[[^\]]*\])?\{[^}]*\bindentfirst\b[^}]*\}/.test(pre);
+    const hasParskipPkg = /\\usepackage(?:\[[^\]]*\])?\{[^}]*\bparskip\b[^}]*\}/.test(pre);
+    let parindentPt = hasParskipPkg ? 0 : (isJapanese ? fontPt : fontPt * 1.5);
+    const piMatches = [...pre.matchAll(/\\setlength\s*\{\s*\\parindent\s*\}\s*\{\s*([0-9.]+)\s*(pt|mm|cm|in|bp|em|ex|zw|zh|q|h|sp)?\s*\}|\\parindent\s*=\s*([0-9.]+)\s*(pt|mm|cm|in|bp|em|ex|zw|zh|q|h|sp)?/gi)];
+    if (piMatches.length) {
+      const last = piMatches[piMatches.length - 1];
+      const val = last[1] != null ? last[1] : last[3];
+      const unit = last[1] != null ? (last[2] || "pt") : (last[4] || "pt");
+      const p = texLenToPt(val, unit, fontPt);
+      if (p != null) parindentPt = Math.max(0, p);
+    }
+    let parskipPt = hasParskipPkg ? fontPt * 0.5 : null;
+    const psMatches = [...pre.matchAll(/\\setlength\s*\{\s*\\parskip\s*\}\s*\{\s*([0-9.]+)\s*(pt|mm|cm|in|bp|em|ex|zw|zh|q|h|sp)?\s*(?:plus|minus|\})|\\parskip\s*=\s*([0-9.]+)\s*(pt|mm|cm|in|bp|em|ex|zw|zh|q|h|sp)?/gi)];
+    if (psMatches.length) {
+      const last = psMatches[psMatches.length - 1];
+      const val = last[1] != null ? last[1] : last[3];
+      const unit = last[1] != null ? (last[2] || "pt") : (last[4] || "pt");
+      const p = texLenToPt(val, unit, fontPt);
+      if (p != null) parskipPt = Math.max(0, p);
+    }
+    const hasParskip = hasParskipPkg || (parskipPt != null && parskipPt > 0.5);
+    const noIndentFirst = !isJapanese && !hasIndentFirst;
+    return { fontPt, paperWpt, paperHpt, paperName, marginLpt, marginRpt, marginTpt, marginBpt, parindentPt, parskipPt, hasParskip, noIndentFirst };
+  }
+  function syncPseudoPages() {
+    const sheetsEl = $("#pageSheets");
+    if (!sheetsEl) return;
+    wys.querySelectorAll(":scope > [data-pg-push]").forEach(el => {
+      el.style.marginTop = "";
+      delete el.dataset.pgPush;
+    });
+    if (settings.paged === false || isViewingNonTex()) {
+      page.classList.remove("paged");
+      document.body.classList.remove("has-paged");
+      page.style.minHeight = "";
+      page.style.paddingTop = "";
+      page.style.paddingBottom = "";
+      sheetsEl.replaceChildren();
+      return;
+    }
+    const pre = (meta && meta.preamble) || (typeof project !== "undefined" && project.active && project.mainPreamble) || "";
+    const { fontPt, paperWpt, paperHpt, paperName, marginLpt, marginRpt, marginTpt, marginBpt } = parseDocLayoutMetrics(pre);
+    const pw = page.getBoundingClientRect().width || 794;
+    if (pw < 200) return;
+    const pxPerPt = pw / paperWpt;
+    const pageH = Math.round(paperHpt * pxPerPt);
+    const padL = Math.max(16, Math.min(Math.round(pw * 0.25), Math.round(marginLpt * pxPerPt)));
+    const padR = Math.max(16, Math.min(Math.round(pw * 0.25), Math.round(marginRpt * pxPerPt)));
+    const padT = Math.max(20, Math.min(Math.round(pageH * 0.2), Math.round(marginTpt * pxPerPt)));
+    const padB = Math.max(24, Math.min(Math.round(pageH * 0.2), Math.round(marginBpt * pxPerPt)));
+    const GAP = 24;
+    const bodyH = Math.max(120, pageH - padT - padB);
+    const opticalScale = 0.9504;
+    const baseFontPx = Math.max(8.5, Math.min(22, fontPt * pxPerPt * opticalScale));
+    const showPageFns = settings.fnView !== "none";
+
+    page.classList.add("paged");
+    document.body.classList.add("has-paged");
+    page.style.paddingTop = padT + "px";
+    page.style.paddingBottom = padB + "px";
+
+    const allFns = [...page.querySelectorAll(".titleblock .fn, #wys .fn")];
+    const fnNumMap = new Map();
+    allFns.forEach((f, idx) => fnNumMap.set(f, idx + 1));
+
+    const pageFns = new Map(); // pageIdx -> Array<{el, num}>
+    const addPageFns = (pIdx, list) => {
+      if (!list.length) return;
+      if (!pageFns.has(pIdx)) pageFns.set(pIdx, []);
+      const arr = pageFns.get(pIdx);
+      for (const f of list) arr.push({ el: f, num: fnNumMap.get(f) || (arr.length + 1) });
+    };
+    const estFnBlockH = (list) => {
+      if (!showPageFns || !list || !list.length) return 0;
+      const charsPerLine = Math.max(22, Math.floor((pw - padL - padR) / (baseFontPx * 0.82 * 0.95)));
+      let lines = 0;
+      for (const item of list) {
+        const txt = (item.el && item.el.dataset && item.el.dataset.tex) ? item.el.dataset.tex : "";
+        lines += Math.max(1, Math.ceil((txt.length + 4) / charsPerLine));
+      }
+      return Math.round(16 + lines * baseFontPx * 0.82 * 1.55);
+    };
+
+    // Titleblock footnotes belong to Page 0
+    const tbEl = page.querySelector(".titleblock");
+    if (tbEl && !tbEl.hidden) addPageFns(0, [...tbEl.querySelectorAll(".fn")]);
+
+    const pageTop = page.getBoundingClientRect().top;
+    let curPage = 0;
+    let forceBreak = false;
+    const children = [...wys.children];
+    for (const el of children) {
+      if (el.classList.contains("raw") && /^\\(newpage|clearpage|cleardoublepage|pagebreak)\b/.test((el.dataset.tex || "").trim())) {
+        forceBreak = true;
+        continue;
+      }
+      const elFns = [...el.querySelectorAll(".fn")];
+      const r = el.getBoundingClientRect();
+      const relTop = r.top - pageTop;
+      const relBot = r.bottom - pageTop;
+      const h = r.height;
+      while (relTop >= (curPage + 1) * (pageH + GAP)) curPage++;
+      const pageStart = curPage * (pageH + GAP);
+      const curList = pageFns.get(curPage) || [];
+      const candList = elFns.length ? curList.concat(elFns.map(f => ({ el: f, num: fnNumMap.get(f) || 1 }))) : curList;
+      const reservedFnH = estFnBlockH(candList);
+      const limitY = pageStart + pageH - padB - reservedFnH;
+      if (forceBreak || (relBot > limitY && h < bodyH * 0.92 && relTop > pageStart + padT + 4)) {
+        curPage++;
+        forceBreak = false;
+        const targetTop = curPage * (pageH + GAP) + padT;
+        const delta = Math.max(0, Math.ceil(targetTop - relTop));
+        if (delta > 0) {
+          const baseMt = parseFloat(getComputedStyle(el).marginTop) || 0;
+          el.style.marginTop = (baseMt + delta) + "px";
+          el.dataset.pgPush = "1";
+        }
+      }
+      addPageFns(curPage, elFns);
+    }
+
+    const lastChild = wys.lastElementChild;
+    const maxRelBot = Math.max(
+      pageH,
+      lastChild ? (lastChild.getBoundingClientRect().bottom - pageTop + padB) : pageH
+    );
+    const totalPages = Math.max(curPage + 1, Math.min(80, Math.ceil((maxRelBot + GAP - 2) / (pageH + GAP))));
+    page.style.minHeight = (totalPages * pageH + (totalPages - 1) * GAP) + "px";
+
+    const fbot = Math.max(10, Math.round(padB * 0.36)) + "px";
+    const frag = document.createDocumentFragment();
+    for (let p = 0; p < totalPages; p++) {
+      const sh = document.createElement("div");
+      sh.className = "pg-sheet";
+      sh.style.top = (p * (pageH + GAP)) + "px";
+      sh.style.height = pageH + "px";
+      sh.style.setProperty("--pg-fbot", fbot);
+      sh.dataset.pnum = String(p + 1);
+      const tag = document.createElement("span");
+      tag.className = "pg-tag";
+      tag.textContent = `${paperName} · ${p + 1} / ${totalPages}`;
+      sh.appendChild(tag);
+
+      const pf = pageFns.get(p);
+      if (showPageFns && pf && pf.length) {
+        const fnArea = document.createElement("div");
+        fnArea.className = "pg-fn-area";
+        fnArea.style.left = padL + "px";
+        fnArea.style.right = padR + "px";
+        fnArea.style.bottom = padB + "px";
+        for (const item of pf) {
+          const it = mk("div", "fnitem");
+          it.appendChild(mk("span", "fnnum", String(item.num)));
+          if (typeof fnContent === "function") fnContent(item.el, it);
+          else it.appendChild(document.createTextNode(item.el.dataset.tex || ""));
+          it.title = "クリックで脚注を編集";
+          it.addEventListener("click", ev => { ev.stopPropagation(); if (typeof editFootnote === "function") editFootnote(item.el); });
+          it.addEventListener("mouseenter", () => { if (typeof fnHot === "function") fnHot(item.el, it, true); });
+          it.addEventListener("mouseleave", () => { if (typeof fnHot === "function") fnHot(item.el, it, false); });
+          fnArea.appendChild(it);
+        }
+        sh.appendChild(fnArea);
+      }
+      frag.appendChild(sh);
+    }
+    sheetsEl.replaceChildren(frag);
+  }
+  function syncPreviewTypography() {
+    if (isViewingNonTex()) {
+      page.style.fontSize = ""; page.style.paddingLeft = ""; page.style.paddingRight = "";
+      page.style.removeProperty("--parindent"); page.style.removeProperty("--parskip");
+      page.classList.remove("no-indent-first", "has-parskip");
+      syncPseudoPages(); return;
+    }
+    const pre = (meta && meta.preamble) || (typeof project !== "undefined" && project.active && project.mainPreamble) || "";
+    const { fontPt, paperWpt, marginLpt, marginRpt, parindentPt, parskipPt, hasParskip, noIndentFirst } = parseDocLayoutMetrics(pre);
+    const pw = page.getBoundingClientRect().width || 794;
+    const pxPerPt = pw / paperWpt;
+    const pxPerCm = pxPerPt * (72.27 / 2.54);
+    const opticalScale = 0.9504;
+    const cssPx = Math.max(8.5, Math.min(22, fontPt * pxPerPt * opticalScale));
+    page.style.fontSize = cssPx.toFixed(2) + "px";
+
+    // Sync paragraph indentation and parskip
+    const parindentPx = Math.max(0, Math.min(pw * 0.25, (parindentPt != null ? parindentPt : fontPt) * pxPerPt * opticalScale));
+    page.style.setProperty("--parindent", parindentPx.toFixed(2) + "px");
+    page.classList.toggle("no-indent-first", !!noIndentFirst);
+    page.classList.toggle("has-parskip", !!hasParskip);
+    if (parskipPt != null) page.style.setProperty("--parskip", Math.max(0, Math.min(pw * 0.1, parskipPt * pxPerPt * opticalScale)).toFixed(2) + "px");
+    else page.style.removeProperty("--parskip");
+
+    // Sync horizontal page padding to match real LaTeX textwidth proportionally
+    const padL = Math.max(16, Math.min(Math.round(pw * 0.25), Math.round(marginLpt * pxPerPt)));
+    const padR = Math.max(16, Math.min(Math.round(pw * 0.25), Math.round(marginRpt * pxPerPt)));
+    page.style.paddingLeft = padL + "px";
+    page.style.paddingRight = padR + "px";
+
+    // Sync TikZ physical cm scale (1 TikZ unit = 1 cm) and exact node font size
+    const basePx = (typeof Tikz !== "undefined" && Tikz.PX) ? Tikz.PX : 38;
+    const tzScale = pxPerCm / basePx;
+    const nodeBasePx = fontPt * opticalScale * (basePx / (72.27 / 2.54)); // matches preview optical font scale
+    page.style.setProperty("--tz-node-base", nodeBasePx.toFixed(2) + "px");
+    const maxContentW = Math.max(120, pw - padL - padR);
+    page.querySelectorAll("#wys .tz-scale-shell").forEach(shell => {
+      const bw = parseFloat(shell.dataset.baseW || "0");
+      const bh = parseFloat(shell.dataset.baseH || "0");
+      const box = shell.querySelector(":scope > .tz-box");
+      if (!bw || !bh || !box) return;
+      const effScale = Math.min(tzScale, maxContentW / bw);
+      shell.style.width = (bw * effScale).toFixed(1) + "px";
+      shell.style.height = (bh * effScale).toFixed(1) + "px";
+      box.style.transform = `scale(${effScale.toFixed(4)})`;
+    });
+
+    // Sync Figure (\includegraphics) exact physical widths/heights (cm/mm/pt/in/linewidth)
+    page.querySelectorAll("#wys .fig").forEach(fg => {
+      const gopt = fg.dataset.gopt || "";
+      const figimg = fg.querySelector(":scope > .figimg");
+      if (!figimg) return;
+      const im = figimg.querySelector("img");
+      const wmRel = /width\s*=\s*([0-9.]+)\s*\\(linewidth|textwidth|columnwidth)/.exec(gopt);
+      const wmAbs = /width\s*=\s*([0-9.]+)\s*(cm|mm|pt|in|bp)\b/i.exec(gopt);
+      const hmAbs = /height\s*=\s*([0-9.]+)\s*(cm|mm|pt|in|bp)\b/i.exec(gopt);
+      if (wmAbs) {
+        const wPt = texLenToPt(wmAbs[1], wmAbs[2]);
+        const wPx = Math.max(24, Math.min(maxContentW, Math.round(wPt * pxPerPt)));
+        figimg.style.width = wPx + "px";
+        if (im) { im.style.width = "100%"; im.style.height = "auto"; }
+      } else if (wmRel) {
+        const pct = Math.max(5, Math.min(100, parseFloat(wmRel[1]) * 100));
+        figimg.style.width = pct.toFixed(1) + "%";
+        if (im) { im.style.width = "100%"; im.style.height = "auto"; }
+      } else if (hmAbs) {
+        const hPt = texLenToPt(hmAbs[1], hmAbs[2]);
+        const hPx = Math.max(24, Math.round(hPt * pxPerPt));
+        figimg.style.width = "auto";
+        if (im) { im.style.height = hPx + "px"; im.style.width = "auto"; }
+      }
+    });
+    syncPseudoPages();
+  }
+  if (typeof ResizeObserver !== "undefined") {
+    let _lastPageW = 0;
+    const _pageRo = new ResizeObserver(() => {
+      const w = Math.round(page.getBoundingClientRect().width);
+      if (!w || w === _lastPageW) return;
+      _lastPageW = w;
+      syncPreviewTypography();
+      if (typeof TeXLiveSplice !== "undefined") TeXLiveSplice.repositionOverlay();
+    });
+    _pageRo.observe(page);
+  }
   function loadTex(tex, keepTa) {
+    singleCodeFile.active = false; singleCodeFile.name = ""; singleCodeFile.readOnly = false;
+    ta.readOnly = false;
+    const titleEl = $("#srcPaneTitle"); if (titleEl) titleEl.textContent = "LaTeX";
     const doc = DocModel.texToDoc(tex);
     meta = { preamble: doc.preamble, tail: doc.tail, fragment: doc.fragment, maketitle: doc.maketitle };
     const macroSrc = (typeof collectAllMacroSources === 'function') ? collectAllMacroSources(doc.preamble) : (doc.preamble || '');
@@ -7981,15 +8444,18 @@ const TikzEditor = (() => {
     Wys.render(doc, page);
     ranges = doc.blocks.map(b => ({ start: b._s, end: b._e }));
     if (!keepTa) { ta.value = tex; }
+    syncPreviewTypography();
     lastLabels = Wys.decorate(page); layoutFootnotes();
     refreshHighlight();
     updateCounts();
+    if (typeof TeXLiveSplice !== "undefined") TeXLiveSplice.onDocChanged(keepTa ? "tex" : "load");
   }
   // 編集画面 → LaTeX
   let wysT = 0;
   function scheduleFromWys() { clearTimeout(wysT); wysT = setTimeout(syncFromWys, 120); markDirty(); }
   function syncFromWys() {
     clearTimeout(wysT);
+    if (isViewingNonTex()) return;
     ensureBody();
     const d = Wys.read(page);
     const doc = Object.assign({}, meta, d);
@@ -8001,17 +8467,23 @@ const TikzEditor = (() => {
       ta.scrollTop = st;
     }
     if (typeof syncProjectCurrent === 'function') syncProjectCurrent(ta.value);
+    syncPreviewTypography();
     lastLabels = Wys.decorate(page); layoutFootnotes();
     refreshHighlight();
     updateCounts();
     scheduleSave();
+    if (typeof TeXLiveSplice !== "undefined") TeXLiveSplice.onDocChanged("wys");
   }
   // LaTeX → 編集画面
   let texT = 0;
   function scheduleFromTex() {
     clearTimeout(texT);
+    if (typeof project !== 'undefined' && project.active && project.viewingBinaryFile) { return; }
     if (typeof project !== 'undefined' && project.active && project.editingCodeFile) {
       texT = setTimeout(() => { syncProjectCurrent(ta.value); refreshProjectMetadata(); scheduleSave(); }, 250);
+      markDirty(); refreshHighlight(); return;
+    }
+    if (singleCodeFile.active) {
       markDirty(); refreshHighlight(); return;
     }
     texT = setTimeout(() => { loadTex(ta.value, true); scheduleSave(); }, 350); markDirty(); refreshHighlight();
@@ -8025,8 +8497,37 @@ const TikzEditor = (() => {
     const c = cur ? regs.find(r => r._o === cur) : null;
     return TexDoc.highlight(src.slice(a, b), regs, c).replace(/\n$/, '');
   }
+  function highlightGenericCode(code, filePath) {
+    const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const ext = (String(filePath || "").split(".").pop() || "").toLowerCase();
+    if (/^(tex|ltx|sty|cls|def|clo|dtx|ins|fd)$/.test(ext)) return TexDoc.highlight(code, [], null);
+    const lines = code.split("\n");
+    return lines.map(line => {
+      const e = esc(line);
+      if (/^\s*(#|\/\/|;|--)/.test(line)) return `<span class="hl-gc">${e}</span>`;
+      return e
+        .replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;|"[^"]*?"|'[^']*?')/g, '<span class="hl-gs">$1</span>')
+        .replace(/^(\s*[A-Za-z0-9_.-]+)(\s*:)/, '<span class="hl-gk">$1</span>$2');
+    }).join("\n") + "\n";
+  }
   function refreshHighlight() {
     const src = ta.value;
+    if (isViewingNonTex()) {
+      regions = [];
+      hl.innerHTML = highlightGenericCode(src, currentEditedPath());
+      hl.scrollTop = ta.scrollTop;
+      const lnums = $("#lnums");
+      if (lnums) {
+        const lc = src.split("\n").length;
+        if (lnums.dataset.lc !== String(lc)) {
+          lnums.dataset.lc = String(lc);
+          lnums.textContent = Array.from({ length: lc }, (_, i) => i + 1).join("\n") + "\n";
+        }
+        lnums.scrollTop = ta.scrollTop;
+      }
+      $("#stEdit").hidden = true;
+      return;
+    }
     regions = TexDoc.scanMath(src);
     const cur = document.activeElement === ta ? TexDoc.regionAt(regions, ta.selectionStart) : null;
     let html;
@@ -8066,7 +8567,9 @@ const TikzEditor = (() => {
   }
   ['keyup', 'click', 'focus'].forEach(ev => ta.addEventListener(ev, syncCaretFromTex));
   ta.addEventListener('blur', () => { wys.querySelectorAll('.sync').forEach(e => e.classList.remove('sync')); });
+  let srcAcCtrl = null;
   ta.addEventListener('keydown', e => {
+    if (srcAcCtrl && srcAcCtrl.handleKeyDown(e)) return;
     const mod = e.ctrlKey || e.metaKey;
     if (mod && (e.key === 'm' || e.key === 'M')) {
       e.preventDefault();
@@ -8587,7 +9090,7 @@ const TikzEditor = (() => {
   window.addEventListener('resize', layoutFootnotes);
   if (window.ResizeObserver) { const ro = new ResizeObserver(layoutFootnotes); ro.observe(page); ro.observe($('#pscroll')); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutFootnotes);
-  function setFnView(v) { settings.fnView = v; scheduleSave(); layoutFootnotes(); toast({ side: '脚注を右の余白に表示します', bottom: '脚注をページの下に表示します', none: '脚注の一覧を隠しました（本文の番号は残ります）' }[v]); }
+  function setFnView(v) { settings.fnView = v; scheduleSave(); syncPseudoPages(); layoutFootnotes(); if (typeof TeXLiveSplice !== 'undefined') TeXLiveSplice.repositionOverlay(); toast({ side: '脚注を右の余白に表示します', bottom: '脚注をページの下に表示します', none: '脚注の一覧を隠しました（本文の番号は残ります）' }[v]); }
 
   /* ---------------- 生 LaTeX（ブロック／インライン） ---------------- */
   function toMainEnd() { ensureBody(); const last = wys.lastElementChild; wys.focus(); if (isEmptyBlock(last) && last.tagName === 'P') setCaret(last, 0); else focusEnd(last); }
@@ -8771,6 +9274,23 @@ const TikzEditor = (() => {
     if (h.dataset.star) delete h.dataset.star; else h.dataset.star = '1';
     syncFromWys();
     toast(h.dataset.star ? 'この見出しは番号なしになりました（\\section*）' : 'この見出しに番号を付けました');
+  }
+  function toggleParagraphIndent() {
+    const blk = caretContext().block;
+    if (!blk || blk.tagName !== 'P') { toast('本文の段落の中にカーソルを置いてください'); return; }
+    hist.push();
+    if (blk.dataset.noindent) delete blk.dataset.noindent; else blk.dataset.noindent = '1';
+    syncFromWys();
+    toast(blk.dataset.noindent ? 'この段落は字下げなしになりました（\\noindent）' : 'この段落の字下げを標準に戻しました');
+  }
+  function setDocParindent(val) {
+    if (meta.fragment) { toast('「本文だけ」の文書にはプリアンブルがありません'); return; }
+    const pre = meta.preamble != null ? meta.preamble : DocModel.DEFAULT_PRE;
+    const c = DocModel.getClass(pre);
+    meta.preamble = DocModel.setClass(pre, { cls: c.cls || 'ltjsarticle', opts: c.opts, margin: c.margin, linespread: c.linespread, parindent: val });
+    syncFromWys();
+    syncPreviewTypography();
+    toast(val ? `段落の字下げを ${val} に設定しました` : '段落の字下げを文書クラスの標準に戻しました');
   }
 
   /* ---------- リンク ---------- */
@@ -8990,16 +9510,18 @@ const TikzEditor = (() => {
       { key: 'size', label: '文字の大きさ', type: 'select', value: size, options: [['9pt', '9pt'], ['10pt', '10pt（標準）'], ['11pt', '11pt'], ['12pt', '12pt']] },
       { key: 'margin', label: '余白', type: 'select', value: c.margin || '', options: [['', '文書の種類の標準'], ['15mm', '狭い（15mm）'], ['20mm', 'やや狭い（20mm）'], ['25mm', '普通（25mm）'], ['30mm', '広い（30mm）'], ...(['', '15mm', '20mm', '25mm', '30mm'].includes(c.margin) ? [] : [[c.margin, c.margin]])] },
       { key: 'ls', label: '行間', type: 'select', value: c.linespread || '', options: [['', '標準'], ['1.1', '少し広く'], ['1.25', '広く'], ['1.5', 'かなり広く'], ...(['', '1.1', '1.25', '1.5'].includes(c.linespread) ? [] : [[c.linespread, c.linespread]])] },
+      { key: 'parindent', label: '段落の字下げ（\\parindent）', type: 'select', value: c.parindent || '', options: [['', '文書の種類の標準'], ['0pt', '字下げなし（0pt）'], ['1zw', '全角1文字（1zw）'], ['2zw', '全角2文字（2zw）'], ['1em', '1em'], ['15pt', '英語標準（15pt）'], ['20pt', '広め（20pt）'], ...(['', '0pt', '1zw', '2zw', '1em', '15pt', '20pt'].includes(c.parindent) ? [] : [[c.parindent, c.parindent]])] },
       { key: 'two', label: '2段組にする', type: 'check', value: two },
       { key: 'pre', label: 'プリアンブル（上級者向け・直接編集）', type: 'area', value: pre, hint: '上の設定を変えると、この内容の該当行が書き換わります。' }
     ], v => {
       let p = v.pre;
       const isJl = v.cls === 'jlreq';
       const opts = [isJl ? 'paper=' + v.paper.replace(/paper$/, '') : v.paper, isJl ? 'fontsize=' + v.size : v.size, ...(v.two ? ['twocolumn'] : []), ...others];
-      p = DocModel.setClass(p, { cls: v.cls, opts, margin: v.margin, linespread: v.ls });
+      p = DocModel.setClass(p, { cls: v.cls, opts, margin: v.margin, linespread: v.ls, parindent: v.parindent });
       meta.preamble = p;
       syncFromWys();
-      toast('文書の設定を反映しました（プレビューは簡易表示です）');
+      syncPreviewTypography();
+      toast('文書の設定を反映しました');
     }, 'ここで選んだ内容は LaTeX の \\documentclass やパッケージとして書き出されます。');
   }
 
@@ -9070,6 +9592,10 @@ const TikzEditor = (() => {
       { label: '見出し 2', hint: '## と Space', act: () => setHeading('h3') },
       { label: '見出し 3', hint: '### と Space', act: () => setHeading('h4') },
       { label: '見出しに番号を付けない', check: () => { const h = caretContext().heading; return !!(h && h.dataset.star); }, enabled: () => !!caretContext().heading, act: toggleHeadingNumber },
+      { label: 'この段落の字下げなし（\\noindent）', check: () => { const b = caretContext().block; return !!(b && b.tagName === 'P' && b.dataset.noindent); }, enabled: () => { const b = caretContext().block; return !!(b && b.tagName === 'P'); }, act: toggleParagraphIndent },
+      { label: '段落の字下げ（\\parindent）', sub: [
+        ['', '文書の種類の標準'], ['0pt', '字下げなし（0pt）'], ['1zw', '全角1文字（1zw）'], ['2zw', '全角2文字（2zw）'], ['1em', '1em'], ['15pt', '英語標準（15pt）'], ['20pt', '広め（20pt）']
+      ].map(([val, lbl]) => ({ label: lbl, check: () => (DocModel.getClass(meta.preamble || DocModel.DEFAULT_PRE).parindent || '') === val, act: () => setDocParindent(val) })) },
       '-',
       { label: '太字', key: 'Ctrl+B', act: () => TB.bold() },
       { label: '斜体（強調）', key: 'Ctrl+I', act: () => TB.italic() },
@@ -9112,6 +9638,7 @@ const TikzEditor = (() => {
       { label: '編集画面と LaTeX', check: () => settings.view === 'split', act: () => setView('split') },
       { label: 'LaTeX だけ', check: () => settings.view === 'tex', act: () => setView('tex') },
       '-',
+      { label: '擬似ページレイアウト（用紙区切り表示）', check: () => settings.paged !== false, act: () => { settings.paged = settings.paged === false ? true : false; syncPseudoPages(); if (typeof TeXLiveSplice !== 'undefined') TeXLiveSplice.repositionOverlay(); scheduleSave(); } },
       { label: '数式パネルの画面キーボード', check: () => settings.keyboard, act: () => { settings.keyboard = !settings.keyboard; scheduleSave(); } },
       { label: '脚注の表示', sub: [{ label: '横（右の余白）', check: () => settings.fnView === 'side', act: () => setFnView('side') }, { label: 'ページの下', check: () => settings.fnView === 'bottom', act: () => setFnView('bottom') }, { label: '表示しない', check: () => settings.fnView === 'none', act: () => setFnView('none') }] },
       '-',
@@ -9122,7 +9649,7 @@ const TikzEditor = (() => {
       { label: '対応している LaTeX の機能', act: () => showFeatures() }
     ] }
   ];
-  const menubar = $('#menubar');
+  const menubar = $('#menubar'); menubar.replaceChildren();
   let openMenu = null;
   function closeMenus() { document.querySelectorAll('.menu').forEach(m => m.remove()); menubar.querySelectorAll('.on').forEach(b => b.classList.remove('on')); openMenu = null; }
   function buildMenu(items, x, y, sub) {
@@ -9228,7 +9755,7 @@ const TikzEditor = (() => {
     onEscape: () => cancelPanel()
   });
   $('#mpField').querySelector('.mf-view').dataset.placeholder = '例: 1/2 → 分数　x^2 → 指数　sqrt( → √　alpha → α';
-  const segMode = $('#mpMode');
+  const segMode = $('#mpMode'); segMode.replaceChildren();
   for (const [k, v] of Object.entries(MODES)) {
     const b = document.createElement('button'); b.dataset.mode = k; b.innerHTML = v.label + `<small>${v.hint}</small>`;
     b.addEventListener('mousedown', e => e.preventDefault());
@@ -9410,17 +9937,27 @@ const TikzEditor = (() => {
   $('#btnCopy').addEventListener('click', () => { syncFromWys(); copyText(ta.value, 'LaTeX をコピーしました（.tex に貼り付けて使えます）'); });
   function openFile(f) {
     if (/\.zip$/i.test(f.name)) { openZipProject(f); return; }
-    const r = new FileReader();
-    r.onload = () => confirmBox('ファイルを開く', `「${f.name}」を開きます。いまの内容は置き換わります。`, '開く', () => {
-      closeProjectMode();
-      loadTex(String(r.result)); docName.value = f.name.replace(/(\.tex)?(\.txt)?$/i, '') || 'report'; scheduleSave(); toast('開きました: ' + f.name);
-    });
-    r.readAsText(f);
+    f.arrayBuffer().then(buf => {
+      const u8 = new Uint8Array(buf);
+      const classified = classifyProjectFile(f.name, u8);
+      confirmBox('ファイルを開く', `「${f.name}」を開きます。いまの内容は置き換わります。`, '開く', () => {
+        closeProjectMode();
+        if (classified.kind === 'tex') {
+          loadTex(classified.text || '');
+          docName.value = f.name.replace(/\.(tex|ltx)$/i, '') || 'report';
+          scheduleSave();
+          toast('開きました: ' + f.name);
+        } else {
+          openStandaloneNonTexFile(f.name, classified);
+          toast('ソースを表示しました: ' + f.name);
+        }
+      });
+    }).catch(err => toast('ファイルを読み込めませんでした: ' + (err && err.message ? err.message : err)));
   }
   $('#fileOpen').addEventListener('change', e => { const f = e.target.files[0]; if (f) openFile(f); e.target.value = ''; });
   for (const z of [page, ta]) {
     z.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
-    z.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f && /\.(tex|txt|zip)$/i.test(f.name)) { e.preventDefault(); openFile(f); } });
+    z.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { e.preventDefault(); openFile(f); } });
   }
   let downloads = null;
   if (window.claude && typeof window.claude.use === 'function') {
@@ -9439,7 +9976,7 @@ const TikzEditor = (() => {
       toast(okMsg);
     } catch (e) { toast('保存できませんでした。コピーをお使いください'); }
   }
-  $('#btnDownload').addEventListener('click', () => { syncFromWys(); const fn = project.active && project.currentPath ? project.currentPath.split('/').pop() : ((docName.value || 'report') + '.tex'); saveFile(fn, ta.value, fn + ' を保存しました', 'application/x-tex;charset=utf-8'); });
+  $('#btnDownload').addEventListener('click', () => { syncFromWys(); const fn = project.active && project.currentPath ? project.currentPath.split('/').pop() : (singleCodeFile.active ? singleCodeFile.name : ((docName.value || 'report') + '.tex')); saveFile(fn, ta.value, fn + ' を保存しました', 'text/plain;charset=utf-8'); });
   $('#btnExport').addEventListener('click', () => saveFile((docName.value || 'report') + '.html', exportHtml(), 'HTML を保存しました。ブラウザで開いて印刷すると PDF にできます', 'text/html;charset=utf-8'));
   function exportHtml() {
     const css = [...document.styleSheets].map(s => { try { return [...s.cssRules].map(r => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n');
@@ -9650,9 +10187,12 @@ const TikzEditor = (() => {
   function syncProjectCurrent(tex) {
     if (!project.active || project.combinedMode || !project.currentPath) return;
     const f = project.files.get(project.currentPath);
-    if (f && (f.kind === 'tex' || f.kind === 'code')) {
+    if (f && (f.kind === 'tex' || f.kind === 'code' || (f.kind === 'image' && f.isSvg))) {
       f.text = tex;
-      if (f.kind === 'code') f.bytes = new TextEncoder().encode(tex);
+      if (f.kind === 'code' || f.isSvg) {
+        f.bytes = new TextEncoder().encode(tex);
+        if (f.isSvg) { f.dataUrl = bytesToDataUrl(f.bytes, 'image/svg+xml'); Wys.images.set(project.currentPath, f.dataUrl); }
+      }
       if (project.currentPath === project.mainPath) {
         const bd = DocModel.findUncommented(tex, '\\begin{document}', 0);
         if (bd >= 0) project.mainPreamble = tex.slice(0, bd);
@@ -9671,6 +10211,137 @@ const TikzEditor = (() => {
     return { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' }[ext] || 'application/octet-stream';
   }
 
+
+  const KNOWN_TEXT_EXT_RE = /\.(tex|ltx|sty|cls|bib|bst|def|cfg|clo|dtx|ins|fd|ist|xdy|lua|txt|md|markdown|json|yml|yaml|xml|html?|css|scss|less|mjs|cjs|jsx?|tsx?|py|sh|bash|zsh|bat|cmd|ps1|c|h|cpp|hpp|cc|rs|go|java|kt|rb|php|sql|csv|tsv|toml|ini|conf|env|log|aux|toc|lof|lot|idx|ind|bbl|blg|out|fls|fdb_latexmk|gitignore|gitattributes|editorconfig|latexmkrc|makefile|dockerfile|svg)$/i;
+  const KNOWN_TEXT_BASENAME_RE = /^(makefile|dockerfile|license|readme|changelog|authors|notice|procfile|gemfile|rakefile|cmakelists\.txt|\.gitignore|\.gitattributes|\.editorconfig|\.latexmkrc|\.env)$/i;
+  const RASTER_IMG_RE = /\.(png|jpe?g|gif|webp|bmp|ico)$/i;
+
+  function isLikelyTextBytes(bytes) {
+    if (!bytes || !bytes.length) return true;
+    const len = Math.min(bytes.length, 8192);
+    let ctrl = 0;
+    for (let i = 0; i < len; i++) {
+      const b = bytes[i];
+      if (b === 0) return false;
+      if (b < 9 || (b > 13 && b < 32 && b !== 27)) ctrl++;
+    }
+    return (ctrl / len) < 0.05;
+  }
+
+  function classifyProjectFile(rel, bytes) {
+    const dec = new TextDecoder('utf-8');
+    const base = String(rel || '').split('/').pop() || '';
+    if (/\.(tex|ltx)$/i.test(rel)) return { kind: 'tex', text: dec.decode(bytes), bytes };
+    if (/\.svg$/i.test(rel)) {
+      const text = dec.decode(bytes);
+      return { kind: 'image', isSvg: true, text, dataUrl: bytesToDataUrl(bytes, 'image/svg+xml'), bytes };
+    }
+    if (RASTER_IMG_RE.test(rel)) return { kind: 'image', dataUrl: bytesToDataUrl(bytes, mimeForImg(rel)), bytes };
+    if (KNOWN_TEXT_EXT_RE.test(rel) || KNOWN_TEXT_BASENAME_RE.test(base) || isLikelyTextBytes(bytes)) {
+      return { kind: 'code', text: dec.decode(bytes), bytes };
+    }
+    return { kind: 'bin', bytes };
+  }
+
+  function fileLangLabel(path, kind) {
+    if (kind === 'tex') return 'LaTeX';
+    const base = String(path || '').split('/').pop() || '';
+    const m = base.match(/\.([A-Za-z0-9_+-]+)$/);
+    if (m) return m[1].toUpperCase().slice(0, 8);
+    return kind === 'bin' ? 'BINARY' : 'TEXT';
+  }
+
+  function fileIconFor(path, kind) {
+    if (kind === 'tex') return '📄';
+    if (kind === 'image') return '🖼';
+    if (/\.bib$/i.test(path)) return '📚';
+    if (/\.(sty|cls|def|clo|cfg|latexmkrc)$/i.test(path)) return '⚙';
+    if (/\.(md|markdown|txt)$/i.test(path)) return '📝';
+    if (/\.(yml|yaml|json|toml|xml|ini)$/i.test(path)) return '🔧';
+    if (/\.(js|ts|py|lua|sh|c|cpp|html|css)$/i.test(path)) return '💻';
+    if (/\.pdf$/i.test(path)) return '📕';
+    return kind === 'code' ? '📃' : '📎';
+  }
+
+  function formatHexPreview(bytes, maxBytes = 4096) {
+    if (!bytes || !bytes.length) return '(空のバイナリファイル)';
+    const n = Math.min(bytes.length, maxBytes);
+    const lines = [];
+    for (let i = 0; i < n; i += 16) {
+      const off = i.toString(16).padStart(8, '0');
+      let hex = '', asc = '';
+      for (let j = 0; j < 16; j++) {
+        if (i + j < n) {
+          const b = bytes[i + j];
+          hex += b.toString(16).padStart(2, '0') + (j === 7 ? '  ' : ' ');
+          asc += (b >= 32 && b <= 126) ? String.fromCharCode(b) : '.';
+        } else hex += (j === 7 ? '    ' : '   ');
+      }
+      lines.push(`${off}  ${hex} |${asc}|`);
+    }
+    if (bytes.length > maxBytes) lines.push(`... (先頭 ${maxBytes.toLocaleString()} / 全 ${bytes.length.toLocaleString()} バイトを表示)`);
+    return lines.join('\n');
+  }
+
+  let lastNonTexPdfUrl = null;
+  function renderNonTexLeftCard(path, f) {
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const sizeBytes = f.bytes ? f.bytes.length : new TextEncoder().encode(f.text || '').length;
+    const sizeStr = sizeBytes >= 1024 ? `${(sizeBytes / 1024).toFixed(1)} KB` : `${sizeBytes} B`;
+    const lang = fileLangLabel(path, f.kind);
+    const isEditableText = (f.kind === 'code') || (f.kind === 'image' && f.isSvg);
+    const linesCnt = isEditableText ? String(f.text || '').split('\n').length : 0;
+    const pills = [
+      `<span class="codefile-pill">${esc(lang)}</span>`,
+      `<span class="codefile-pill">${sizeStr}</span>`,
+      isEditableText ? `<span class="codefile-pill">${linesCnt.toLocaleString()} 行</span>` : '<span class="codefile-pill">読み取り専用</span>'
+    ].join('');
+
+    let extraHtml = '';
+    if (f.kind === 'image' && f.dataUrl) {
+      extraHtml = `<img class="codefile-preview-img" src="${f.dataUrl}" alt="${esc(path)}">`;
+    } else if (/\.pdf$/i.test(path) && f.bytes) {
+      if (lastNonTexPdfUrl) URL.revokeObjectURL(lastNonTexPdfUrl);
+      lastNonTexPdfUrl = URL.createObjectURL(new Blob([f.bytes], { type: 'application/pdf' }));
+      extraHtml = `<iframe class="codefile-preview-pdf" src="${lastNonTexPdfUrl}" title="${esc(path)}"></iframe>`;
+    }
+
+    const desc = isEditableText
+      ? '右側のソースエディタでソースコードを表示・直接編集できます。<br>スタイル（.sty / .cls）・書誌（.bib）・設定・スクリプト等の変更はプロジェクト保存や GitHub 同期・PDF コンパイルに反映されます。'
+      : 'バイナリファイルのため，右側のソース欄に先頭データの Hex / ASCII ダンプを表示しています。';
+
+    wys.contentEditable = 'false';
+    page.querySelector('.titleblock').hidden = true;
+    wys.innerHTML = `<div class="codefile-notice"><b>${esc(path)}</b><div class="codefile-meta">${pills}</div><div>${desc}</div><div class="codefile-acts"><button type="button" class="btn primary" id="cfFullSrc">ソースを全画面表示</button><button type="button" class="btn" id="cfDownload">⬇ このファイルを保存</button></div>${extraHtml}</div>`;
+    const btnFull = wys.querySelector('#cfFullSrc');
+    if (btnFull) btnFull.addEventListener('click', () => setView('tex'));
+    const btnDl = wys.querySelector('#cfDownload');
+    if (btnDl) btnDl.addEventListener('click', () => {
+      const fn = String(path).split('/').pop() || 'file.txt';
+      if (isEditableText) saveFile(fn, ta.value, fn + ' を保存しました', 'text/plain;charset=utf-8');
+      else if (f.bytes) saveFile(fn, new Blob([f.bytes]), fn + ' を保存しました');
+    });
+  }
+
+  function openStandaloneNonTexFile(name, f) {
+    singleCodeFile.active = true;
+    singleCodeFile.name = name;
+    singleCodeFile.readOnly = (f.kind === 'bin' || (f.kind === 'image' && !f.isSvg));
+    docName.value = name;
+    const lang = fileLangLabel(name, f.kind);
+    const titleEl = $('#srcPaneTitle'); if (titleEl) titleEl.textContent = lang;
+    $('#srcFileTag').textContent = name + (singleCodeFile.readOnly ? '（読み取り専用プレビュー）' : '（ソース直接編集）');
+    ta.readOnly = singleCodeFile.readOnly;
+    if (f.kind === 'code' || (f.kind === 'image' && f.isSvg)) ta.value = f.text || '';
+    else if (f.kind === 'image') ta.value = `/* 画像ファイル: ${name} (${f.bytes ? f.bytes.length.toLocaleString() : 0} bytes) */\n\n` + formatHexPreview(f.bytes, 2048);
+    else ta.value = formatHexPreview(f.bytes, 4096);
+    renderNonTexLeftCard(name, f);
+    if (settings.view === 'edit') setView('split');
+    if (typeof TeXLiveSplice !== 'undefined') TeXLiveSplice.clearOverlayDom();
+    refreshHighlight();
+    updateCounts();
+  }
+
   async function openZipProject(file) {
     try {
       const buf = await file.arrayBuffer();
@@ -9683,21 +10354,12 @@ const TikzEditor = (() => {
 
       const files = new Map();
       const texPaths = [];
-      const dec = new TextDecoder('utf-8');
       for (const ent of entries) {
         const rel = normPath(prefix ? ent.name.slice(prefix.length) : ent.name);
         if (!rel) continue;
-        if (/\.(tex|sty|cls|bib|txt|ltx)$/i.test(rel)) {
-          const text = dec.decode(ent.bytes);
-          const isTex = /\.(tex|ltx)$/i.test(rel);
-          files.set(rel, { kind: isTex ? 'tex' : 'code', text, bytes: ent.bytes });
-          if (isTex) texPaths.push(rel);
-        } else if (/\.(png|jpe?g|gif|webp|svg)$/i.test(rel)) {
-          const dataUrl = bytesToDataUrl(ent.bytes, mimeForImg(rel));
-          files.set(rel, { kind: 'image', dataUrl, bytes: ent.bytes });
-        } else {
-          files.set(rel, { kind: 'bin', bytes: ent.bytes });
-        }
+        const classified = classifyProjectFile(rel, ent.bytes);
+        files.set(rel, classified);
+        if (classified.kind === 'tex') texPaths.push(rel);
       }
       if (!texPaths.length) { toast('ZIP 内に .tex ファイルが見つかりませんでした'); return; }
 
@@ -9755,32 +10417,52 @@ const TikzEditor = (() => {
   }
 
   function closeProjectMode() {
-    project.active = false; project.editingCodeFile = false; project.files.clear(); project.mainPath = ''; project.currentPath = ''; project.combinedMode = false; Wys.setExternalBib({});
+    project.active = false; project.editingCodeFile = false; project.viewingBinaryFile = false; project.files.clear(); project.mainPath = ''; project.currentPath = ''; project.combinedMode = false; Wys.setExternalBib({});
+    singleCodeFile.active = false; singleCodeFile.name = ''; singleCodeFile.readOnly = false;
+    ta.readOnly = false;
     $('#projBar').hidden = true; $('#tbProj').hidden = true; $('#tbCombine').hidden = true; $('#combineBanner').hidden = true;
+    const titleEl = $('#srcPaneTitle'); if (titleEl) titleEl.textContent = 'LaTeX';
     $('#srcFileTag').textContent = '自動で生成・直接編集OK';
     wys.contentEditable = 'true';
   }
 
-  function openProjectFile(path, noSyncPrev) {
+  function openProjectFile(path, noSyncPrev, forceSource) {
     if (!project.active || !project.files.has(path)) return;
     if (project.combinedMode) setCombinedMode(false, true);
     if (!noSyncPrev && project.currentPath) {
       if (project.editingCodeFile) { syncProjectCurrent(ta.value); refreshProjectMetadata(); }
-      else { syncFromWys(); syncProjectCurrent(ta.value); }
+      else if (!project.viewingBinaryFile) { syncFromWys(); syncProjectCurrent(ta.value); }
     }
     const f = project.files.get(path);
-    if (f.kind === 'code') {
-      project.currentPath = path; project.editingCodeFile = true;
-      $('#srcFileTag').textContent = path + '（スタイル / 書誌ファイル直接編集）';
+    singleCodeFile.active = false;
+    if (f.kind === 'code' || (f.kind === 'image' && f.isSvg && forceSource)) {
+      project.currentPath = path; project.editingCodeFile = true; project.viewingBinaryFile = false;
+      ta.readOnly = false;
+      const lang = fileLangLabel(path, f.kind);
+      const titleEl = $('#srcPaneTitle'); if (titleEl) titleEl.textContent = lang;
+      $('#srcFileTag').textContent = path + '（ソース直接編集）';
       ta.value = f.text || '';
-      wys.contentEditable = 'false';
-      page.querySelector('.titleblock').hidden = true;
-      wys.innerHTML = `<div class="codefile-notice"><b>${path.replace(/</g, '&lt;')}</b>右側のソースエディタで直接編集できます。<br>変更したマクロ定義（\\newcommand 等）や文献（.bib）は .tex ファイルのプレビューと PDF コンパイルに自動反映されます。</div>`;
+      renderNonTexLeftCard(path, f);
       if (settings.view === 'edit') setView('split');
-      refreshHighlight(); renderProjectTree(); return;
+      if (typeof TeXLiveSplice !== 'undefined') TeXLiveSplice.clearOverlayDom();
+      refreshHighlight(); updateCounts(); renderProjectTree(); return;
     }
-    if (f.kind !== 'tex') { toast('このファイルはテキスト編集できません: ' + path); return; }
-    project.currentPath = path; project.editingCodeFile = false;
+    if (f.kind === 'bin' || (f.kind === 'image' && forceSource)) {
+      project.currentPath = path; project.editingCodeFile = false; project.viewingBinaryFile = true;
+      ta.readOnly = true;
+      const lang = fileLangLabel(path, f.kind);
+      const titleEl = $('#srcPaneTitle'); if (titleEl) titleEl.textContent = lang;
+      $('#srcFileTag').textContent = path + '（読み取り専用プレビュー）';
+      ta.value = (f.kind === 'image' ? `/* 画像ファイル: ${path} (${f.bytes ? f.bytes.length.toLocaleString() : 0} bytes) */\n\n` : '') + formatHexPreview(f.bytes, 4096);
+      renderNonTexLeftCard(path, f);
+      if (settings.view === 'edit') setView('split');
+      if (typeof TeXLiveSplice !== 'undefined') TeXLiveSplice.clearOverlayDom();
+      refreshHighlight(); updateCounts(); renderProjectTree(); return;
+    }
+    if (f.kind !== 'tex') { toast('このファイルを開けませんでした: ' + path); return; }
+    project.currentPath = path; project.editingCodeFile = false; project.viewingBinaryFile = false;
+    ta.readOnly = false;
+    const titleEl = $('#srcPaneTitle'); if (titleEl) titleEl.textContent = 'LaTeX';
     wys.contentEditable = 'true';
     $('#srcFileTag').textContent = path + (path === project.mainPath ? '（メイン）' : '');
     refreshProjectMetadata();
@@ -9823,10 +10505,20 @@ const TikzEditor = (() => {
       tree.appendChild(b);
     }
     if (codes.length) {
-      tree.appendChild(mk('div', 'proj-sec', `スタイル / 書誌 (${codes.length})`));
+      tree.appendChild(mk('div', 'proj-sec', `コード / テキスト (${codes.length})`));
       for (const p of codes) {
         const b = mk('button', 'proj-item' + (!project.combinedMode && p === project.currentPath ? ' on' : ''));
-        b.append(mk('span', '', /\.bib$/i.test(p) ? '📚' : '⚙'), mk('span', '', p));
+        b.append(mk('span', '', fileIconFor(p, 'code')), mk('span', '', p));
+        const del = mk('span', 'pdel', '×'); del.title = '削除';
+        del.addEventListener('click', ev => {
+          ev.stopPropagation();
+          confirmBox('ファイルを削除', `「${p}」をプロジェクトから削除しますか？`, '削除', () => {
+            project.files.delete(p);
+            if (project.currentPath === p) openProjectFile(project.mainPath, true);
+            else renderProjectTree();
+          });
+        });
+        b.appendChild(del);
         b.addEventListener('click', () => openProjectFile(p));
         tree.appendChild(b);
       }
@@ -9834,10 +10526,15 @@ const TikzEditor = (() => {
     if (imgs.length) {
       tree.appendChild(mk('div', 'proj-sec', `画像 (${imgs.length})`));
       for (const p of imgs) {
-        const b = mk('button', 'proj-item'); b.title = 'クリックで本文に図として挿入';
+        const imgObj = project.files.get(p);
+        const b = mk('button', 'proj-item' + (!project.combinedMode && p === project.currentPath ? ' on' : ''));
+        b.title = 'クリックで本文に図として挿入（</> でソース・情報を表示）';
         b.append(mk('span', '', '🖼'), mk('span', '', p));
+        const srcBtn = mk('span', 'psrc', '</>'); srcBtn.title = (imgObj && imgObj.isSvg) ? 'SVG ソースを表示・編集' : '画像情報・バイナリを表示';
+        srcBtn.addEventListener('click', ev => { ev.stopPropagation(); openProjectFile(p, false, true); });
+        b.appendChild(srcBtn);
         b.addEventListener('click', () => {
-          if (project.combinedMode) { toast('編集モードに戻してから挿入してください'); return; }
+          if (project.combinedMode || project.editingCodeFile || project.viewingBinaryFile) { openProjectFile(p, false, true); return; }
           const r = intoMain();
           const fig = Wys.figBlock({ t: 'figure', file: p, gopt: 'width=0.6\\linewidth', label: 'fig:' + Wys.uid(), placement: 'htbp' });
           insertBlocks([fig], r);
@@ -9849,8 +10546,11 @@ const TikzEditor = (() => {
     if (others.length) {
       tree.appendChild(mk('div', 'proj-sec', `その他 (${others.length})`));
       for (const p of others) {
-        const d = mk('div', 'proj-item'); d.style.opacity = '.7'; d.append(mk('span', '', '📎'), mk('span', '', p));
-        tree.appendChild(d);
+        const b = mk('button', 'proj-item' + (!project.combinedMode && p === project.currentPath ? ' on' : ''));
+        b.title = 'クリックで詳細・バイナリダンプを表示';
+        b.append(mk('span', '', fileIconFor(p, 'bin')), mk('span', '', p));
+        b.addEventListener('click', () => openProjectFile(p, false, true));
+        tree.appendChild(b);
       }
     }
   }
@@ -9996,11 +10696,14 @@ const TikzEditor = (() => {
 
   $('#btnProjAdd').addEventListener('click', () => {
     if (!project.active) return;
-    textDialog('新しい .tex ファイルを追加', 'sections/new.tex', 'プロジェクト内のパスを指定してください。', v => {
+    textDialog('新しいファイルを追加', 'sections/new.tex', 'プロジェクト内のパスを指定してください（.tex / .sty / .bib / .md など任意の拡張子に対応）。', v => {
       const p = normPath(v.trim()); if (!p) return;
-      const fp = /\.tex$/i.test(p) ? p : p + '.tex';
+      const hasExt = /\.[A-Za-z0-9_+-]+$/.test(p.split('/').pop() || '');
+      const fp = hasExt ? p : p + '.tex';
       if (project.files.has(fp)) { openProjectFile(fp); return; }
-      project.files.set(fp, { kind: 'tex', text: '% ' + fp + '\n\\section{新しい節}\n\n' });
+      const isTex = /\.(tex|ltx)$/i.test(fp);
+      const initText = isTex ? ('% ' + fp + '\n\\section{新しい節}\n\n') : '';
+      project.files.set(fp, { kind: isTex ? 'tex' : 'code', text: initText, bytes: new TextEncoder().encode(initText) });
       openProjectFile(fp);
       toast('追加しました: ' + fp);
     }, false);
@@ -10383,16 +11086,9 @@ const TikzEditor = (() => {
           const bdata = await ghApi(`/repos/${encodeURIComponent(pr.owner)}/${encodeURIComponent(pr.repo)}/git/blobs/${item.sha}`, c.token);
           const u8 = base64ToU8(bdata.content);
           const rel = normPath(item.path);
-          if (/\.(tex|ltx|sty|cls|bib|txt|md)$/i.test(rel)) {
-            const isTex = /\.(tex|ltx)$/i.test(rel);
-            targetFiles.set(rel, { kind: isTex ? 'tex' : 'code', text: new TextDecoder('utf-8').decode(u8), bytes: u8 });
-            if (isTex) importedTexPaths.push(rel);
-          } else if (/\.(png|jpe?g|gif|webp|svg)$/i.test(rel)) {
-            const dataUrl = bytesToDataUrl(u8, mimeForImg(rel));
-            targetFiles.set(rel, { kind: 'image', dataUrl, bytes: u8 });
-          } else {
-            targetFiles.set(rel, { kind: 'bin', bytes: u8 });
-          }
+          const classified = classifyProjectFile(rel, u8);
+          targetFiles.set(rel, classified);
+          if (classified.kind === 'tex') importedTexPaths.push(rel);
           done++;
           setSt(`インポート中 (${done}/${blobsToImport.length}): ${item.path}`);
         }));
@@ -11174,6 +11870,1260 @@ const TikzEditor = (() => {
   }
   $('#btnCompile').addEventListener('click', openCompileModal);
 
+  /* ---------- TeX Live 部分コンパイル＋切り貼りライブプレビュー（1:1 物理スケール同期） ---------- */
+  const TeXLiveSplice = (() => {
+    const bar = $('#spliceBar');
+    const toggleBtn = $('#btnSpliceToggle');
+    const layer = $('#spliceLayer');
+    const selComp = $('#spCompiler');
+    const selScope = $('#spScope');
+    const chkAuto = $('#spAuto');
+    const btnAll = $('#spRunAll');
+    const btnCur = $('#spRunCur');
+    const btnDirty = $('#spRunDirty');
+    const btnClear = $('#spClear');
+    const btnCancel = $('#spCancel');
+    const btnClose = $('#spClose');
+    const statEl = $('#spStat');
+
+    const cache = new Map();
+    const errors = new Map();
+    const unmasked = new Set();
+    const MAX_CACHE = 240;
+
+    let active = false;
+    let autoTimer = 0;
+    let wholeTimer = 0;
+    let busy = false;
+    let abortCtrl = null;
+    let queueRunning = false;
+    let pdfjsReady = false;
+    let lastWholeError = null;
+    let lastNetError = null;
+
+    const spliceDB = (() => {
+      const DB = 'vl_splice_cache_v1', ST = 'slots';
+      let p = null;
+      const open = () => p || (p = new Promise(res => {
+        try {
+          const req = indexedDB.open(DB, 1);
+          req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(ST)) req.result.createObjectStore(ST); };
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => res(null);
+        } catch (_) { res(null); }
+      }));
+      return {
+        async loadAll(map) {
+          const db = await open(); if (!db) return 0;
+          return new Promise(res => {
+            try {
+              const tx = db.transaction(ST, 'readonly'), st = tx.objectStore(ST);
+              const kr = st.getAllKeys(), vr = st.getAll();
+              tx.oncomplete = () => {
+                const ks = kr.result || [], vs = vr.result || [];
+                let n = 0;
+                for (let i = 0; i < ks.length && i < vs.length; i++) {
+                  if (ks[i] && vs[i] && vs[i].dataUrl) { map.set(ks[i], vs[i]); n++; }
+                }
+                res(n);
+              };
+              tx.onerror = () => res(0);
+            } catch (_) { res(0); }
+          });
+        },
+        async put(k, v) {
+          const db = await open(); if (!db) return;
+          try { const tx = db.transaction(ST, 'readwrite'); tx.objectStore(ST).put(v, k); } catch (_) {}
+        },
+        async clear() {
+          const db = await open(); if (!db) return;
+          try { const tx = db.transaction(ST, 'readwrite'); tx.objectStore(ST).clear(); } catch (_) {}
+        }
+      };
+    })();
+    const dbReady = spliceDB.loadAll(cache);
+
+    function setBusyUI(on) {
+      busy = !!on;
+      if (btnCancel) btnCancel.hidden = !busy;
+    }
+
+    function ensurePdfJs() {
+      if (pdfjsReady) return true;
+      if (typeof window.pdfjsLib !== 'undefined') {
+        try {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        } catch (_) {}
+        pdfjsReady = true;
+        return true;
+      }
+      return false;
+    }
+
+    function withTimeout(promise, ms, msg) {
+      let tid = 0;
+      return Promise.race([
+        promise,
+        new Promise((_, rej) => { tid = setTimeout(() => rej(new Error(msg)), ms); })
+      ]).finally(() => clearTimeout(tid));
+    }
+
+    function fnv1a(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(36);
+    }
+
+    function setStat(text, cls) {
+      if (!statEl) return;
+      statEl.textContent = text;
+      statEl.className = 'sp-stat' + (cls ? ' ' + cls : '');
+    }
+
+    function getActivePreamble() {
+      const full = ta.value || '';
+      const bd = DocModel.findUncommented(full, '\\begin{document}', 0);
+      let pre = bd >= 0 ? full.slice(0, bd) : ((meta && meta.preamble) || '');
+      if (!pre.trim() && project.active && project.mainPreamble) pre = project.mainPreamble;
+      if (!/\\documentclass/.test(pre)) {
+        pre = '\\documentclass[uplatex,dvipdfmx,a4paper,10pt]{jsarticle}\n\\usepackage{amsmath,amssymb,bm}\n\\usepackage{graphicx}\n' + pre;
+      }
+      return pre;
+    }
+
+    function getBlockTex(idx) {
+      if (!ranges || idx < 0 || idx >= ranges.length || !ranges[idx]) return '';
+      const raw = ta.value.slice(ranges[idx].start, ranges[idx].end).trim();
+      const domEl = wys && wys.children ? wys.children[idx] : null;
+      const prevEl = domEl ? domEl.previousElementSibling : null;
+      const afterHeading = !!(prevEl && /^H[1-6]$/.test(prevEl.tagName));
+      const needsNoindent = domEl && domEl.tagName === 'P' && (
+        (domEl.dataset.join === '1' && !afterHeading) ||
+        (afterHeading && page.classList.contains('no-indent-first'))
+      );
+      if (raw && needsNoindent && !/^\\(noindent|indent|part|chapter|section|subsection|subsubsection|paragraph|subparagraph|begin|end|\[|\]|vspace|hspace)\b/.test(raw)) {
+        return '\\noindent ' + raw;
+      }
+      return raw;
+    }
+
+    function getSectionRange(idx) {
+      if (!ranges || !ranges.length) return { startIdx: 0, endIdx: -1 };
+      const isHeading = k => /^\\(part|chapter|section|subsection|subsubsection)\b/.test(getBlockTex(k));
+      let s = Math.max(0, Math.min(idx, ranges.length - 1));
+      while (s > 0 && !isHeading(s)) s--;
+      let e = Math.max(s, Math.min(idx, ranges.length - 1));
+      while (e + 1 < ranges.length && !isHeading(e + 1)) e++;
+      return { startIdx: s, endIdx: e };
+    }
+
+    function getCursorBlockIndex(reason) {
+      const fromWysSel = () => {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount) {
+          let n = sel.anchorNode;
+          while (n && n.parentNode !== wys) n = n.parentNode;
+          if (n && n.parentNode === wys) return [...wys.children].indexOf(n);
+        }
+        return -1;
+      };
+      const fromSync = () => {
+        const synced = wys.querySelector('.sync');
+        return synced ? [...wys.children].indexOf(synced) : -1;
+      };
+      const fromTa = () => {
+        if (ranges && ranges.length) {
+          const pos = ta.selectionStart || 0;
+          const k = ranges.findIndex(r => r && pos >= r.start && pos <= r.end);
+          if (k >= 0) return k;
+        }
+        return -1;
+      };
+      if (reason === 'wys') {
+        const a = fromWysSel(); if (a >= 0) return a;
+        const b = fromSync(); if (b >= 0) return b;
+        const c = fromTa(); if (c >= 0) return c;
+      } else {
+        const c = fromTa(); if (c >= 0) return c;
+        const b = fromSync(); if (b >= 0) return b;
+        const a = fromWysSel(); if (a >= 0) return a;
+      }
+      return wys.children.length ? 0 : -1;
+    }
+
+    function hasVisibleTitleBlock() {
+      const tb = page.querySelector('.titleblock');
+      if (!tb || tb.hidden) return false;
+      const pre = getActivePreamble();
+      return !!(meta && meta.maketitle) || /\\title\s*\{/.test(pre);
+    }
+
+    function computeTitleKey(compiler) {
+      const pre = getActivePreamble();
+      const tb = page.querySelector('.titleblock');
+      const tbTxt = tb ? [...tb.querySelectorAll('[data-f]')].map(el => el.textContent || '').join('\0') : '';
+      return fnv1a('TITLE\0' + compiler + '\0' + fnv1a(pre) + '\0' + tbTxt);
+    }
+
+    function collectDocContextForSnippet(startIdx, snippetTex = "") {
+      const labelMap = new Map();
+      const inferType = (k, fallback) => {
+        if (/^(fig|figure)[:_-]/i.test(k)) return 'figure';
+        if (/^(tab|tbl|table)[:_-]/i.test(k)) return 'table';
+        if (/^(eq|eqn|equation)[:_-]/i.test(k)) return 'equation';
+        if (/^(sec|subsec|chap|ch|part)[:_-]/i.test(k)) return 'section';
+        return fallback || 'section';
+      };
+      if (typeof lastLabels === 'object' && lastLabels) {
+        for (const [k, v] of Object.entries(lastLabels)) {
+          if (k && v) labelMap.set(k, { num: String(v), type: inferType(k, 'section') });
+        }
+      }
+      let fullSrc = ta.value || '';
+      if (project.active && project.mainPath) {
+        const mainSrc = (project.files.get(project.mainPath) || {}).text || '';
+        if (mainSrc) {
+          try {
+            const exp = expandTexInputs(mainSrc, project.mainPath, project.files, project.mainPath, new Set([project.mainPath]));
+            if (exp && exp.text) fullSrc = exp.text;
+          } catch (_) {}
+        }
+      }
+      const scanTextForLabels = (text) => {
+        const st = { chapter: 0, section: 0, subsection: 0, subsubsection: 0, equation: 0, figure: 0, table: 0, footnote: 0 };
+        let lastNum = '1', lastType = 'section';
+        const envStack = [];
+        const clean = text.split('\n').map(l => {
+          const ci = findUnescapedPercent(l);
+          return ci >= 0 ? l.slice(0, ci) : l;
+        }).join('\n');
+        const tokRe = /\\(chapter|section|subsection|subsubsection)(\*?)\s*(?:\[[^\]]*\])?\s*\{|\\begin\{([a-zA-Z0-9_*]+)\}|\\end\{([a-zA-Z0-9_*]+)\}|\\label\{([^}]+)\}|\\tag\{([^}]+)\}|\\caption(?:\[[^\]]*\])?\s*\{|\\(footnote)(?:\[[^\]]*\])?\s*\{/g;
+        let m;
+        while ((m = tokRe.exec(clean))) {
+          if (m[1]) {
+            if (!m[2]) {
+              const cmd = m[1];
+              if (cmd === 'chapter') { st.chapter++; st.section = st.subsection = st.subsubsection = 0; lastNum = String(st.chapter); lastType = 'chapter'; }
+              else if (cmd === 'section') { st.section++; st.subsection = st.subsubsection = 0; lastNum = (st.chapter ? st.chapter + '.' : '') + st.section; lastType = 'section'; }
+              else if (cmd === 'subsection') { st.subsection++; st.subsubsection = 0; lastNum = (st.chapter ? st.chapter + '.' : '') + st.section + '.' + st.subsection; lastType = 'subsection'; }
+              else if (cmd === 'subsubsection') { st.subsubsection++; lastNum = (st.chapter ? st.chapter + '.' : '') + st.section + '.' + st.subsection + '.' + st.subsubsection; lastType = 'subsubsection'; }
+            }
+          } else if (m[3]) {
+            const env = m[3];
+            envStack.push(env);
+            if (/^(equation|align|gather|multline|flalign|alignat)$/.test(env)) { st.equation++; lastNum = String(st.equation); lastType = 'equation'; }
+            else if (env === 'figure') { st.figure++; lastNum = String(st.figure); lastType = 'figure'; }
+            else if (env === 'table') { st.table++; lastNum = String(st.table); lastType = 'table'; }
+          } else if (m[4]) {
+            if (envStack.length) envStack.pop();
+          } else if (m[6]) {
+            lastNum = m[6].trim();
+          } else if (m[7]) {
+            st.footnote++;
+          } else if (m[5]) {
+            const key = m[5].trim();
+            if (key && !labelMap.has(key)) {
+              const curEnv = envStack[envStack.length - 1] || '';
+              const tp = curEnv === 'figure' ? 'figure' : curEnv === 'table' ? 'table' : /^(equation|align|gather|multline)/.test(curEnv) ? 'equation' : inferType(key, lastType);
+              labelMap.set(key, { num: lastNum, type: tp });
+            }
+          }
+        }
+        return st;
+      };
+      scanTextForLabels(fullSrc);
+
+      const startPos = (ranges && startIdx >= 0 && ranges[startIdx]) ? ranges[startIdx].start : 0;
+      const beforeSrc = (ta.value || '').slice(0, startPos);
+      const bd = DocModel.findUncommented(beforeSrc, '\\begin{document}', 0);
+      const beforeBody = bd >= 0 ? beforeSrc.slice(bd + 16) : beforeSrc;
+      const counters = scanTextForLabels(beforeBody);
+
+      const bibNums = new Map();
+      let bn = 0;
+      const bibRe = /\\bibitem(?:\[[^\]]*\])?\s*\{([^}]+)\}/g;
+      let bm;
+      while ((bm = bibRe.exec(fullSrc))) {
+        const k = bm[1].trim();
+        if (k && !bibNums.has(k)) bibNums.set(k, String(++bn));
+      }
+      if (project.active) {
+        for (const [p, f] of project.files.entries()) {
+          if (/\.bib$/i.test(p) && f.text && DocModel.extractBibKeys) {
+            for (const k of Object.keys(DocModel.extractBibKeys(f.text))) {
+              if (!bibNums.has(k)) bibNums.set(k, String(++bn));
+            }
+          }
+        }
+      }
+
+      const pre = getActivePreamble();
+      const hasHyperref = /\\usepackage(?:\[[^\]]*\])?\{[^}]*\bhyperref\b/.test(pre);
+      const escTex = s => String(s || '').replace(/([%#$&_{}])/g, '\\$1');
+
+      const sTex = String(snippetTex || '');
+      const hasS = !!sTex;
+      const needCounter = {
+        chapter: !hasS || /\\(chapter|section|subsection|subsubsection|thechapter|thesection)\b/.test(sTex),
+        section: !hasS || /\\(section|subsection|subsubsection|thesection|thesubsection)\b/.test(sTex),
+        subsection: !hasS || /\\(subsection|subsubsection|thesubsection|thesubsubsection)\b/.test(sTex),
+        subsubsection: !hasS || /\\(subsubsection|thesubsubsection)\b/.test(sTex),
+        equation: !hasS || /\\begin\{(equation|align|gather|multline|flalign|alignat)\}|\\theequation\b/.test(sTex),
+        figure: !hasS || /\\begin\{figure\}|\\caption\b|\\thefigure\b/.test(sTex),
+        table: !hasS || /\\begin\{table\}|\\caption\b|\\thetable\b/.test(sTex),
+        footnote: !hasS || /\\(footnote|footnotemark|thefootnote)\b/.test(sTex)
+      };
+
+      const usedRefs = new Set();
+      const usedCites = new Set();
+      if (hasS) {
+        let rm;
+        const refRe = /\\(?:eq|page|auto|name|c|C)?ref\*?\s*\{([^}]+)\}/g;
+        while ((rm = refRe.exec(sTex))) {
+          for (const k of rm[1].split(',')) { const t = k.trim(); if (t) usedRefs.add(t); }
+        }
+        const citeRe = /\\cite[a-zA-Z]*\*?(?:\[[^\]]*\])*\s*\{([^}]+)\}/g;
+        while ((rm = citeRe.exec(sTex))) {
+          for (const k of rm[1].split(',')) { const t = k.trim(); if (t) usedCites.add(t); }
+        }
+      }
+
+      const bodyLines = [];
+      for (const cname of ['chapter', 'section', 'subsection', 'subsubsection', 'equation', 'figure', 'table', 'footnote']) {
+        if (counters[cname] > 0 && needCounter[cname]) {
+          bodyLines.push(`\\@ifundefined{c@${cname}}{}{\\setcounter{${cname}}{${counters[cname]}}}`);
+        }
+      }
+      const preLines = [];
+      for (const [k, info] of labelMap.entries()) {
+        if (!/^[A-Za-z0-9_:./-]+$/.test(k)) continue;
+        if (hasS && !usedRefs.has(k)) continue;
+        const n = escTex(info.num);
+        const tp = info.type || 'section';
+        if (hasHyperref) preLines.push(`\\@namedef{r@${k}}{{${n}}{1}{}{${tp}.${n}}{}}`);
+        else preLines.push(`\\@namedef{r@${k}}{{${n}}{1}}`);
+        preLines.push(`\\@namedef{r@${k}@cref}{{[${tp}][${n}][]${n}}{[1][1][]1}}`);
+      }
+      for (const [k, n] of bibNums.entries()) {
+        if (!/^[A-Za-z0-9_:./-]+$/.test(k)) continue;
+        if (hasS && !usedCites.has(k)) continue;
+        preLines.push(`\\@namedef{b@${k}}{${escTex(n)}}`);
+      }
+
+      const auxPre = preLines.length ? ('\\makeatletter\n' + preLines.join('\n') + '\n\\makeatother') : '';
+      const auxBody = bodyLines.length ? ('\\makeatletter\n' + bodyLines.join('\n') + '\n\\makeatother') : '';
+      return { auxPre, auxBody, auxHash: fnv1a(auxPre + '\0' + auxBody) };
+    }
+
+    function computeKey(snippetTex, compiler, auxHash) {
+      const pre = getActivePreamble();
+      return fnv1a(compiler + '\0' + fnv1a(pre) + '\0' + (auxHash || '') + '\0' + snippetTex);
+    }
+
+    function collectResources(mainPath, mainContent, refPool) {
+      const resources = [];
+      const added = new Set();
+      const pushRes = obj => {
+        if (!obj || !obj.path || added.has(obj.path)) return;
+        added.add(obj.path);
+        resources.push(obj);
+      };
+      pushRes({ main: true, path: mainPath, content: mainContent });
+
+      const mainDir = project.active ? dirOf(project.mainPath || '') : '';
+      const relToMain = p => (mainDir && p.startsWith(mainDir + '/')) ? p.slice(mainDir.length + 1) : p;
+
+      if (project.active) {
+        for (const [p, f] of project.files.entries()) {
+          if (p === project.mainPath) continue;
+          const relP = relToMain(p);
+          const base = p.split('/').pop() || p;
+          const stem = base.replace(/\.[^.]+$/, '');
+          const isSupport = f.kind === 'code' && /\.(sty|cls|def|clo|cfg|bib|bst)$/i.test(p);
+          const isReferenced = refPool.includes(relP) || refPool.includes(base) || (stem.length >= 2 && refPool.includes(stem));
+          if (!isSupport && !isReferenced) continue;
+          if (f.kind === 'code' || f.kind === 'tex') {
+            pushRes({ path: relP, content: f.text || '' });
+            if (relP !== p) pushRes({ path: p, content: f.text || '' });
+          } else if (f.bytes) {
+            const b64 = u8ToBase64(f.bytes);
+            pushRes({ path: relP, file: b64 });
+            if (relP !== p) pushRes({ path: p, file: b64 });
+          }
+        }
+      }
+      page.querySelectorAll('.fig').forEach(fg => {
+        const fn = fg.dataset.file;
+        if (!fn) return;
+        const url = Wys.resolveImage(fn);
+        if (url && url.startsWith('data:')) {
+          const b64 = url.split(',')[1];
+          if (b64) pushRes({ path: fn.replace(/^\.\//, ''), file: b64 });
+        }
+      });
+      return resources;
+    }
+
+    function buildSnippetPayload(snippetTex, compiler, ctxInfo) {
+      const pre = getActivePreamble();
+      const auxPre = (ctxInfo && ctxInfo.auxPre) ? (ctxInfo.auxPre + '\n') : '';
+      const auxBody = (ctxInfo && ctxInfo.auxBody) ? (ctxInfo.auxBody + '\n') : '';
+      const fnSuppress = '\\makeatletter\\long\\def\\@footnotetext#1{}\\makeatother\n';
+      const rawDoc = pre.replace(/\s*$/, '') + '\n\\pagestyle{empty}\n' + fnSuppress + auxPre + '\\begin{document}\n\\thispagestyle{empty}\n' + auxBody + snippetTex + '\n\\end{document}\n';
+      let mainContent = injectAutoPackages(rawDoc, rawDoc);
+      if (compiler === 'uplatex') mainContent = adaptForUplatex(mainContent);
+      return { compiler, resources: collectResources('snippet.tex', mainContent, pre + '\n' + snippetTex) };
+    }
+
+    function buildWholeDocPayload(units, includeTitle, compiler) {
+      const pre = getActivePreamble();
+      const tagPre = [
+        '\\makeatletter',
+        '\\@ifundefined{color}{\\RequirePackage{color}}{}',
+        '\\gdef\\vl@tag{TITLE}',
+        '\\def\\ps@vltag{\\let\\@mkboth\\@gobbletwo\\def\\@oddhead{\\normalfont\\ttfamily\\tiny\\textcolor{white}{VLTAG:{\\vl@tag}:END}\\hfil}\\let\\@evenhead\\@oddhead\\def\\@oddfoot{}\\def\\@evenfoot{}}',
+        '\\let\\ps@plain\\ps@vltag',
+        '\\long\\def\\@footnotetext#1{}',
+        '\\makeatother'
+      ].join('\n');
+      const parts = [];
+      if (includeTitle) {
+        parts.push('\\makeatletter\\gdef\\vl@tag{TITLE}\\makeatother\n\\maketitle\n\\thispagestyle{vltag}\n\\clearpage');
+      }
+      const unitEntries = [];
+      for (let u = 0; u < units.length; u++) {
+        const tex = units[u].idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
+        if (!tex) continue;
+        const tag = 'U' + u;
+        const ctxInfo = collectDocContextForSnippet(units[u].idxs[0], tex);
+        const key = computeKey(tex, compiler, ctxInfo.auxHash);
+        unitEntries.push({ tag, unit: units[u], key });
+        parts.push(`\\makeatletter\\gdef\\vl@tag{${tag}}\\makeatother\n${tex}\n\\clearpage`);
+      }
+      const rawDoc = pre.replace(/\s*$/, '') + '\n' + tagPre + '\n\\begin{document}\n\\pagestyle{vltag}\\thispagestyle{vltag}\n' + parts.join('\n') + '\n\\end{document}\n';
+      let mainContent = injectAutoPackages(rawDoc, rawDoc);
+      if (compiler === 'uplatex') mainContent = adaptForUplatex(mainContent);
+      return {
+        payload: { compiler, resources: collectResources('whole.tex', mainContent, pre + '\n' + (ta.value || '')) },
+        unitEntries
+      };
+    }
+
+    let lastReqAt = 0;
+    async function sendSnippetCompile(payload, signal, timeoutMs = 90000) {
+      const since = Date.now() - lastReqAt;
+      if (since < 1800) {
+        await new Promise((resolve, reject) => {
+          const t = setTimeout(resolve, 1800 - since);
+          if (signal) signal.addEventListener('abort', () => { clearTimeout(t); reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })); }, { once: true });
+        });
+      }
+      for (let attempt = 0; attempt <= 1; attempt++) {
+        if (signal && signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+        lastReqAt = Date.now();
+        const attCtrl = new AbortController();
+        const onOuterAbort = () => attCtrl.abort();
+        if (signal) signal.addEventListener('abort', onOuterAbort, { once: true });
+        let timedOut = false;
+        const tid = setTimeout(() => { timedOut = true; attCtrl.abort(); }, timeoutMs);
+        try {
+          const res = await fetch('https://latex.ytotech.com/builds/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: attCtrl.signal
+          });
+          clearTimeout(tid);
+          if (signal) signal.removeEventListener('abort', onOuterAbort);
+          if ((res.status === 429 || res.status === 503) && attempt === 0) {
+            setStat(`サーバー混雑 (HTTP ${res.status}) のため 5秒後に1回再試行…`, 'busy');
+            await new Promise((resolve, reject) => {
+              const t = setTimeout(resolve, 5000);
+              if (signal) signal.addEventListener('abort', () => { clearTimeout(t); reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })); }, { once: true });
+            });
+            continue;
+          }
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && ct.includes('application/pdf')) return { ok: true, blob: await res.blob() };
+          let errText = '';
+          try { const j = await res.json(); errText = j.logs || j.error || JSON.stringify(j, null, 2); }
+          catch (_) { errText = await res.text(); }
+          return { ok: false, status: res.status, errText };
+        } catch (e) {
+          clearTimeout(tid);
+          if (signal) signal.removeEventListener('abort', onOuterAbort);
+          if (signal && signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+          if (timedOut) throw new Error(`タイムアウト (${Math.round(timeoutMs / 1000)}秒)`);
+          throw e;
+        }
+      }
+      throw new Error('コンパイルサーバーに接続できませんでした');
+    }
+
+    function cropCanvasVertical(canvas, pad = 10) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const { width, height } = canvas;
+      const img = ctx.getImageData(0, 0, width, height).data;
+      let top = height, bottom = -1, left = width, right = -1;
+      for (let y = 0; y < height; y++) {
+        const row = y * width * 4;
+        for (let x = 0; x < width; x++) {
+          const i = row + x * 4;
+          if (img[i + 3] > 10 && (img[i] < 248 || img[i + 1] < 248 || img[i + 2] < 248)) {
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+            if (x < left) left = x;
+            if (x > right) right = x;
+          }
+        }
+      }
+      if (bottom < top) return null;
+      const y0 = Math.max(0, top - pad);
+      const y1 = Math.min(height, bottom + pad + 1);
+      const x0 = Math.max(0, left - pad);
+      const x1 = Math.min(width, right + pad + 1);
+      const cw = Math.max(1, x1 - x0);
+      const ch = Math.max(1, y1 - y0);
+      const out = document.createElement('canvas');
+      out.width = cw;
+      out.height = ch;
+      const octx = out.getContext('2d');
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, cw, ch);
+      octx.drawImage(canvas, x0, y0, cw, ch, 0, 0, cw, ch);
+      return { dataUrl: out.toDataURL('image/png'), w: cw, h: ch, x0, pdfW: width };
+    }
+
+    async function stitchCrops(crops, pageCount) {
+      if (!crops.length) return null;
+      if (crops.length === 1) return { dataUrl: crops[0].dataUrl, w: crops[0].w, h: crops[0].h, x0: crops[0].x0, pdfW: crops[0].pdfW, pages: pageCount || 1 };
+      let totalH = 0, minX0 = Infinity, maxX1 = 0, pdfW = 0;
+      for (const c of crops) {
+        totalH += c.h;
+        if (!pdfW) pdfW = c.pdfW;
+        if (c.x0 < minX0) minX0 = c.x0;
+        if (c.x0 + c.w > maxX1) maxX1 = c.x0 + c.w;
+      }
+      const stitched = document.createElement('canvas');
+      stitched.width = Math.max(1, maxX1 - minX0);
+      stitched.height = totalH + (crops.length - 1) * 16;
+      const sctx = stitched.getContext('2d');
+      sctx.fillStyle = '#ffffff';
+      sctx.fillRect(0, 0, stitched.width, stitched.height);
+      let cy = 0;
+      for (const c of crops) {
+        const im = new Image();
+        await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = c.dataUrl; });
+        sctx.drawImage(im, c.x0 - minX0, cy);
+        cy += c.h + 16;
+      }
+      return { dataUrl: stitched.toDataURL('image/png'), w: stitched.width, h: stitched.height, x0: minX0, pdfW, pages: pageCount || crops.length };
+    }
+
+    async function openPdfDoc(blob) {
+      if (!ensurePdfJs()) throw new Error('PDF.js の読み込みに失敗しました（オフラインの可能性があります）');
+      const ab = await blob.arrayBuffer();
+      return withTimeout(
+        window.pdfjsLib.getDocument({
+          data: ab,
+          disableWorker: true,
+          cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
+          cMapPacked: true,
+          standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/',
+          useSystemFonts: true
+        }).promise,
+        20000,
+        'PDF.js の読み込みがタイムアウトしました'
+      );
+    }
+
+    async function renderPdfBlobToCroppedImage(blob) {
+      const pdf = await openPdfDoc(blob);
+      const numPages = Math.min(pdf.numPages, 4);
+      const crops = [];
+      for (let p = 1; p <= numPages; p++) {
+        const pg = await pdf.getPage(p);
+        const vp = pg.getViewport({ scale: 2.0 });
+        const cv = document.createElement('canvas');
+        cv.width = Math.ceil(vp.width);
+        cv.height = Math.ceil(vp.height);
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+        const c = cropCanvasVertical(cv, 12);
+        if (c) crops.push(c);
+      }
+      const res = await stitchCrops(crops, pdf.numPages);
+      if (!res) throw new Error('描画内容が空でした');
+      return res;
+    }
+
+    async function renderWholePdfByTags(blob, orderedTags, onProgress, signal) {
+      const pdf = await openPdfDoc(blob);
+      const numPages = Math.min(pdf.numPages, 120);
+      const byTag = new Map();
+      let lastTag = orderedTags[0] || 'U0';
+      const SCALE = 2.0;
+
+      for (let p = 1; p <= numPages; p++) {
+        if (signal && signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+        if (onProgress) onProgress(p, numPages);
+        const pg = await pdf.getPage(p);
+        const vp1 = pg.getViewport({ scale: 1.0 });
+        const vp = pg.getViewport({ scale: SCALE });
+
+        let tag = null;
+        let markerBottomPx = 0;
+        try {
+          const tc = await pg.getTextContent();
+          const topItems = [];
+          for (const it of (tc.items || [])) {
+            const yPdf = (it.transform && it.transform.length >= 6) ? it.transform[5] : 0;
+            if (yPdf > vp1.height * 0.70 && it.str) {
+              topItems.push({ str: it.str, yPdf, hPdf: it.height || 8 });
+            }
+          }
+          const joined = topItems.map(x => x.str).join('');
+          const m = joined.match(/VLTAG:(TITLE|U\d+):END/);
+          if (m) {
+            tag = m[1];
+            for (const x of topItems) {
+              if (/VLTAG|TITLE|END|^U\d+|:/.test(x.str)) {
+                const botY = (vp1.height - x.yPdf) * SCALE + Math.max(8, x.hPdf * SCALE * 0.6) + 8;
+                if (botY > markerBottomPx) markerBottomPx = botY;
+              }
+            }
+          }
+        } catch (_) {}
+
+        if (!tag) {
+          tag = (numPages === orderedTags.length && orderedTags[p - 1]) ? orderedTags[p - 1] : lastTag;
+        }
+        lastTag = tag;
+
+        const cv = document.createElement('canvas');
+        cv.width = Math.ceil(vp.width);
+        cv.height = Math.ceil(vp.height);
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+
+        // Erase the tiny @@VL:...@@ header strip so it never appears in the cropped block
+        if (markerBottomPx > 0) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, cv.width, Math.min(Math.ceil(markerBottomPx), Math.round(cv.height * 0.16)));
+        }
+
+        const c = cropCanvasVertical(cv, 12);
+        if (c) {
+          if (!byTag.has(tag)) byTag.set(tag, []);
+          byTag.get(tag).push(c);
+        }
+      }
+
+      const result = new Map();
+      for (const [tag, crops] of byTag.entries()) {
+        const stitched = await stitchCrops(crops, crops.length);
+        if (stitched) result.set(tag, stitched);
+      }
+      return result;
+    }
+
+    function putCache(key, val) {
+      if (cache.size >= MAX_CACHE) {
+        const firstKey = cache.keys().next().value;
+        if (firstKey) cache.delete(firstKey);
+      }
+      cache.set(key, val);
+      spliceDB.put(key, val);
+    }
+
+    async function compileWholeDocument(opts = {}) {
+      if (!active || isViewingNonTex() || project.combinedMode) return false;
+      const units = buildUnits();
+      const includeTitle = hasVisibleTitleBlock();
+      if (!units.length && !includeTitle) return false;
+
+      const comp = selComp.value || guessCompiler(ta.value);
+      if (selComp && selComp.value !== comp) selComp.value = comp;
+
+      if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
+      const myCtrl = new AbortController();
+      abortCtrl = myCtrl;
+      setBusyUI(true);
+      lastWholeError = null;
+      const t0 = performance.now();
+      setStat(`文書全体を ${comp} で一括コンパイル中…`, 'busy');
+
+      try {
+        let built = buildWholeDocPayload(units, includeTitle, comp);
+        let r = await sendSnippetCompile(built.payload, myCtrl.signal, 120000);
+        if (!r.ok && comp === 'lualatex' && /timeout|Font names database not found|killed/i.test(r.errText || '')) {
+          setStat('LuaLaTeX タイムアウトのため upLaTeX で全体再試行中…', 'busy');
+          built = buildWholeDocPayload(units, includeTitle, 'uplatex');
+          r = await sendSnippetCompile(built.payload, myCtrl.signal, 120000);
+        }
+        if (!r.ok && /Too many math alphabets/i.test(r.errText || '')) {
+          built.payload.resources[0].content = built.payload.resources[0].content.replace(/\\usepackage\{bm\}/, '\\newcommand\\hmmax{0}\\newcommand\\bmmax{0}\n\\usepackage{bm}');
+          r = await sendSnippetCompile(built.payload, myCtrl.signal, 120000);
+        }
+
+        if (r.ok) {
+          const orderedTags = [];
+          if (includeTitle) orderedTags.push('TITLE');
+          for (const ue of built.unitEntries) orderedTags.push(ue.tag);
+          const tagMap = await renderWholePdfByTags(
+            r.blob,
+            orderedTags,
+            (p, tot) => setStat(`全体 PDF を描画中 (${p}/${tot})…`, 'busy'),
+            myCtrl.signal
+          );
+          const ms = Math.round(performance.now() - t0);
+          let stored = 0;
+          if (includeTitle && tagMap.has('TITLE')) {
+            const tKey = computeTitleKey(comp);
+            putCache(tKey, Object.assign({}, tagMap.get('TITLE'), { ms }));
+            errors.delete(tKey);
+            unmasked.delete('title');
+            stored++;
+          }
+          for (const ue of built.unitEntries) {
+            if (tagMap.has(ue.tag)) {
+              putCache(ue.key, Object.assign({}, tagMap.get(ue.tag), { ms, targetIdxs: ue.unit.idxs }));
+              errors.delete(ue.key);
+              for (const k of ue.unit.idxs) unmasked.delete(k);
+              stored++;
+            }
+          }
+          captureUnitSnapshot();
+          setStat(`✓ 全体コンパイル完了（${(ms / 1000).toFixed(1)}s・${stored}箇所）`);
+          repositionOverlay();
+          return true;
+        } else {
+          const errLines = String(r.errText || '').split('\n').filter(l => /^!|^l\.\d+|Error:|Undefined control sequence/.test(l.trim())).slice(0, 4);
+          lastWholeError = { msg: errLines[0] || `HTTP ${r.status}`, log: r.errText || 'エラー詳細なし' };
+          setStat(`⚠ 全体コンパイル失敗（${lastWholeError.msg}）`, 'err');
+          return false;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return false;
+        const msg = (e && e.message) ? e.message : String(e || '不明なエラー');
+        lastNetError = msg;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          setStat('オフラインのため HTML プレビュー表示中');
+        } else if (opts.silentOnNetworkErr) {
+          setStat(`API未接続: ${msg}（クリックで再試行）`, 'err');
+        } else {
+          setStat(`接続エラー: ${msg}（クリックで再試行）`, 'err');
+        }
+        return false;
+      } finally {
+        if (abortCtrl === myCtrl) setBusyUI(false);
+      }
+    }
+
+    async function compileTitle(force) {
+      if (!active || isViewingNonTex() || project.combinedMode || !hasVisibleTitleBlock()) return false;
+      const comp = selComp.value || guessCompiler(ta.value);
+      const tKey = computeTitleKey(comp);
+      if (!force && cache.has(tKey)) {
+        unmasked.delete('title');
+        repositionOverlay();
+        return true;
+      }
+      if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
+      const myCtrl = new AbortController();
+      abortCtrl = myCtrl;
+      setBusyUI(true);
+      const t0 = performance.now();
+      setStat(`タイトルを ${comp} でコンパイル中…`, 'busy');
+      try {
+        const payload = buildSnippetPayload('\\maketitle\\thispagestyle{empty}', comp, null);
+        const r = await sendSnippetCompile(payload, myCtrl.signal);
+        if (r.ok) {
+          const img = await renderPdfBlobToCroppedImage(r.blob);
+          const ms = Math.round(performance.now() - t0);
+          putCache(tKey, Object.assign({}, img, { ms }));
+          unmasked.delete('title');
+          setStat(`✓ タイトル切り貼り完了（${(ms / 1000).toFixed(1)}s）`);
+          repositionOverlay();
+          return true;
+        }
+        setStat('⚠ タイトル描画でエラー', 'err');
+        return false;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return false;
+        setStat('接続エラー: ' + (e && e.message ? e.message : e), 'err');
+        return false;
+      } finally {
+        if (abortCtrl === myCtrl) setBusyUI(false);
+      }
+    }
+
+    async function compileBlock(idx, force) {
+      if (!active || isViewingNonTex() || project.combinedMode) return false;
+      const blocks = [...wys.children];
+      if (idx < 0 || idx >= blocks.length) return false;
+
+      let targetIdxs = [idx];
+      if (selScope.value === 'section') {
+        const sec = getSectionRange(idx);
+        targetIdxs = [];
+        for (let k = sec.startIdx; k <= sec.endIdx; k++) targetIdxs.push(k);
+      }
+
+      const snippetTex = targetIdxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
+      if (!snippetTex) return false;
+
+      const comp = selComp.value || guessCompiler(getActivePreamble() + '\n' + snippetTex);
+      const ctxInfo = collectDocContextForSnippet(targetIdxs[0], snippetTex);
+      const key = computeKey(snippetTex, comp, ctxInfo.auxHash);
+
+      if (!force && cache.has(key)) {
+        for (const k of targetIdxs) unmasked.delete(k);
+        repositionOverlay();
+        return true;
+      }
+
+      if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
+      const myCtrl = new AbortController();
+      abortCtrl = myCtrl;
+      setBusyUI(true);
+      const t0 = performance.now();
+      setStat(`ブロック #${idx + 1} を ${comp} でコンパイル中…`, 'busy');
+      blocks[idx].classList.add('tl-pending');
+
+      try {
+        let payload = buildSnippetPayload(snippetTex, comp, ctxInfo);
+        let r = await sendSnippetCompile(payload, myCtrl.signal);
+        if (!r.ok && comp === 'lualatex' && /timeout|Font names database not found|killed/i.test(r.errText || '')) {
+          setStat('LuaLaTeX タイムアウトのため upLaTeX で再試行中…', 'busy');
+          payload = buildSnippetPayload(snippetTex, 'uplatex', ctxInfo);
+          r = await sendSnippetCompile(payload, myCtrl.signal);
+        }
+        if (!r.ok && /Too many math alphabets/i.test(r.errText || '')) {
+          payload.resources[0].content = payload.resources[0].content.replace(/\\usepackage\{bm\}/, '\\newcommand\\hmmax{0}\\newcommand\\bmmax{0}\n\\usepackage{bm}');
+          r = await sendSnippetCompile(payload, myCtrl.signal);
+        }
+
+        if (r.ok) {
+          setStat(`ブロック #${idx + 1} の PDF を描画中…`, 'busy');
+          const img = await renderPdfBlobToCroppedImage(r.blob);
+          const ms = Math.round(performance.now() - t0);
+          putCache(key, Object.assign({}, img, { ms, targetIdxs }));
+          errors.delete(key);
+          for (const k of targetIdxs) unmasked.delete(k);
+          setStat(`✓ 切り貼り完了（${(ms / 1000).toFixed(1)}s・キャッシュ ${cache.size}件）`);
+          repositionOverlay();
+          return true;
+        } else {
+          const errLines = String(r.errText || '').split('\n').filter(l => /^!|^l\.\d+|Error:|Undefined control sequence/.test(l.trim())).slice(0, 4);
+          errors.set(key, { msg: errLines[0] || `HTTP ${r.status}`, log: r.errText || 'エラー詳細なし' });
+          setStat(`⚠ ブロック #${idx + 1} でエラー（クリックでログ表示）`, 'err');
+          repositionOverlay();
+          return false;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return false;
+        setStat('接続エラー: ' + (e && e.message ? e.message : e), 'err');
+        return false;
+      } finally {
+        if (abortCtrl === myCtrl) setBusyUI(false);
+        blocks[idx] && blocks[idx].classList.remove('tl-pending');
+      }
+    }
+
+    function buildUnits() {
+      const blocks = [...wys.children];
+      const units = [];
+      if (selScope.value === 'section') {
+        let k = 0;
+        while (k < blocks.length) {
+          const sec = getSectionRange(k);
+          const idxs = [];
+          for (let j = sec.startIdx; j <= sec.endIdx; j++) idxs.push(j);
+          units.push({ idxs, rep: sec.startIdx });
+          k = sec.endIdx + 1;
+        }
+      } else {
+        for (let k = 0; k < blocks.length; k++) units.push({ idxs: [k], rep: k });
+      }
+      return units;
+    }
+
+    async function compileAllDirty() {
+      if (queueRunning || !active || isViewingNonTex()) return;
+      const units = buildUnits();
+      const comp = selComp.value || 'uplatex';
+      let dirtyCount = 0;
+      for (const u of units) {
+        const tex = u.idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
+        if (!tex) continue;
+        const ctxInfo = collectDocContextForSnippet(u.idxs[0], tex);
+        if (!cache.has(computeKey(tex, comp, ctxInfo.auxHash))) dirtyCount++;
+      }
+      // 3箇所以上が未描画なら1回の全体コンパイルの方が高速かつ一貫する
+      if (dirtyCount >= 3) {
+        await compileWholeDocument();
+        return;
+      }
+      queueRunning = true;
+      try {
+        let updated = 0;
+        for (let u = 0; u < units.length; u++) {
+          if (!active) break;
+          const tex = units[u].idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
+          if (!tex) continue;
+          const ctxInfo = collectDocContextForSnippet(units[u].idxs[0], tex);
+          const key = computeKey(tex, comp, ctxInfo.auxHash);
+          if (cache.has(key)) continue;
+          const ok = await compileBlock(units[u].rep, false);
+          if (ok) updated++;
+          if (u + 1 < units.length) await new Promise(r => setTimeout(r, 250));
+        }
+        if (updated === 0 && active) setStat(`すべてキャッシュ済み（${cache.size}件）`);
+      } finally {
+        queueRunning = false;
+      }
+    }
+
+    function clearOverlayDom() {
+      if (layer) layer.replaceChildren();
+      page.querySelectorAll('.tl-masked').forEach(el => {
+        el.classList.remove('tl-masked');
+        el.style.minHeight = '';
+      });
+      wys.querySelectorAll('.tl-pending').forEach(el => el.classList.remove('tl-pending'));
+    }
+
+    function countCachedUnits(units, comp) {
+      let cachedCount = 0;
+      for (const unit of units) {
+        const tex = unit.idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
+        if (!tex) continue;
+        const ctxInfo = collectDocContextForSnippet(unit.idxs[0], tex);
+        if (cache.has(computeKey(tex, comp, ctxInfo.auxHash))) cachedCount++;
+      }
+      return cachedCount;
+    }
+
+    let repositioning = false;
+    function repositionOverlay() {
+      if (!layer || repositioning) return;
+      repositioning = true;
+      try {
+        clearOverlayDom();
+        if (!active || isViewingNonTex() || project.combinedMode) return;
+        const blocks = [...wys.children];
+        const units = buildUnits();
+        const comp = selComp.value || 'uplatex';
+        const pageW = page.getBoundingClientRect().width;
+        if (!pageW) return;
+        let cachedCount = 0;
+
+        // Pass 1: resolve hits and apply minHeight / tl-masked cleanly BEFORE reading final positions
+        const tb = page.querySelector('.titleblock');
+        let titlePlan = null;
+        if (tb && hasVisibleTitleBlock() && !unmasked.has('title')) {
+          const thit = cache.get(computeTitleKey(comp));
+          if (thit) {
+            const ratio = thit.pdfW ? (pageW / thit.pdfW) : ((tb.offsetWidth || pageW) / thit.w);
+            const displayW = Math.max(24, Math.min(pageW, Math.round(thit.w * ratio)));
+            const displayH = Math.max(20, Math.round(thit.h * ratio));
+            if (displayH > tb.offsetHeight) tb.style.minHeight = displayH + 'px';
+            tb.classList.add('tl-masked');
+            titlePlan = { thit, ratio, displayW, displayH };
+          }
+        }
+
+        const unitPlans = [];
+        for (const unit of units) {
+          if (unit.idxs.some(k => unmasked.has(k))) continue;
+          const tex = unit.idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
+          if (!tex) continue;
+          const ctxInfo = collectDocContextForSnippet(unit.idxs[0], tex);
+          const key = computeKey(tex, comp, ctxInfo.auxHash);
+          const hit = cache.get(key);
+          const err = errors.get(key);
+          const firstBlk = blocks[unit.idxs[0]];
+          const lastBlk = blocks[unit.idxs[unit.idxs.length - 1]];
+          if (!firstBlk || !lastBlk) continue;
+
+          if (hit) {
+            cachedCount++;
+            const ratio = hit.pdfW ? (pageW / hit.pdfW) : ((firstBlk.offsetWidth || pageW) / hit.w);
+            const displayW = Math.max(24, Math.min(pageW, Math.round(hit.w * ratio)));
+            const displayH = Math.max(20, Math.round(hit.h * ratio));
+            const spanH = Math.max(20, Math.round(lastBlk.getBoundingClientRect().bottom - firstBlk.getBoundingClientRect().top));
+            if (displayH > spanH) firstBlk.style.minHeight = (firstBlk.offsetHeight + (displayH - spanH)) + 'px';
+            for (const k of unit.idxs) blocks[k].classList.add('tl-masked');
+            unitPlans.push({ kind: 'hit', unit, firstBlk, lastBlk, hit, ratio, displayW, displayH });
+          } else if (err) {
+            unitPlans.push({ kind: 'err', unit, firstBlk, lastBlk, err });
+          }
+        }
+
+        // Recompute pseudo-page breaks after Pass 1 minHeight updates so slots land cleanly on pages
+        syncPseudoPages();
+        // Pass 2: measure settled positions once and place all overlay slots
+        const pageRect = page.getBoundingClientRect();
+        if (titlePlan && tb) {
+          const { thit, ratio, displayW, displayH } = titlePlan;
+          const tbr = tb.getBoundingClientRect();
+          const slotLeft = thit.pdfW ? Math.max(0, Math.min(pageRect.width - displayW, Math.round((thit.x0 || 0) * ratio))) : Math.round(tbr.left - pageRect.left);
+          const slot = mk('div', 'tl-slot');
+          slot.style.left = slotLeft + 'px';
+          slot.style.top = Math.round(tbr.top - pageRect.top) + 'px';
+          slot.style.width = displayW + 'px';
+          slot.style.height = displayH + 'px';
+          const im = mk('img');
+          im.src = thit.dataUrl;
+          im.alt = 'TeX Live タイトル描画';
+          im.style.height = displayH + 'px';
+          im.addEventListener('dblclick', () => { unmasked.add('title'); repositionOverlay(); });
+          const ctl = mk('div', 'tl-slot-ctl');
+          ctl.appendChild(mk('span', 'tl-badge', 'TeX Live ✓'));
+          const bEdit = mk('button', '', '✎ 編集');
+          bEdit.addEventListener('click', ev => { ev.stopPropagation(); unmasked.add('title'); repositionOverlay(); });
+          const bRef = mk('button', '', '↻');
+          bRef.addEventListener('click', ev => { ev.stopPropagation(); compileTitle(true); });
+          ctl.append(bEdit, bRef);
+          slot.append(im, ctl);
+          layer.appendChild(slot);
+        }
+
+        for (const p of unitPlans) {
+          const br1 = p.firstBlk.getBoundingClientRect();
+          if (p.kind === 'hit') {
+            const { unit, firstBlk, hit, ratio, displayW, displayH } = p;
+            const slotLeft = hit.pdfW ? Math.max(0, Math.min(pageRect.width - displayW, Math.round((hit.x0 || 0) * ratio))) : Math.round(br1.left - pageRect.left);
+            const slot = mk('div', 'tl-slot');
+            slot.style.left = slotLeft + 'px';
+            slot.style.top = Math.round(br1.top - pageRect.top) + 'px';
+            slot.style.width = displayW + 'px';
+            slot.style.height = displayH + 'px';
+
+            const im = mk('img');
+            im.src = hit.dataUrl;
+            im.alt = `TeX Live 描画 #${unit.rep + 1}`;
+            im.style.height = displayH + 'px';
+            im.addEventListener('dblclick', () => {
+              for (const k of unit.idxs) unmasked.add(k);
+              repositionOverlay();
+              firstBlk.focus && firstBlk.focus();
+            });
+            im.addEventListener('click', () => {
+              if (ranges[unit.rep]) {
+                ta.focus();
+                ta.setSelectionRange(ranges[unit.rep].start, ranges[unit.rep].start);
+                syncCaretFromTex();
+              }
+            });
+
+            const ctl = mk('div', 'tl-slot-ctl');
+            ctl.appendChild(mk('span', 'tl-badge', `TeX Live ✓`));
+            const bEdit = mk('button', '', '✎ 編集');
+            bEdit.title = '一時的に HTML 編集表示に戻す';
+            bEdit.addEventListener('click', ev => { ev.stopPropagation(); for (const k of unit.idxs) unmasked.add(k); repositionOverlay(); });
+            const bRef = mk('button', '', '↻');
+            bRef.title = 'この箇所を TeX Live で再描画';
+            bRef.addEventListener('click', ev => { ev.stopPropagation(); compileBlock(unit.rep, true); });
+            ctl.append(bEdit, bRef);
+
+            slot.append(im, ctl);
+            layer.appendChild(slot);
+          } else {
+            const br2 = p.lastBlk.getBoundingClientRect();
+            const slot = mk('div', 'tl-slot err-slot');
+            slot.style.left = Math.round(br1.left - pageRect.left) + 'px';
+            slot.style.top = Math.round(br1.top - pageRect.top) + 'px';
+            slot.style.width = Math.round(br1.width) + 'px';
+            slot.style.height = Math.max(28, Math.round(br2.bottom - br1.top)) + 'px';
+            slot.style.pointerEvents = 'none';
+            const ctl = mk('div', 'tl-slot-ctl');
+            ctl.style.pointerEvents = 'auto';
+            ctl.appendChild(mk('span', 'tl-badge err', '⚠ TeXエラー'));
+            const bLog = mk('button', '', '詳細');
+            bLog.addEventListener('click', ev => {
+              ev.stopPropagation();
+              const box = mk('div');
+              box.append(mk('p', '', p.err.msg), mk('pre', 'cmp-log', p.err.log));
+              showModal(`ブロック #${p.unit.rep + 1} の TeX Live エラー`, box, [{ label: '閉じる' }], true);
+            });
+            const bRetry = mk('button', '', '↻');
+            bRetry.addEventListener('click', ev => { ev.stopPropagation(); compileBlock(p.unit.rep, true); });
+            ctl.append(bLog, bRetry);
+            slot.appendChild(ctl);
+            layer.appendChild(slot);
+          }
+        }
+
+        if (!busy && active && !lastWholeError) {
+          const unitLabel = selScope.value === 'section' ? 'セクション' : 'ブロック';
+          setStat(`キャッシュ ${cachedCount}/${units.length} ${unitLabel}`);
+        }
+      } finally {
+        repositioning = false;
+      }
+    }
+
+    let lastSnapKeys = new Set();
+    let lastTitleSnap = '';
+    function captureUnitSnapshot() {
+      const s = new Set();
+      const comp = selComp.value || guessCompiler(ta.value);
+      for (const u of buildUnits()) {
+        const tex = u.idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
+        if (!tex) continue;
+        const ctxInfo = collectDocContextForSnippet(u.idxs[0], tex);
+        s.add(computeKey(tex, comp, ctxInfo.auxHash));
+      }
+      lastSnapKeys = s;
+      const tb = page.querySelector('.titleblock');
+      lastTitleSnap = tb ? [...tb.querySelectorAll('[data-f]')].map(el => el.textContent || '').join('\0') : '';
+    }
+
+    async function autoCompileDirty(reason) {
+      if (!active || isViewingNonTex() || project.combinedMode || queueRunning) return;
+      const comp = selComp.value || guessCompiler(ta.value);
+      const tb = page.querySelector('.titleblock');
+      const curTitleSnap = tb ? [...tb.querySelectorAll('[data-f]')].map(el => el.textContent || '').join('\0') : '';
+      const titleChanged = hasVisibleTitleBlock() && curTitleSnap !== lastTitleSnap;
+      if (titleChanged) {
+        const tKey = computeTitleKey(comp);
+        if (!cache.has(tKey)) {
+          await compileTitle(false);
+        }
+      }
+      const units = buildUnits();
+      const curIdx = getCursorBlockIndex(reason);
+      const changedUnits = [];
+      let curUnit = null;
+      for (const u of units) {
+        const tex = u.idxs.map(k => getBlockTex(k)).filter(Boolean).join('\n\n').trim();
+        if (!tex) continue;
+        const ctxInfo = collectDocContextForSnippet(u.idxs[0], tex);
+        const key = computeKey(tex, comp, ctxInfo.auxHash);
+        if (cache.has(key)) continue;
+        const isCur = curIdx >= 0 && u.idxs.includes(curIdx);
+        const isNewOrChanged = !lastSnapKeys.has(key);
+        if (isCur) curUnit = u;
+        else if (isNewOrChanged) changedUnits.push(u);
+      }
+      if (curUnit) changedUnits.unshift(curUnit);
+      captureUnitSnapshot();
+      if (!changedUnits.length) return;
+      if (changedUnits.length >= 5) {
+        await compileWholeDocument();
+        return;
+      }
+      queueRunning = true;
+      try {
+        for (let i = 0; i < changedUnits.length; i++) {
+          if (!active) break;
+          await compileBlock(changedUnits[i].rep, false);
+          if (i + 1 < changedUnits.length) await new Promise(r => setTimeout(r, 450));
+        }
+      } finally {
+        queueRunning = false;
+      }
+    }
+
+    function onDocChanged(reason) {
+      if (!active || isViewingNonTex() || project.combinedMode) return;
+      repositionOverlay();
+      if (reason === 'load') {
+        selComp.value = guessCompiler(ta.value);
+        captureUnitSnapshot();
+        clearTimeout(wholeTimer);
+        wholeTimer = setTimeout(() => {
+          const units = buildUnits();
+          const comp = selComp.value || guessCompiler(ta.value);
+          if (countCachedUnits(units, comp) < units.length) compileWholeDocument();
+        }, 180);
+        return;
+      }
+      if (!chkAuto.checked) return;
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(() => { autoCompileDirty(reason); }, 2200);
+    }
+
+    function setActive(on, opts = {}) {
+      active = !!on;
+      if (bar) bar.hidden = !active;
+      if (toggleBtn) toggleBtn.classList.toggle('on', active);
+      if (active) {
+        if (isViewingNonTex()) {
+          if (!opts.silentOnNetworkErr) toast('TeX Live 切り貼りプレビューは .tex ファイルで使用できます');
+          setActive(false);
+          return;
+        }
+        selComp.value = guessCompiler(ta.value);
+        syncPreviewTypography();
+        captureUnitSnapshot();
+        repositionOverlay();
+        dbReady.then(() => {
+          if (!active) return;
+          repositionOverlay();
+          const units = buildUnits();
+          const comp = selComp.value || guessCompiler(ta.value);
+          const cachedCount = countCachedUnits(units, comp);
+          if (cachedCount < units.length) {
+            compileWholeDocument({ silentOnNetworkErr: !!opts.silentOnNetworkErr });
+          }
+        });
+      } else {
+        clearTimeout(autoTimer);
+        clearTimeout(wholeTimer);
+        if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
+        queueRunning = false;
+        setBusyUI(false);
+        unmasked.clear();
+        clearOverlayDom();
+      }
+    }
+
+    if (toggleBtn) toggleBtn.addEventListener('click', () => setActive(!active));
+    if (btnClose) btnClose.addEventListener('click', () => setActive(false));
+    if (btnAll) btnAll.addEventListener('click', () => compileWholeDocument());
+    if (btnCur) btnCur.addEventListener('click', () => {
+      const idx = getCursorBlockIndex();
+      if (idx < 0) { toast('描画対象のブロックが見つかりません'); return; }
+      compileBlock(idx, true);
+    });
+    if (btnDirty) btnDirty.addEventListener('click', () => compileAllDirty());
+    if (btnCancel) btnCancel.addEventListener('click', () => {
+      if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} }
+      queueRunning = false;
+      setBusyUI(false);
+      setStat('中止しました');
+    });
+    if (btnClear) btnClear.addEventListener('click', () => {
+      cache.clear(); errors.clear(); unmasked.clear(); lastWholeError = null; lastNetError = null;
+      spliceDB.clear();
+      clearOverlayDom();
+      setStat('キャッシュを消去しました');
+    });
+    if (statEl) statEl.addEventListener('click', () => {
+      if (lastNetError) { lastNetError = null; compileWholeDocument(); return; }
+      if (!lastWholeError) return;
+      const box = mk('div');
+      box.append(mk('p', '', lastWholeError.msg), mk('pre', 'cmp-log', lastWholeError.log));
+      showModal('全体コンパイルの TeX Live エラー', box, [{ label: '閉じる' }], true);
+    });
+    if (selComp) selComp.addEventListener('change', () => repositionOverlay());
+    if (selScope) selScope.addEventListener('change', () => repositionOverlay());
+    window.addEventListener('resize', () => { syncPreviewTypography(); if (active) repositionOverlay(); });
+
+    return { setActive, onDocChanged, repositionOverlay, clearOverlayDom, compileBlock, compileWholeDocument };
+  })();
+
+
   /* ---------- 印刷 / PDF ---------- */
   function printDocument() {
     if (project.active && !project.combinedMode) {
@@ -11320,6 +13270,950 @@ const TikzEditor = (() => {
     ]);
   }
 
+  /* =================================================================
+   *  v7: LaTeX ソースコードサジェスト（コマンド・環境・\input・\ref（\input内ラベル含む））
+   * ================================================================= */
+  (function initSourceAutocomplete() {
+    const pop = $('#srcAc');
+    const btnToggle = $('#btnAcToggle');
+    const btnTrigger = $('#btnAcTrigger');
+    if (!pop || !ta) return;
+
+    const acState = {
+      open: false,
+      items: [],
+      idx: 0,
+      ctx: null,
+      composing: false
+    };
+
+    const syncToggleUi = () => {
+      if (!btnToggle) return;
+      const on = settings.srcAc !== false;
+      btnToggle.classList.toggle('on', on);
+      btnToggle.textContent = on ? '補完 ON' : '補完 OFF';
+    };
+    syncToggleUi();
+
+    if (btnToggle) {
+      btnToggle.addEventListener('click', () => {
+        settings.srcAc = settings.srcAc === false;
+        syncToggleUi();
+        if (!settings.srcAc) close();
+        scheduleSave();
+        toast(settings.srcAc ? 'LaTeX コードサジェストを ON にしました' : 'LaTeX コードサジェストを OFF にしました');
+      });
+    }
+    if (btnTrigger) {
+      btnTrigger.addEventListener('mousedown', e => e.preventDefault());
+      btnTrigger.addEventListener('click', () => {
+        ta.focus();
+        update(true);
+      });
+    }
+
+    // ---------- 静的コマンド・環境カタログ ----------
+    const BASE_CMDS = [
+      // 文書構造・参照・ファイル読込
+      { cmd: '\\ref', snippet: '\\ref{$0}', kind: 'cmd', tag: '参照', desc: 'ラベルを参照（\\input 内のラベルも候補表示）', chain: true },
+      { cmd: '\\eqref', snippet: '\\eqref{$0}', kind: 'cmd', tag: '参照', desc: '数式番号を括弧付きで参照', chain: true },
+      { cmd: '\\pageref', snippet: '\\pageref{$0}', kind: 'cmd', tag: '参照', desc: 'ラベルのページ番号を参照', chain: true },
+      { cmd: '\\autoref', snippet: '\\autoref{$0}', kind: 'cmd', tag: '参照', desc: '種別名付きでラベルを参照', chain: true },
+      { cmd: '\\cref', snippet: '\\cref{$0}', kind: 'cmd', tag: '参照', desc: 'cleveref 形式でラベルを参照', chain: true },
+      { cmd: '\\Cref', snippet: '\\Cref{$0}', kind: 'cmd', tag: '参照', desc: 'cleveref 形式（大文字）で参照', chain: true },
+      { cmd: '\\nameref', snippet: '\\nameref{$0}', kind: 'cmd', tag: '参照', desc: 'ラベルの見出し名を参照', chain: true },
+      { cmd: '\\label', snippet: '\\label{$0}', kind: 'cmd', tag: '参照', desc: '相互参照用ラベルを定義' },
+      { cmd: '\\input', snippet: '\\input{$0}', kind: 'cmd', tag: '読込', desc: '外部 .tex ファイルをそのまま読み込み', chain: true },
+      { cmd: '\\include', snippet: '\\include{$0}', kind: 'cmd', tag: '読込', desc: '改ページ付きで外部 .tex を読み込み', chain: true },
+      { cmd: '\\subfile', snippet: '\\subfile{$0}', kind: 'cmd', tag: '読込', desc: 'subfiles パッケージで外部 .tex を読み込み', chain: true },
+      { cmd: '\\includegraphics', snippet: '\\includegraphics[width=0.8\\linewidth]{$0}', kind: 'cmd', tag: '画像', desc: '画像を挿入', chain: true },
+      { cmd: '\\cite', snippet: '\\cite{$0}', kind: 'cmd', tag: '文献', desc: '参考文献を引用', chain: true },
+      { cmd: '\\begin', snippet: '\\begin{$0}', kind: 'env', tag: '環境', desc: '環境を開始（候補から \\end も自動補完）', chain: true },
+      { cmd: '\\end', snippet: '\\end{$0}', kind: 'env', tag: '環境', desc: '環境を終了', chain: true },
+      { cmd: '\\section', snippet: '\\section{$0}', kind: 'cmd', tag: '見出し', desc: '節（番号付き）' },
+      { cmd: '\\section*', snippet: '\\section*{$0}', kind: 'cmd', tag: '見出し', desc: '節（番号なし）' },
+      { cmd: '\\subsection', snippet: '\\subsection{$0}', kind: 'cmd', tag: '見出し', desc: '小節（番号付き）' },
+      { cmd: '\\subsection*', snippet: '\\subsection*{$0}', kind: 'cmd', tag: '見出し', desc: '小節（番号なし）' },
+      { cmd: '\\subsubsection', snippet: '\\subsubsection{$0}', kind: 'cmd', tag: '見出し', desc: '小小節' },
+      { cmd: '\\chapter', snippet: '\\chapter{$0}', kind: 'cmd', tag: '見出し', desc: '章（book / report）' },
+      { cmd: '\\paragraph', snippet: '\\paragraph{$0}', kind: 'cmd', tag: '見出し', desc: '段落見出し' },
+      { cmd: '\\caption', snippet: '\\caption{$0}', kind: 'cmd', tag: '図表', desc: '図・表のキャプション' },
+      { cmd: '\\centering', snippet: '\\centering', kind: 'cmd', tag: '図表', desc: '中央揃え' },
+      { cmd: '\\item', snippet: '\\item $0', kind: 'cmd', tag: '箇条書', desc: 'リスト項目' },
+      { cmd: '\\textbf', snippet: '\\textbf{$0}', kind: 'cmd', tag: '装飾', desc: '太字' },
+      { cmd: '\\textit', snippet: '\\textit{$0}', kind: 'cmd', tag: '装飾', desc: '斜体' },
+      { cmd: '\\emph', snippet: '\\emph{$0}', kind: 'cmd', tag: '装飾', desc: '強調' },
+      { cmd: '\\texttt', snippet: '\\texttt{$0}', kind: 'cmd', tag: '装飾', desc: '等幅フォント' },
+      { cmd: '\\underline', snippet: '\\underline{$0}', kind: 'cmd', tag: '装飾', desc: '下線' },
+      { cmd: '\\textcolor', snippet: '\\textcolor{$0}{}', kind: 'cmd', tag: '装飾', desc: '文字色を指定' },
+      { cmd: '\\footnote', snippet: '\\footnote{$0}', kind: 'cmd', tag: '注釈', desc: '脚注を挿入' },
+      { cmd: '\\href', snippet: '\\href{$0}{}', kind: 'cmd', tag: 'リンク', desc: 'URL リンク（URL, 表示テキスト）' },
+      { cmd: '\\url', snippet: '\\url{$0}', kind: 'cmd', tag: 'リンク', desc: 'URL をそのまま表示' },
+      { cmd: '\\usepackage', snippet: '\\usepackage{$0}', kind: 'cmd', tag: '設定', desc: 'パッケージを読み込む' },
+      { cmd: '\\newcommand', snippet: '\\newcommand{\\$0}{}', kind: 'cmd', tag: '定義', desc: '新しいマクロを定義' },
+      { cmd: '\\renewcommand', snippet: '\\renewcommand{\\$0}{}', kind: 'cmd', tag: '定義', desc: '既存マクロを再定義' },
+      { cmd: '\\DeclareMathOperator', snippet: '\\DeclareMathOperator{\\$0}{}', kind: 'cmd', tag: '定義', desc: '数式演算子を定義' },
+      { cmd: '\\title', snippet: '\\title{$0}', kind: 'cmd', tag: '文書', desc: '文書タイトル' },
+      { cmd: '\\author', snippet: '\\author{$0}', kind: 'cmd', tag: '文書', desc: '著者名' },
+      { cmd: '\\date', snippet: '\\date{$0}', kind: 'cmd', tag: '文書', desc: '日付' },
+      { cmd: '\\maketitle', snippet: '\\maketitle', kind: 'cmd', tag: '文書', desc: 'タイトルを出力' },
+      { cmd: '\\tableofcontents', snippet: '\\tableofcontents', kind: 'cmd', tag: '文書', desc: '目次を出力' },
+      { cmd: '\\appendix', snippet: '\\appendix', kind: 'cmd', tag: '文書', desc: '付録を開始' },
+      { cmd: '\\newpage', snippet: '\\newpage', kind: 'cmd', tag: '体裁', desc: '改ページ' },
+      { cmd: '\\clearpage', snippet: '\\clearpage', kind: 'cmd', tag: '体裁', desc: 'フロート出力後に改ページ' },
+      { cmd: '\\noindent', snippet: '\\noindent ', kind: 'cmd', tag: '体裁', desc: '段落先頭の字下げなし' },
+      { cmd: '\\vspace', snippet: '\\vspace{$0}', kind: 'cmd', tag: '体裁', desc: '垂直方向の余白' },
+      { cmd: '\\hspace', snippet: '\\hspace{$0}', kind: 'cmd', tag: '体裁', desc: '水平方向の余白' },
+      { cmd: '\\toprule', snippet: '\\toprule', kind: 'cmd', tag: '表', desc: 'booktabs 上罫線' },
+      { cmd: '\\midrule', snippet: '\\midrule', kind: 'cmd', tag: '表', desc: 'booktabs 中罫線' },
+      { cmd: '\\bottomrule', snippet: '\\bottomrule', kind: 'cmd', tag: '表', desc: 'booktabs 下罫線' },
+      { cmd: '\\hline', snippet: '\\hline', kind: 'cmd', tag: '表', desc: '水平罫線' },
+      { cmd: '\\multicolumn', snippet: '\\multicolumn{$0}{c}{}', kind: 'cmd', tag: '表', desc: '複数列の結合' },
+      { cmd: '\\bibitem', snippet: '\\bibitem{$0} ', kind: 'cmd', tag: '文献', desc: '参考文献エントリ' },
+      // 数式コマンド
+      { cmd: '\\frac', snippet: '\\frac{$0}{}', kind: 'math', tag: '数式', desc: '分数' },
+      { cmd: '\\dfrac', snippet: '\\dfrac{$0}{}', kind: 'math', tag: '数式', desc: 'ディスプレイ分数' },
+      { cmd: '\\tfrac', snippet: '\\tfrac{$0}{}', kind: 'math', tag: '数式', desc: 'インライン分数' },
+      { cmd: '\\sqrt', snippet: '\\sqrt{$0}', kind: 'math', tag: '数式', desc: '平方根' },
+      { cmd: '\\sum', snippet: '\\sum_{$0}^{}', kind: 'math', tag: '数式', desc: '総和 ∑' },
+      { cmd: '\\prod', snippet: '\\prod_{$0}^{}', kind: 'math', tag: '数式', desc: '総乗 ∏' },
+      { cmd: '\\int', snippet: '\\int_{$0}^{}', kind: 'math', tag: '数式', desc: '積分 ∫' },
+      { cmd: '\\oint', snippet: '\\oint_{$0}', kind: 'math', tag: '数式', desc: '周回積分 ∮' },
+      { cmd: '\\iint', snippet: '\\iint_{$0}', kind: 'math', tag: '数式', desc: '二重積分 ∬' },
+      { cmd: '\\lim', snippet: '\\lim_{$0}', kind: 'math', tag: '数式', desc: '極限 lim' },
+      { cmd: '\\left(', snippet: '\\left( $0 \\right)', kind: 'math', tag: '括弧', desc: '自動サイズ丸括弧 ( )' },
+      { cmd: '\\left[', snippet: '\\left[ $0 \\right]', kind: 'math', tag: '括弧', desc: '自動サイズ角括弧 [ ]' },
+      { cmd: '\\left\\{', snippet: '\\left\\{ $0 \\right\\}', kind: 'math', tag: '括弧', desc: '自動サイズ波括弧 { }' },
+      { cmd: '\\left|', snippet: '\\left| $0 \\right|', kind: 'math', tag: '括弧', desc: '自動サイズ絶対値 | |' },
+      { cmd: '\\mathrm', snippet: '\\mathrm{$0}', kind: 'math', tag: '書体', desc: '数式内ローマン体（単位・d など）' },
+      { cmd: '\\mathbf', snippet: '\\mathbf{$0}', kind: 'math', tag: '書体', desc: '数式内太字（ベクトル等）' },
+      { cmd: '\\boldsymbol', snippet: '\\boldsymbol{$0}', kind: 'math', tag: '書体', desc: 'ギリシャ文字等の太字' },
+      { cmd: '\\bm', snippet: '\\bm{$0}', kind: 'math', tag: '書体', desc: '太字斜体（bm パッケージ）' },
+      { cmd: '\\mathcal', snippet: '\\mathcal{$0}', kind: 'math', tag: '書体', desc: 'カリグラフィ体（Lagrangian 等）' },
+      { cmd: '\\mathbb', snippet: '\\mathbb{$0}', kind: 'math', tag: '書体', desc: '黒板太字（ℝ, ℂ, ℕ 等）' },
+      { cmd: '\\text', snippet: '\\text{$0}', kind: 'math', tag: '書体', desc: '数式内テキスト' },
+      { cmd: '\\vec', snippet: '\\vec{$0}', kind: 'math', tag: '修飾', desc: 'ベクトル矢印' },
+      { cmd: '\\hat', snippet: '\\hat{$0}', kind: 'math', tag: '修飾', desc: 'ハット記号（単位ベクトル等）' },
+      { cmd: '\\bar', snippet: '\\bar{$0}', kind: 'math', tag: '修飾', desc: 'バー記号（平均値等）' },
+      { cmd: '\\overline', snippet: '\\overline{$0}', kind: 'math', tag: '修飾', desc: '長い上線' },
+      { cmd: '\\tilde', snippet: '\\tilde{$0}', kind: 'math', tag: '修飾', desc: 'チルダ記号' },
+      { cmd: '\\dot', snippet: '\\dot{$0}', kind: 'math', tag: '修飾', desc: '1階時間微分ドット' },
+      { cmd: '\\ddot', snippet: '\\ddot{$0}', kind: 'math', tag: '修飾', desc: '2階時間微分ドット' },
+      { cmd: '\\partial', snippet: '\\partial', kind: 'math', tag: '記号', desc: '偏微分記号 ∂' },
+      { cmd: '\\nabla', snippet: '\\nabla', kind: 'math', tag: '記号', desc: 'ナブラ ∇' },
+      { cmd: '\\infty', snippet: '\\infty', kind: 'math', tag: '記号', desc: '無限大 ∞' },
+      { cmd: '\\approx', snippet: '\\approx', kind: 'math', tag: '関係', desc: '近似 ≈' },
+      { cmd: '\\equiv', snippet: '\\equiv', kind: 'math', tag: '関係', desc: '恒等・定義 ≡' },
+      { cmd: '\\neq', snippet: '\\neq', kind: 'math', tag: '関係', desc: '等しくない ≠' },
+      { cmd: '\\leq', snippet: '\\leq', kind: 'math', tag: '関係', desc: '以下 ≤' },
+      { cmd: '\\geq', snippet: '\\geq', kind: 'math', tag: '関係', desc: '以上 ≥' },
+      { cmd: '\\ll', snippet: '\\ll', kind: 'math', tag: '関係', desc: '非常に小さい ≪' },
+      { cmd: '\\gg', snippet: '\\gg', kind: 'math', tag: '関係', desc: '非常に大きい ≫' },
+      { cmd: '\\propto', snippet: '\\propto', kind: 'math', tag: '関係', desc: '比例 ∝' },
+      { cmd: '\\sim', snippet: '\\sim', kind: 'math', tag: '関係', desc: 'オーダー・相似 ∼' },
+      { cmd: '\\simeq', snippet: '\\simeq', kind: 'math', tag: '関係', desc: '漸近等号 ≃' },
+      { cmd: '\\pm', snippet: '\\pm', kind: 'math', tag: '演算', desc: 'プラスマイナス ±' },
+      { cmd: '\\mp', snippet: '\\mp', kind: 'math', tag: '演算', desc: 'マイナスプラス ∓' },
+      { cmd: '\\times', snippet: '\\times', kind: 'math', tag: '演算', desc: '外積・乗算 ×' },
+      { cmd: '\\cdot', snippet: '\\cdot', kind: 'math', tag: '演算', desc: '内積・中点 ·' },
+      { cmd: '\\to', snippet: '\\to', kind: 'math', tag: '矢印', desc: '右矢印 →' },
+      { cmd: '\\Rightarrow', snippet: '\\Rightarrow', kind: 'math', tag: '矢印', desc: 'ならば ⇒' },
+      { cmd: '\\Leftrightarrow', snippet: '\\Leftrightarrow', kind: 'math', tag: '矢印', desc: '同値 ⇔' },
+      { cmd: '\\iff', snippet: '\\iff', kind: 'math', tag: '矢印', desc: '同値（余白付き） ⟺' },
+      { cmd: '\\in', snippet: '\\in', kind: 'math', tag: '集合', desc: '属する ∈' },
+      { cmd: '\\notin', snippet: '\\notin', kind: 'math', tag: '集合', desc: '属さない ∉' },
+      { cmd: '\\subset', snippet: '\\subset', kind: 'math', tag: '集合', desc: '部分集合 ⊂' },
+      { cmd: '\\subseteq', snippet: '\\subseteq', kind: 'math', tag: '集合', desc: '部分集合（等号含） ⊆' },
+      { cmd: '\\forall', snippet: '\\forall', kind: 'math', tag: '論理', desc: '任意の ∀' },
+      { cmd: '\\exists', snippet: '\\exists', kind: 'math', tag: '論理', desc: '存在する ∃' },
+      { cmd: '\\quad', snippet: '\\quad', kind: 'math', tag: '余白', desc: '1em 空白' },
+      { cmd: '\\qquad', snippet: '\\qquad', kind: 'math', tag: '余白', desc: '2em 空白' },
+      { cmd: '\\nonumber', snippet: '\\nonumber', kind: 'math', tag: '数式', desc: 'この行の式番号を省略' },
+      { cmd: '\\tag', snippet: '\\tag{$0}', kind: 'math', tag: '数式', desc: '任意の式番号を指定' },
+      { cmd: '\\sin', snippet: '\\sin', kind: 'math', tag: '関数', desc: '正弦 sin' },
+      { cmd: '\\cos', snippet: '\\cos', kind: 'math', tag: '関数', desc: '余弦 cos' },
+      { cmd: '\\tan', snippet: '\\tan', kind: 'math', tag: '関数', desc: '正接 tan' },
+      { cmd: '\\exp', snippet: '\\exp', kind: 'math', tag: '関数', desc: '指数関数 exp' },
+      { cmd: '\\ln', snippet: '\\ln', kind: 'math', tag: '関数', desc: '自然対数 ln' },
+      { cmd: '\\log', snippet: '\\log', kind: 'math', tag: '関数', desc: '対数 log' }
+    ];
+
+    // MathCore.SYM からギリシャ文字・記号を自動統合
+    const seenCmds = new Set(BASE_CMDS.map(c => c.cmd));
+    if (typeof MathCore !== 'undefined' && MathCore.SYM) {
+      for (const [k, info] of Object.entries(MathCore.SYM)) {
+        const name = '\\' + k;
+        if (!/^[a-zA-Z]+$/.test(k) || seenCmds.has(name)) continue;
+        seenCmds.add(name);
+        const symChar = typeof info === 'string' ? info : (info && (info.v || info.c || info.ch)) || '';
+        BASE_CMDS.push({ cmd: name, snippet: name, kind: 'math', tag: '記号', desc: symChar ? `記号 ${symChar}` : '数式記号' });
+      }
+    }
+
+    const ENVS = [
+      { name: 'equation', desc: '番号付き数式', body: '  $0' },
+      { name: 'equation*', desc: '番号なし数式', body: '  $0' },
+      { name: 'align', desc: '複数行揃え数式（番号付き）', body: '  $0' },
+      { name: 'align*', desc: '複数行揃え数式（番号なし）', body: '  $0' },
+      { name: 'gather', desc: '複数行中央揃え数式', body: '  $0' },
+      { name: 'gather*', desc: '複数行中央揃え数式（番号なし）', body: '  $0' },
+      { name: 'split', desc: 'equation 内の複数行分割', body: '  $0' },
+      { name: 'subequations', desc: '枝番号付き数式グループ', body: '  $0' },
+      { name: 'cases', desc: '場合分け', body: '  $0 & \\\\\n   & ' },
+      { name: 'pmatrix', desc: '丸括弧行列 ( )', body: '  $0 & \\\\\n   & ' },
+      { name: 'bmatrix', desc: '角括弧行列 [ ]', body: '  $0 & \\\\\n   & ' },
+      { name: 'vmatrix', desc: '行列式 | |', body: '  $0 & \\\\\n   & ' },
+      { name: 'matrix', desc: '括弧なし行列', body: '  $0 & \\\\\n   & ' },
+      { name: 'figure', desc: '図フロート', opts: '[htbp]', body: '  \\centering\n  $0\n  \\caption{}\n  \\label{fig:}' },
+      { name: 'table', desc: '表フロート', opts: '[htbp]', body: '  \\centering\n  \\caption{}\n  \\label{tab:}\n  $0' },
+      { name: 'tabular', desc: '表本体', opts: '{lcc}', body: '  \\toprule\n  $0 \\\\\n  \\midrule\n  \\bottomrule' },
+      { name: 'itemize', desc: '箇条書き（黒丸）', body: '  \\item $0' },
+      { name: 'enumerate', desc: '番号付きリスト', body: '  \\item $0' },
+      { name: 'description', desc: '定義リスト', body: '  \\item[$0] ' },
+      { name: 'center', desc: '中央揃えブロック', body: '  $0' },
+      { name: 'quote', desc: '引用ブロック', body: '  $0' },
+      { name: 'abstract', desc: '要旨（アブストラクト）', body: '  $0' },
+      { name: 'theorem', desc: '定理環境', body: '  $0' },
+      { name: 'lemma', desc: '補題環境', body: '  $0' },
+      { name: 'proposition', desc: '命題環境', body: '  $0' },
+      { name: 'corollary', desc: '系環境', body: '  $0' },
+      { name: 'definition', desc: '定義環境', body: '  $0' },
+      { name: 'proof', desc: '証明環境', body: '  $0' },
+      { name: 'remark', desc: '注意・補足環境', body: '  $0' },
+      { name: 'example', desc: '例・例題環境', body: '  $0' },
+      { name: 'tikzpicture', desc: 'TikZ 図形描画', body: '  $0' },
+      { name: 'minipage', desc: 'ミニページ', opts: '{0.48\\linewidth}', body: '  $0' },
+      { name: 'verbatim', desc: 'そのまま出力（コード等）', body: '$0' },
+      { name: 'lstlisting', desc: 'ソースコード枠', body: '$0' },
+      { name: 'tcolorbox', desc: '装飾ボックス', body: '  $0' },
+      { name: 'thebibliography', desc: '参考文献リスト', opts: '{9}', body: '  \\bibitem{$0} ' }
+    ];
+
+    // ---------- マッチング・スコア・ハイライト ----------
+    function escHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function scoreMatch(candidate, query) {
+      const c = String(candidate || '');
+      const q = String(query || '').trim();
+      if (!q) return { score: 100, indices: [] };
+      const cl = c.toLowerCase(), ql = q.toLowerCase();
+      if (cl === ql) return { score: 1000, indices: Array.from({ length: c.length }, (_, i) => i) };
+      if (cl.startsWith(ql)) return { score: 850 - c.length * 0.2, indices: Array.from({ length: q.length }, (_, i) => i) };
+      // セパレータ (: / _ - \) 直後の前方一致を優遇（例: "mot" → "eq:motion", "01" → "sections/01.tex"）
+      const segIdx = cl.indexOf(ql);
+      if (segIdx > 0) {
+        const prevCh = cl[segIdx - 1];
+        const bonus = (prevCh === ':' || prevCh === '/' || prevCh === '_' || prevCh === '-' || prevCh === '\\') ? 700 : 520;
+        return { score: bonus - segIdx - c.length * 0.1, indices: Array.from({ length: q.length }, (_, i) => segIdx + i) };
+      }
+      // 部分列ファジーマッチ
+      let qi = 0; const indices = [];
+      for (let ci = 0; ci < cl.length && qi < ql.length; ci++) {
+        if (cl[ci] === ql[qi]) { indices.push(ci); qi++; }
+      }
+      if (qi === ql.length) {
+        const span = indices[indices.length - 1] - indices[0] + 1;
+        return { score: 300 - span - c.length * 0.1, indices };
+      }
+      return null;
+    }
+    function highlightMatch(text, indices) {
+      if (!indices || !indices.length) return escHtml(text);
+      const set = new Set(indices);
+      let out = '', inM = false;
+      for (let i = 0; i < text.length; i++) {
+        const hit = set.has(i);
+        if (hit && !inM) { out += '<mark>'; inM = true; }
+        else if (!hit && inM) { out += '</mark>'; inM = false; }
+        out += escHtml(text[i]);
+      }
+      if (inM) out += '</mark>';
+      return out;
+    }
+
+    // ---------- \input / \include / \subfile 解決用ファイルマップ ----------
+    function buildActiveFileMap() {
+      const map = new Map();
+      if (typeof project !== 'undefined' && project.active && project.files) {
+        for (const [p, f] of project.files.entries()) {
+          if (p === project.currentPath && !project.combinedMode) {
+            map.set(p, Object.assign({}, f, { text: ta.value }));
+          } else {
+            map.set(p, f);
+          }
+        }
+        return map;
+      }
+      // 単一ファイルモード時でも保存済み文書をフォールバック参照可能にする
+      if (typeof loadDocList === 'function') {
+        for (const d of loadDocList()) {
+          if (!d || !d.name) continue;
+          const fname = d.name.endsWith('.tex') ? d.name : (d.name + '.tex');
+          if (!map.has(fname)) map.set(fname, { kind: 'tex', text: d.src || '', _fromDocList: true, _docId: d.id });
+        }
+      }
+      return map;
+    }
+
+    function toRelativeTexPath(targetPath, baseDir, stripTexExt) {
+      const tNorm = normPath(targetPath);
+      const bNorm = normPath(baseDir || '');
+      let rel = tNorm;
+      if (bNorm) {
+        const bSegs = bNorm.split('/').filter(Boolean);
+        const tSegs = tNorm.split('/').filter(Boolean);
+        let common = 0;
+        while (common < bSegs.length && common < tSegs.length && bSegs[common] === tSegs[common]) common++;
+        const ups = Array(bSegs.length - common).fill('..');
+        rel = ups.concat(tSegs.slice(common)).join('/');
+      }
+      if (stripTexExt && /\.tex$/i.test(rel)) rel = rel.slice(0, -4);
+      return rel;
+    }
+
+    // ---------- \label 収集（現在のファイル + \input / \include / \subfile 再帰 + プロジェクト内） ----------
+    function inferLabelKind(key, envStack, lastHeading) {
+      const k = String(key || '').toLowerCase();
+      if (/^(eq|eqn|formula)[:_-]/.test(k)) return '式';
+      if (/^(fig|figure|img|pic|tikz)[:_-]/.test(k)) return '図';
+      if (/^(tab|tbl|table)[:_-]/.test(k)) return '表';
+      if (/^(sec|subsec|ssec|sect)[:_-]/.test(k)) return '節';
+      if (/^(ch|chap|chapter)[:_-]/.test(k)) return '章';
+      if (/^(thm|theorem)[:_-]/.test(k)) return '定理';
+      if (/^(lem|lemma)[:_-]/.test(k)) return '補題';
+      if (/^(prop|proposition)[:_-]/.test(k)) return '命題';
+      if (/^(def|defn|definition)[:_-]/.test(k)) return '定義';
+      if (/^(cor|corollary)[:_-]/.test(k)) return '系';
+      if (/^(ex|exam|example)[:_-]/.test(k)) return '例';
+      if (/^(app|appx|appendix)[:_-]/.test(k)) return '付録';
+      const topEnv = envStack.length ? envStack[envStack.length - 1].replace(/\*$/, '') : '';
+      if (/^(equation|align|gather|multline|flalign|alignat|subequations)$/.test(topEnv)) return '式';
+      if (/^(figure|wrapfigure|subfigure)$/.test(topEnv)) return '図';
+      if (/^(table|longtable|tabular)$/.test(topEnv)) return '表';
+      if (topEnv === 'theorem') return '定理';
+      if (topEnv === 'lemma') return '補題';
+      if (topEnv === 'definition') return '定義';
+      if (topEnv === 'proposition') return '命題';
+      if (topEnv === 'corollary') return '系';
+      if (topEnv === 'example') return '例';
+      if (lastHeading) return '節';
+      return 'ラベル';
+    }
+
+    function extractLabelsFromText(text, sourceFile, viaInput, outList) {
+      const lines = String(text || '').split('\n');
+      const envStack = [];
+      let lastCaption = '';
+      let lastHeading = '';
+      let lastHeadingLine = -99;
+      let lastCaptionLine = -99;
+      for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i];
+        const pct = findUnescapedPercent(raw);
+        const code = pct >= 0 ? raw.slice(0, pct) : raw;
+        if (!code.trim()) continue;
+
+        // 環境スタック追跡
+        const envRe = /\\(begin|end)\s*\{([^}]+)\}/g;
+        let em;
+        while ((em = envRe.exec(code))) {
+          if (em[1] === 'begin') envStack.push(em[2].trim());
+          else {
+            const idx = envStack.lastIndexOf(em[2].trim());
+            if (idx >= 0) envStack.splice(idx, 1);
+          }
+        }
+        // 見出し・キャプション追跡
+        const hm = /\\(?:chapter|section|subsection|subsubsection|paragraph)\*?(?:\[[^\]]*\])?\{([^{}]{1,80})\}/.exec(code);
+        if (hm) { lastHeading = hm[1].trim(); lastHeadingLine = i; }
+        const cm = /\\caption\*?(?:\[[^\]]*\])?\{([^{}]{1,80})\}/.exec(code);
+        if (cm) { lastCaption = cm[1].trim(); lastCaptionLine = i; }
+
+        // \label{...} 抽出
+        const lbRe = /\\label\s*\{([^}]+)\}/g;
+        let lm;
+        while ((lm = lbRe.exec(code))) {
+          const key = lm[1].trim();
+          if (!key) continue;
+          let preview = '';
+          if (Math.abs(i - lastCaptionLine) <= 3 && lastCaption) preview = lastCaption;
+          else if (Math.abs(i - lastHeadingLine) <= 2 && lastHeading) preview = lastHeading;
+          else {
+            // 同じ行・直後行の数式またはテキストをプレビューに
+            const stripped = code.replace(/\\label\s*\{[^}]+\}/g, '').replace(/\\begin\{[^}]+\}/g, '').trim();
+            if (stripped) preview = stripped;
+            else if (i + 1 < lines.length) {
+              const nl = lines[i + 1];
+              const np = findUnescapedPercent(nl);
+              preview = (np >= 0 ? nl.slice(0, np) : nl).trim();
+            }
+          }
+          preview = preview.replace(/\s+/g, ' ').slice(0, 56);
+          const kind = inferLabelKind(key, envStack, (i - lastHeadingLine <= 2) ? lastHeading : '');
+          outList.push({
+            key,
+            kind,
+            preview,
+            file: sourceFile,
+            line: i + 1,
+            viaInput
+          });
+        }
+      }
+    }
+
+    function extractInputTargets(text) {
+      const targets = [];
+      const lines = String(text || '').split('\n');
+      for (const raw of lines) {
+        const pct = findUnescapedPercent(raw);
+        const code = pct >= 0 ? raw.slice(0, pct) : raw;
+        const re = /\\(?:input|include|subfile)\s*\{([^}]+)\}/g;
+        let m;
+        while ((m = re.exec(code))) {
+          const t = m[1].trim();
+          if (t) targets.push(t);
+        }
+      }
+      return targets;
+    }
+
+    function collectAllLabels() {
+      const fileMap = buildActiveFileMap();
+      const mainPath = (typeof project !== 'undefined' && project.active) ? (project.mainPath || '') : '';
+      const curPath = (typeof project !== 'undefined' && project.active) ? (project.currentPath || mainPath) : '';
+      const visited = new Set();
+      const rawLabels = [];
+
+      function walk(srcText, basePath, displayName, viaInput, depth) {
+        if (depth > 8) return;
+        extractLabelsFromText(srcText, displayName, viaInput, rawLabels);
+        const targets = extractInputTargets(srcText);
+        for (const t of targets) {
+          const resolved = resolveInputPathInMap(basePath, t, fileMap, mainPath);
+          if (!resolved || visited.has(resolved)) continue;
+          const f = fileMap.get(resolved);
+          if (!f || !f.text) continue;
+          visited.add(resolved);
+          walk(f.text, resolved, resolved, true, depth + 1);
+        }
+      }
+
+      // 1. 現在編集中のファイルとその \input / \include / \subfile を再帰探索
+      if (curPath) visited.add(curPath);
+      walk(ta.value, curPath, curPath ? `${curPath}（編集中）` : '現在のファイル', false, 0);
+
+      // 2. プロジェクトモードでサブファイルを編集中の場合、main.tex からの \input ツリーも再帰探索
+      if (typeof project !== 'undefined' && project.active && mainPath && !visited.has(mainPath) && fileMap.has(mainPath)) {
+        visited.add(mainPath);
+        const mf = fileMap.get(mainPath);
+        if (mf && mf.text) walk(mf.text, mainPath, mainPath, true, 0);
+      }
+
+      // 3. プロジェクト内のその他未探索 .tex ファイルからも収集
+      if (typeof project !== 'undefined' && project.active) {
+        for (const [p, f] of fileMap.entries()) {
+          if (visited.has(p) || !f || f.kind !== 'tex' || !f.text) continue;
+          visited.add(p);
+          walk(f.text, p, p, true, 0);
+        }
+      }
+
+      // 重複キーは優先度順（編集中 → input 経由 → その他）で1件に統合
+      const dedup = [];
+      const seen = new Set();
+      for (const item of rawLabels) {
+        if (seen.has(item.key)) continue;
+        seen.add(item.key);
+        dedup.push(item);
+      }
+      return dedup;
+    }
+
+    // ---------- ユーザー定義マクロの動的収集 ----------
+    function collectCustomMacros() {
+      const buf = ta.value + '\n' + (typeof collectAllMacroSources === 'function' ? collectAllMacroSources(meta && meta.preamble) : '');
+      const macros = new Map();
+      const re = /\\(?:re)?newcommand\*?\s*\{\\([a-zA-Z@]+)\}(?:\[(\d+)\])?/g;
+      let m;
+      while ((m = re.exec(buf))) {
+        const name = '\\' + m[1];
+        const argc = parseInt(m[2] || '0', 10);
+        if (!macros.has(name)) {
+          let snip = name;
+          if (argc >= 1) snip += '{$0}' + '{}'.repeat(argc - 1);
+          macros.set(name, { cmd: name, snippet: snip, kind: 'macro', tag: 'マクロ', desc: argc ? `ユーザー定義マクロ（引数 ${argc}）` : 'ユーザー定義マクロ' });
+        }
+      }
+      const opRe = /\\DeclareMathOperator\*?\s*\{\\([a-zA-Z@]+)\}\s*\{([^}]*)\}/g;
+      while ((m = opRe.exec(buf))) {
+        const name = '\\' + m[1];
+        if (!macros.has(name)) {
+          macros.set(name, { cmd: name, snippet: name, kind: 'macro', tag: '演算子', desc: `演算子定義: ${m[2]}` });
+        }
+      }
+      return [...macros.values()];
+    }
+
+    // ---------- 文献キー収集（\cite 用） ----------
+    function collectCiteKeys() {
+      const map = new Map();
+      const addBib = (bibText, srcName) => {
+        if (!bibText) return;
+        if (typeof DocModel !== 'undefined' && DocModel.extractBibKeys) {
+          const obj = DocModel.extractBibKeys(bibText);
+          for (const [k, v] of Object.entries(obj || {})) {
+            if (!map.has(k)) map.set(k, { key: k, desc: typeof v === 'string' ? v : ((v && (v.title || v.raw || v.author)) || ''), file: srcName });
+          }
+        }
+        const re = /\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}([^\n]*)/g;
+        let m;
+        while ((m = re.exec(bibText))) {
+          const k = m[1].trim();
+          if (k && !map.has(k)) map.set(k, { key: k, desc: m[2].trim().slice(0, 60), file: srcName });
+        }
+      };
+      addBib(ta.value, '現在のファイル');
+      if (typeof project !== 'undefined' && project.active) {
+        for (const [p, f] of project.files.entries()) {
+          if (f && f.text && (/\.(bib|tex)$/i.test(p))) addBib(f.text, p);
+        }
+      }
+      return [...map.values()];
+    }
+
+    // ---------- 未閉じ \begin{...} の推定（\end{...} 候補用） ----------
+    function getOpenEnvStack(textBefore) {
+      const stack = [];
+      const lines = textBefore.split('\n');
+      for (const raw of lines) {
+        const pct = findUnescapedPercent(raw);
+        const code = pct >= 0 ? raw.slice(0, pct) : raw;
+        const re = /\\(begin|end)\s*\{([^}]+)\}/g;
+        let m;
+        while ((m = re.exec(code))) {
+          if (m[1] === 'begin') stack.push(m[2].trim());
+          else {
+            const idx = stack.lastIndexOf(m[2].trim());
+            if (idx >= 0) stack.splice(idx, 1);
+          }
+        }
+      }
+      return stack;
+    }
+
+    // ---------- カーソル文脈解析 ----------
+    function detectContext(manual) {
+      const pos = ta.selectionStart;
+      if (pos !== ta.selectionEnd) return null;
+      const before = ta.value.slice(0, pos);
+      const lineStart = before.lastIndexOf('\n') + 1;
+      const curLine = before.slice(lineStart);
+      // コメント行（エスケープされていない % 以降）なら自動補完しない
+      const pct = findUnescapedPercent(curLine);
+      if (pct >= 0) return null;
+
+      // 1. \ref / \eqref / \pageref / \autoref / \cref / \Cref / \nameref / \vref / \hyperref[...]
+      let m = curLine.match(/\\(?:eq|page|auto|c|C|name|v|sub)?ref\*?\s*\{([^{}]*)$/);
+      if (m) {
+        const fullArg = m[1];
+        const comma = fullArg.lastIndexOf(',');
+        const q = comma >= 0 ? fullArg.slice(comma + 1).trimStart() : fullArg;
+        const replaceStart = pos - q.length;
+        return { type: 'ref', query: q, start: replaceStart, end: pos, closeChar: comma < 0 ? '}' : '' };
+      }
+      m = curLine.match(/\\hyperref\s*\[([^\[\]]*)$/);
+      if (m) {
+        return { type: 'ref', query: m[1], start: pos - m[1].length, end: pos, closeChar: ']' };
+      }
+
+      // 2. \input / \include / \subfile
+      m = curLine.match(/\\(input|include|subfile)\s*\{([^{}]*)$/);
+      if (m) {
+        return { type: 'input', cmd: m[1], query: m[2], start: pos - m[2].length, end: pos, closeChar: '}' };
+      }
+
+      // 3. \includegraphics[...]{...}
+      m = curLine.match(/\\includegraphics\*?(?:\[[^\]]*\])?\s*\{([^{}]*)$/);
+      if (m) {
+        return { type: 'image', query: m[1], start: pos - m[1].length, end: pos, closeChar: '}' };
+      }
+
+      // 4. \cite / \citep / \citet / \autocite
+      m = curLine.match(/\\(?:auto|foot|text|super|parenc|c)ite[pt]?\*?(?:\[[^\]]*\])?\s*\{([^{}]*)$/);
+      if (m) {
+        const fullArg = m[1];
+        const comma = fullArg.lastIndexOf(',');
+        const q = comma >= 0 ? fullArg.slice(comma + 1).trimStart() : fullArg;
+        return { type: 'cite', query: q, start: pos - q.length, end: pos, closeChar: comma < 0 ? '}' : '' };
+      }
+
+      // 5. \begin{...} / \end{...}
+      m = curLine.match(/\\(begin|end)\s*\{([a-zA-Z0-9*]*)$/);
+      if (m) {
+        return { type: 'env', envMode: m[1], query: m[2], start: pos - m[2].length, end: pos, closeChar: '}' };
+      }
+
+      // 6. 一般 LaTeX コマンド (\...)
+      m = curLine.match(/(?:^|[^\\])(\\[a-zA-Z@*]*)$/);
+      if (m) {
+        const token = m[1];
+        if (!manual && token.length < 2) return null; // 自動表示は \ + 1文字以上、手動(Ctrl+Space)は \ のみでも可
+        return { type: 'cmd', query: token, start: pos - token.length, end: pos };
+      }
+
+      if (manual) {
+        return { type: 'cmd', query: '', start: pos, end: pos };
+      }
+      return null;
+    }
+
+    // ---------- 候補リスト構築 ----------
+    function buildCandidates(ctx) {
+      const list = [];
+      if (ctx.type === 'ref') {
+        const labels = collectAllLabels();
+        for (const lb of labels) {
+          const hit = scoreMatch(lb.key, ctx.query);
+          const prevHit = (!hit && ctx.query && lb.preview) ? scoreMatch(lb.preview, ctx.query) : null;
+          if (!hit && !prevHit) continue;
+          const sc = (hit ? hit.score : prevHit.score * 0.45) + (lb.viaInput ? 0 : 12);
+          list.push({
+            score: sc,
+            tag: lb.kind,
+            tagCls: 't-label',
+            labelHtml: hit ? highlightMatch(lb.key, hit.indices) : escHtml(lb.key),
+            srcBadge: `${lb.file}:${lb.line}`,
+            sub: lb.preview || (lb.viaInput ? '\\input 経由で読み込まれたラベル' : '現在のファイルのラベル'),
+            insertText: lb.key,
+            closeChar: ctx.closeChar
+          });
+        }
+        list.sort((a, b) => b.score - a.score);
+        return { title: '🏷 ラベル候補（\\input 内を含む）', empty: '一致する \\label が見つかりません（\\input 先も含めて検索済み）', items: list.slice(0, 40) };
+      }
+
+      if (ctx.type === 'input') {
+        const fileMap = buildActiveFileMap();
+        const isProj = typeof project !== 'undefined' && project.active;
+        const baseDir = isProj ? dirOf(project.mainPath || project.currentPath || '') : '';
+        const stripExt = ctx.cmd === 'include' || ctx.cmd === 'input' || ctx.cmd === 'subfile';
+        for (const [p, f] of fileMap.entries()) {
+          if (!f || (f.kind !== 'tex' && !(f.kind === 'code' && /\.(tex|ltx|tikz|sty)$/i.test(p)))) continue;
+          if (isProj && p === project.currentPath) continue;
+          if (!isProj && f._docId && typeof curDocId !== 'undefined' && f._docId === curDocId) continue;
+          const rel = toRelativeTexPath(p, baseDir, stripExt);
+          const hit = scoreMatch(rel, ctx.query) || scoreMatch(p, ctx.query);
+          if (!hit) continue;
+          const snippet = String(f.text || '').split('\n').map(l => l.trim()).find(l => l && !l.startsWith('%')) || '（空のファイル）';
+          list.push({
+            score: hit.score,
+            tag: f._fromDocList ? '保存文書' : 'TeX',
+            tagCls: 't-file',
+            labelHtml: highlightMatch(rel, scoreMatch(rel, ctx.query)?.indices || []),
+            srcBadge: p !== rel ? p : '',
+            sub: snippet.slice(0, 64),
+            insertText: rel,
+            closeChar: ctx.closeChar
+          });
+        }
+        list.sort((a, b) => b.score - a.score);
+        return { title: `📄 ファイル候補（\\${ctx.cmd}）`, empty: '読み込める .tex ファイルが見つかりません（プロジェクト ZIP/GitHub から追加できます）', items: list.slice(0, 40) };
+      }
+
+      if (ctx.type === 'image') {
+        const fileMap = buildActiveFileMap();
+        const baseDir = (typeof project !== 'undefined' && project.active) ? dirOf(project.mainPath || project.currentPath || '') : '';
+        for (const [p, f] of fileMap.entries()) {
+          if (!f || f.kind !== 'image') continue;
+          const rel = toRelativeTexPath(p, baseDir, false);
+          const hit = scoreMatch(rel, ctx.query) || scoreMatch(p, ctx.query);
+          if (!hit) continue;
+          list.push({
+            score: hit.score,
+            tag: '画像',
+            tagCls: 't-img',
+            labelHtml: highlightMatch(rel, scoreMatch(rel, ctx.query)?.indices || []),
+            srcBadge: p !== rel ? p : '',
+            sub: 'プロジェクト内の画像ファイル',
+            insertText: rel,
+            closeChar: ctx.closeChar
+          });
+        }
+        list.sort((a, b) => b.score - a.score);
+        return { title: '🖼 画像ファイル候補', empty: 'プロジェクト内に画像ファイルがありません', items: list.slice(0, 30) };
+      }
+
+      if (ctx.type === 'cite') {
+        const cites = collectCiteKeys();
+        for (const c of cites) {
+          const hit = scoreMatch(c.key, ctx.query);
+          if (!hit) continue;
+          list.push({
+            score: hit.score,
+            tag: '文献',
+            tagCls: 't-cite',
+            labelHtml: highlightMatch(c.key, hit.indices),
+            srcBadge: c.file,
+            sub: c.desc || '参考文献キー',
+            insertText: c.key,
+            closeChar: ctx.closeChar
+          });
+        }
+        list.sort((a, b) => b.score - a.score);
+        return { title: '📚 文献キー候補（\\cite）', empty: '一致する参考文献キーが見つかりません', items: list.slice(0, 30) };
+      }
+
+      if (ctx.type === 'env') {
+        const openStack = ctx.envMode === 'end' ? getOpenEnvStack(ta.value.slice(0, ctx.start)) : [];
+        const topOpen = openStack.length ? openStack[openStack.length - 1] : '';
+        const envList = ENVS.slice();
+        for (const openName of [...new Set(openStack)].reverse()) {
+          if (!envList.some(e => e.name === openName)) envList.unshift({ name: openName, desc: '現在開いている環境', body: '  $0' });
+        }
+        const afterCh = ta.value[ctx.end] || '';
+        const hasCloseBrace = afterCh === '}';
+        for (const ev of envList) {
+          const hit = scoreMatch(ev.name, ctx.query);
+          if (!hit) continue;
+          const isTop = ctx.envMode === 'end' && ev.name === topOpen;
+          let snippet = ev.name;
+          let closeChar = ctx.closeChar;
+          if (ctx.envMode === 'begin' && !hasCloseBrace) {
+            snippet = ev.name + '}' + (ev.opts || '') + '\n' + (ev.body || '  $0') + '\n\\end{' + ev.name + '}';
+            closeChar = '';
+          }
+          list.push({
+            score: hit.score + (isTop ? 500 : 0),
+            tag: isTop ? '未閉じ' : '環境',
+            tagCls: 't-env',
+            labelHtml: highlightMatch(ev.name, hit.indices),
+            srcBadge: ctx.envMode === 'begin' && !hasCloseBrace ? '+ \\end 自動挿入' : '',
+            sub: ev.desc,
+            snippet,
+            closeChar
+          });
+        }
+        list.sort((a, b) => b.score - a.score);
+        return { title: `📦 環境候補（\\${ctx.envMode}）`, empty: '一致する環境がありません', items: list.slice(0, 35) };
+      }
+
+      // 一般 LaTeX コマンド + ユーザー定義マクロ
+      const allCmds = [...collectCustomMacros(), ...BASE_CMDS];
+      const seen = new Set();
+      for (const c of allCmds) {
+        if (seen.has(c.cmd)) continue;
+        seen.add(c.cmd);
+        const qNoSlash = ctx.query.startsWith('\\') ? ctx.query.slice(1) : ctx.query;
+        const cNoSlash = c.cmd.startsWith('\\') ? c.cmd.slice(1) : c.cmd;
+        const hit = scoreMatch(cNoSlash, qNoSlash);
+        if (!hit) continue;
+        const offsetIndices = hit.indices.map(i => i + (c.cmd.startsWith('\\') ? 1 : 0));
+        list.push({
+          score: hit.score + (c.kind === 'macro' ? 35 : 0),
+          tag: c.tag || 'コマンド',
+          tagCls: c.kind === 'math' ? 't-math' : c.kind === 'env' ? 't-env' : c.kind === 'macro' ? 't-macro' : 't-cmd',
+          labelHtml: highlightMatch(c.cmd, offsetIndices),
+          srcBadge: '',
+          sub: c.desc,
+          snippet: c.snippet || c.cmd,
+          chain: !!c.chain
+        });
+      }
+      list.sort((a, b) => b.score - a.score);
+      return { title: '✨ LaTeX コード候補', empty: '一致するコマンドがありません', items: list.slice(0, 40) };
+    }
+
+    // ---------- キャレット座標の計測（ミラー div） ----------
+    const mirror = document.createElement('div');
+    mirror.setAttribute('aria-hidden', 'true');
+    Object.assign(mirror.style, {
+      position: 'fixed', top: '-9999px', left: '-9999px', visibility: 'hidden',
+      pointerEvents: 'none', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'normal',
+      boxSizing: 'border-box', overflow: 'hidden'
+    });
+    document.body.appendChild(mirror);
+
+    function getCaretCoords(pos) {
+      const cs = getComputedStyle(ta);
+      const props = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'tabSize'];
+      for (const p of props) mirror.style[p] = cs[p];
+      mirror.style.width = ta.clientWidth + 'px';
+      mirror.textContent = ta.value.slice(0, pos);
+      const span = document.createElement('span');
+      span.textContent = '\u200b';
+      mirror.appendChild(span);
+      const taRect = ta.getBoundingClientRect();
+      const x = taRect.left + span.offsetLeft - ta.scrollLeft;
+      const y = taRect.top + span.offsetTop - ta.scrollTop;
+      const lh = span.offsetHeight || parseFloat(cs.lineHeight) || 22;
+      return { x, y, lh };
+    }
+
+    function positionPopup() {
+      if (!acState.open) return;
+      const c = getCaretCoords(ta.selectionStart);
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const pw = Math.min(440, vw - 20);
+      const ph = Math.min(pop.offsetHeight || 260, 310);
+      let left = Math.max(10, Math.min(c.x, vw - pw - 10));
+      let top = c.y + c.lh + 4;
+      if (top + ph > vh - 10 && c.y - ph - 4 > 10) {
+        top = c.y - ph - 4;
+      } else {
+        top = Math.max(10, Math.min(top, vh - ph - 10));
+      }
+      pop.style.left = Math.round(left) + 'px';
+      pop.style.top = Math.round(top) + 'px';
+    }
+
+    // ---------- 描画・確定・クローズ ----------
+    function render(metaInfo) {
+      pop.replaceChildren();
+      const head = mk('div', 'src-ac-h');
+      head.append(
+        mk('b', '', metaInfo.title),
+        mk('span', 'src-ac-cnt', `${acState.items.length}件`),
+        mk('span', 'src-ac-hint', '↑↓ 選択・Tab/Enter 確定・Esc 閉じる')
+      );
+      pop.appendChild(head);
+
+      const listEl = mk('div', 'src-ac-list');
+      if (!acState.items.length) {
+        listEl.appendChild(mk('div', 'src-ac-empty', metaInfo.empty));
+      } else {
+        acState.items.forEach((it, i) => {
+          const row = mk('div', 'src-ac-item' + (i === acState.idx ? ' on' : ''));
+          row.setAttribute('role', 'option');
+          row.setAttribute('aria-selected', i === acState.idx ? 'true' : 'false');
+          const tag = mk('span', 'src-ac-tag ' + (it.tagCls || 't-cmd'), it.tag || '');
+          const body = mk('div', 'src-ac-body');
+          const top = mk('div', 'src-ac-top');
+          const main = mk('span', 'src-ac-main');
+          main.innerHTML = it.labelHtml;
+          top.appendChild(main);
+          if (it.srcBadge) top.appendChild(mk('span', 'src-ac-src', it.srcBadge));
+          body.appendChild(top);
+          if (it.sub) body.appendChild(mk('div', 'src-ac-sub', it.sub));
+          row.append(tag, body);
+          row.addEventListener('mousedown', e => {
+            e.preventDefault();
+            acState.idx = i;
+            acceptCurrent();
+          });
+          listEl.appendChild(row);
+        });
+      }
+      pop.appendChild(listEl);
+      pop.hidden = false;
+      acState.open = true;
+      positionPopup();
+      scrollActiveIntoView();
+    }
+
+    function scrollActiveIntoView() {
+      const cur = pop.querySelector('.src-ac-item.on');
+      if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+    }
+
+    function setActive(newIdx) {
+      if (!acState.items.length) return;
+      acState.idx = (newIdx + acState.items.length) % acState.items.length;
+      const rows = pop.querySelectorAll('.src-ac-item');
+      rows.forEach((r, i) => {
+        const on = i === acState.idx;
+        r.classList.toggle('on', on);
+        r.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      scrollActiveIntoView();
+    }
+
+    function close() {
+      if (!acState.open) return;
+      acState.open = false;
+      acState.items = [];
+      acState.ctx = null;
+      pop.hidden = true;
+    }
+
+    function acceptCurrent() {
+      const it = acState.items[acState.idx];
+      const ctx = acState.ctx;
+      if (!it || !ctx) { close(); return; }
+      let raw = it.snippet != null ? it.snippet : (it.insertText || '');
+      const closeCh = it.closeChar || '';
+      const afterNext = ta.value[ctx.end] || '';
+      let movePastClose = false;
+      if (closeCh) {
+        if (afterNext === closeCh) movePastClose = true;
+        else raw += closeCh;
+      }
+      const caretOffset = raw.indexOf('$0');
+      const finalText = caretOffset >= 0 ? raw.replace('$0', '') : raw;
+      const newCaret = caretOffset >= 0
+        ? ctx.start + caretOffset
+        : ctx.start + finalText.length + (movePastClose ? 1 : 0);
+
+      close();
+      taReplace(ctx.start, ctx.end, finalText);
+      ta.setSelectionRange(newCaret, newCaret);
+      refreshHighlight();
+      if (it.chain) {
+        setTimeout(() => update(true), 0);
+      }
+    }
+
+    function update(manual) {
+      if (acState.composing) return;
+      if (!manual && settings.srcAc === false) { close(); return; }
+      if (document.activeElement !== ta && !manual) { close(); return; }
+      const ctx = detectContext(manual);
+      if (!ctx) { close(); return; }
+      const res = buildCandidates(ctx);
+      if (!manual && !res.items.length) { close(); return; }
+      acState.ctx = ctx;
+      acState.items = res.items;
+      acState.idx = 0;
+      render(res);
+    }
+
+    ta.addEventListener('compositionstart', () => { acState.composing = true; close(); });
+    ta.addEventListener('compositionend', () => { acState.composing = false; update(false); });
+    ta.addEventListener('input', () => update(false));
+    ta.addEventListener('click', () => { if (acState.open) update(false); });
+    ta.addEventListener('scroll', () => { if (acState.open) positionPopup(); });
+    ta.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== ta) close(); }, 120); });
+    window.addEventListener('resize', () => { if (acState.open) positionPopup(); });
+
+    srcAcCtrl = {
+      update,
+      close,
+      handleKeyDown(e) {
+        if (acState.composing) return false;
+        // Ctrl+Space または Alt+/ で手動サジェスト表示
+        if ((e.ctrlKey && e.code === 'Space') || (e.altKey && e.key === '/')) {
+          e.preventDefault();
+          update(true);
+          return true;
+        }
+        if (!acState.open) return false;
+        if (e.key === 'ArrowDown') { e.preventDefault(); setActive(acState.idx + 1); return true; }
+        if (e.key === 'ArrowUp') { e.preventDefault(); setActive(acState.idx - 1); return true; }
+        if (e.key === 'Escape') { e.preventDefault(); close(); return true; }
+        if ((e.key === 'Enter' || e.key === 'Tab') && acState.items.length) {
+          e.preventDefault();
+          acceptCurrent();
+          return true;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          setTimeout(() => update(false), 0);
+        }
+        return false;
+      }
+    };
+  })();
+
   /* ---------------- 保存・状態 ---------------- */
   let saveT = 0;
   function markDirty() { $('#stSave').textContent = '…'; }
@@ -11345,6 +14239,11 @@ const TikzEditor = (() => {
   const initial = saved.src != null ? saved.src : SAMPLE;
   loadTex(initial);
   setView(window.innerWidth <= 860 && settings.view === 'split' ? 'edit' : settings.view);
+  if (typeof TeXLiveSplice !== 'undefined' && !isViewingNonTex() && (ta.value || '').trim()) {
+    const startSplice = () => setTimeout(() => TeXLiveSplice.setActive(true, { autoWhole: true, silentOnNetworkErr: true }), 400);
+    if (document.readyState === 'complete') startSplice();
+    else window.addEventListener('load', startSplice, { once: true });
+  }
   $('#stSave').textContent = saved.src != null ? '✓ 前回の内容を復元しました' : '';
   window.__app = { field, openMath, syncFromWys, loadTex, ta, page, settings };
 })();
