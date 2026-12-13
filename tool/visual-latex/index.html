@@ -8796,10 +8796,13 @@ const TikzEditor = (() => {
     });
     _pageRo.observe(page);
   }
-  function loadTex(tex, keepTa) {
+  function loadTex(tex, keepTa, opts) {
+    const isMainPrev = !!(opts && opts.fromMainPreview) || (typeof project !== 'undefined' && project.active && project.pinMainPreview);
     singleCodeFile.active = false; singleCodeFile.name = ""; singleCodeFile.readOnly = false;
-    ta.readOnly = false;
-    const titleEl = $("#srcPaneTitle"); if (titleEl) titleEl.textContent = "LaTeX";
+    if (!isMainPrev) {
+      ta.readOnly = false;
+      const titleEl = $("#srcPaneTitle"); if (titleEl) titleEl.textContent = "LaTeX";
+    }
     if (typeof DocModel.setCustomEnvs === 'function') {
       const bd0 = DocModel.findUncommented(tex, '\\begin{document}', 0);
       const rawP = bd0 >= 0 ? tex.slice(0, bd0) : '';
@@ -8810,16 +8813,18 @@ const TikzEditor = (() => {
     const macroSrc = (typeof collectAllMacroSources === 'function') ? collectAllMacroSources(doc.preamble) : (doc.preamble || '');
     MathCore.setMacros(DocModel.extractMacros(macroSrc));
     Wys.setGraphicsPaths(DocModel.extractGraphicsPaths(macroSrc));
-    if (typeof syncProjectCurrent === 'function') syncProjectCurrent(tex);
+    if (!isMainPrev && typeof syncProjectCurrent === 'function') syncProjectCurrent(tex);
     if (typeof hist !== 'undefined' && hist.undo && wys.firstChild) hist.push();
     Wys.render(doc, page);
     ranges = doc.blocks.map(b => ({ start: b._s, end: b._e }));
-    if (!keepTa) { ta.value = tex; }
+    if (!keepTa && !isMainPrev) { ta.value = tex; }
     syncPreviewTypography();
     lastLabels = Wys.decorate(page); layoutFootnotes();
     refreshHighlight();
     updateCounts();
-    if (typeof TeXLiveSplice !== "undefined") TeXLiveSplice.onDocChanged(keepTa ? "tex" : "load");
+    if (!opts || !opts.skipSpliceNotify) {
+      if (typeof TeXLiveSplice !== "undefined") TeXLiveSplice.onDocChanged(keepTa ? "tex" : "load");
+    }
   }
   // 編集画面 → LaTeX
   let wysT = 0;
@@ -10883,20 +10888,23 @@ const TikzEditor = (() => {
       sel.appendChild(opt);
     }
   }
-  function renderMainPreview(keepScroll) {
+  function renderMainPreview(keepScroll, forceRender) {
     if (!project.active || !project.mainPath || !project.files.has(project.mainPath)) return;
     const sc = $('#pscroll');
     const prevTop = (keepScroll && sc) ? sc.scrollTop : 0;
     const expanded = expandProjectTex(project.mainPath);
-    project.mainExpandedTex = expanded;
     const mainRaw = (project.files.get(project.mainPath).text || '');
     const bd = DocModel.findUncommented(mainRaw, '\\begin{document}', 0);
     if (bd >= 0) project.mainPreamble = mainRaw.slice(0, bd);
     const hasInputs = /\\(?:input|include|subfile)\s*\{/.test(mainRaw);
     const canWysEdit = project.currentPath === project.mainPath && !hasInputs && !project.editingCodeFile && !project.viewingBinaryFile;
     wys.contentEditable = canWysEdit ? 'true' : 'false';
+    if (!forceRender && project.mainExpandedTex === expanded && wys.childElementCount > 0) {
+      return;
+    }
+    project.mainExpandedTex = expanded;
     const prevEditingCode = project.editingCodeFile, prevViewingBin = project.viewingBinaryFile;
-    loadTex(expanded, true);
+    loadTex(expanded, true, { fromMainPreview: true, skipSpliceNotify: true });
     project.editingCodeFile = prevEditingCode;
     project.viewingBinaryFile = prevViewingBin;
     ta.readOnly = !!prevViewingBin;
@@ -10913,7 +10921,7 @@ const TikzEditor = (() => {
     const bd = DocModel.findUncommented(mainText, '\\begin{document}', 0);
     project.mainPreamble = bd >= 0 ? mainText.slice(0, bd) : '';
     refreshProjectMetadata();
-    if (project.pinMainPreview) renderMainPreview(false);
+    if (project.pinMainPreview) renderMainPreview(false, true);
     else openProjectFile(path, true);
     renderProjectTree();
     updateSrcFileSel();
@@ -11031,7 +11039,8 @@ const TikzEditor = (() => {
           confirmBox('ファイルを削除', `「${p}」をプロジェクトから削除しますか？`, '削除', () => {
             project.files.delete(p);
             if (project.currentPath === p) openProjectFile(project.mainPath, true);
-            else renderProjectTree();
+            else { renderProjectTree(); updateSrcFileSel(); }
+            scheduleSave();
           });
         });
         b.appendChild(del);
@@ -11050,7 +11059,8 @@ const TikzEditor = (() => {
           confirmBox('ファイルを削除', `「${p}」をプロジェクトから削除しますか？`, '削除', () => {
             project.files.delete(p);
             if (project.currentPath === p) openProjectFile(project.mainPath, true);
-            else renderProjectTree();
+            else { renderProjectTree(); updateSrcFileSel(); }
+            scheduleSave();
           });
         });
         b.appendChild(del);
@@ -13607,7 +13617,7 @@ const TikzEditor = (() => {
           }
         }
 
-        if (!busy && active && !lastWholeError) {
+        if (!busy && active && !lastWholeError && !lastNetError && !autoPaused) {
           const unitLabel = selScope.value === 'section' ? 'セクション' : 'ブロック';
           setStat(`キャッシュ ${cachedCount}/${units.length} ${unitLabel}`);
         }
