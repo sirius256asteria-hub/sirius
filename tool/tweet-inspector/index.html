@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tweet Inspector - α Canis Majoris</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Hiragino Kaku Gothic ProN"', '"Noto Sans JP"', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: Inter, "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+    }
+    .mono-num {
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .bit-cell {
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .bit-cell:hover {
+      transform: translateY(-2px);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out;
+    }
+    input[type="date"],
+    input[type="time"],
+    input[type="number"],
+    input[type="text"],
+    select {
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    input[type="date"],
+    input[type="time"] {
+      display: block;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a
+          href="https://sirius.sirius256asteria.workers.dev/tool/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors shrink-0"
+          title="Tool Portal へ戻る"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5"></path>
+            <path d="m12 19-7-7 7-7"></path>
+          </svg>
+          <span class="hidden sm:inline">Tool Portal</span>
+        </a>
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-sky-500/10 dark:bg-sky-400/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="2" x2="12" y2="22"></line>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+              <line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line>
+              <circle cx="12" cy="12" r="2.5"></circle>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Tweet Inspector</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block truncate">X / Twitter 投稿時刻解析 ＆ 予約ツイート引用リンク生成</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <label for="globalTzSelect" class="sr-only">表示タイムゾーン</label>
+        <select
+          id="globalTzSelect"
+          aria-label="表示タイムゾーン"
+          title="表示タイムゾーン（時差）を選択"
+          class="max-w-[150px] sm:max-w-[250px] px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 mono-num transition-colors"
+        ></select>
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors"
+          aria-label="テーマ切替"
+          title="ライト / ダーク切替"
+        >
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Mode Tabs -->
+    <div class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-2 gap-1.5">
+      <button
+        id="tabDecode"
+        type="button"
+        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all bg-sky-600 text-white shadow-sm"
+      >
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <span>URL / ID 時刻解析</span>
+      </button>
+      <button
+        id="tabEncode"
+        type="button"
+        class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+      >
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+        <span>予約ツイート引用リンク生成</span>
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: DECODE ==================== -->
+    <section id="panelDecode" class="space-y-5 animate-fade">
+      <!-- Input Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="tweetInput" class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+            ツイートURL または Snowflake ID
+          </label>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnSampleDecode" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-medium transition-colors">
+              サンプル読込
+            </button>
+            <button id="btnNowDecode" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors">
+              現在時刻で試す
+            </button>
+            <button id="btnPasteDecode" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium transition-colors">
+              貼り付け
+            </button>
+            <button id="btnClearDecode" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 font-medium transition-colors">
+              クリア
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="tweetInput"
+            type="text"
+            placeholder="例: https://x.com/username/status/1234567890123456789 または Snowflake ID"
+            class="flex-1 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm sm:text-base mono-num focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+          />
+          <button
+            id="btnAnalyze"
+            type="button"
+            class="px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-semibold text-sm transition-colors shadow-sm shrink-0"
+          >
+            解析する
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          対応形式：<span class="mono-num">x.com</span>，<span class="mono-num">twitter.com</span>，<span class="mono-num">𝕏.com</span>，<span class="mono-num">fxtwitter.com</span>，<span class="mono-num">vxtwitter.com</span> のURL，または生の数値ID（BigInt で64bit厳密計算）
+        </p>
+
+        <!-- Error / Warning Banner -->
+        <div id="decodeAlert" class="hidden rounded-xl p-3.5 text-sm border"></div>
+      </div>
+
+      <!-- Result Container -->
+      <div id="decodeResultArea" class="hidden space-y-5">
+        <!-- Main Timestamp & Metadata Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-6 bg-gradient-to-br from-sky-50/80 via-white to-indigo-50/50 dark:from-sky-950/30 dark:via-slate-900 dark:to-indigo-950/20 border-b border-slate-200 dark:border-slate-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span id="resTzBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200">
+                  JST（UTC+09:00）
+                </span>
+                <span id="resRelativeBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  —
+                </span>
+              </div>
+              <button id="btnCopyJst" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                <span id="btnCopyTzLabel">JSTをコピー</span>
+              </button>
+            </div>
+            <div id="resJstMain" class="text-2xl sm:text-3xl font-bold tracking-tight mono-num text-slate-900 dark:text-white break-all">
+              —
+            </div>
+            <div id="resUtcSub" class="mt-1.5 text-sm text-slate-600 dark:text-slate-300 mono-num">
+              —
+            </div>
+          </div>
+
+          <!-- Grid of Details -->
+          <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Snowflake ID</div>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                <span id="resId" class="text-sm font-semibold mono-num truncate">—</span>
+                <button data-copy-target="resId" type="button" class="copy-btn text-xs text-sky-600 dark:text-sky-400 hover:underline shrink-0">コピー</button>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">UNIX 時刻（ミリ秒）</div>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                <span id="resUnixMs" class="text-sm font-semibold mono-num truncate">—</span>
+                <button data-copy-target="resUnixMs" type="button" class="copy-btn text-xs text-sky-600 dark:text-sky-400 hover:underline shrink-0">コピー</button>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">ISO 8601（UTC）</div>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                <span id="resIso" class="text-xs font-semibold mono-num truncate">—</span>
+                <button data-copy-target="resIso" type="button" class="copy-btn text-xs text-sky-600 dark:text-sky-400 hover:underline shrink-0">コピー</button>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">抽出アカウント</div>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                <span id="resUser" class="text-sm font-semibold mono-num truncate">—</span>
+                <span id="resUserBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 shrink-0">URL由来</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Links -->
+          <div class="px-4 sm:px-6 pb-5 flex flex-wrap items-center gap-2.5">
+            <a id="linkOpenX" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 transition-colors">
+              <span>X で投稿を開く</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+            <a id="linkQuoteX" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white transition-colors">
+              <span>この投稿を引用ポストする</span>
+            </a>
+            <button id="btnSendToEncode" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+              <span>この時刻を逆算タブへ送る</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 64-bit Snowflake Structure Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">64-bit Snowflake ビット構造</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">上位41bitが時刻（Twitter Epoch からの経過ミリ秒），下位22bitがサーバー・連番情報です．</p>
+            </div>
+            <span id="resHex" class="text-xs mono-num px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0x—</span>
+          </div>
+
+          <!-- Visual Bit Strip -->
+          <div class="overflow-x-auto pb-1">
+            <div id="bitStrip" class="flex flex-wrap gap-1.5 mono-num text-[11px]"></div>
+          </div>
+
+          <!-- Bit Field Breakdown -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/60 dark:bg-sky-950/30">
+              <div class="text-[11px] font-semibold text-sky-700 dark:text-sky-300">Timestamp (41 bit)</div>
+              <div id="bitTsVal" class="mt-1 text-sm font-bold mono-num">—</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Epoch からの ms</div>
+            </div>
+            <div class="p-3 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/30">
+              <div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Datacenter ID (5 bit)</div>
+              <div id="bitDcVal" class="mt-1 text-sm font-bold mono-num">—</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">範囲: 0 ～ 31</div>
+            </div>
+            <div class="p-3 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30">
+              <div class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Worker ID (5 bit)</div>
+              <div id="bitWorkerVal" class="mt-1 text-sm font-bold mono-num">—</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">範囲: 0 ～ 31</div>
+            </div>
+            <div class="p-3 rounded-xl border border-violet-200 dark:border-violet-900/60 bg-violet-50/60 dark:bg-violet-950/30">
+              <div class="text-[11px] font-semibold text-violet-700 dark:text-violet-300">Sequence (12 bit)</div>
+              <div id="bitSeqVal" class="mt-1 text-sm font-bold mono-num">—</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">範囲: 0 ～ 4095</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7-Step Breakdown Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">手計算ステップ解説（① ～ ⑦）</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">入力されたツイートIDから選択したタイムゾーンの時刻を導出する全手順をリアルタイム展開します．</p>
+            </div>
+            <button id="btnCopySteps" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors shrink-0">
+              解説テキストをコピー
+            </button>
+          </div>
+          <ol id="stepList" class="space-y-3"></ol>
+        </div>
+
+        <!-- Recent History & Diff Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">解析履歴（クリックで再表示・時間差比較）</h2>
+            <button id="btnClearHistory" type="button" class="text-xs text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition-colors">履歴を消去</button>
+          </div>
+          <div id="historyList" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ENCODE (SCHEDULED TWEET QUOTE LINKS) ==================== -->
+    <section id="panelEncode" class="hidden space-y-5 animate-fade">
+      <!-- Form Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">予約時刻からリンク・検索クエリを逆算生成</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">投稿予定日時を指定すると，対応する Snowflake ID・理論URL・引用ポスト用リンク・捕捉検索URLを一括生成します．</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button data-quick-offset="now" type="button" class="quick-time-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-medium">現在</button>
+            <button data-quick-offset="1m" type="button" class="quick-time-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-medium">+1分</button>
+            <button data-quick-offset="10m" type="button" class="quick-time-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-medium">+10分</button>
+            <button data-quick-offset="1h" type="button" class="quick-time-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-medium">+1時間</button>
+            <button data-quick-offset="nextHour" type="button" class="quick-time-btn text-xs px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-medium">次の正時</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
+          <div class="min-w-0">
+            <label for="encDate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">日付</label>
+            <input id="encDate" type="date" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm mono-num focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div class="min-w-0">
+            <label for="encTime" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">時刻（時:分:秒）</label>
+            <input id="encTime" type="time" step="1" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm mono-num focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div class="min-w-0">
+            <label for="encMs" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">ミリ秒（0 ～ 999）</label>
+            <input id="encMs" type="number" min="0" max="999" value="0" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm mono-num focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-end">
+          <div class="min-w-0">
+            <label for="encTz" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">タイムゾーン</label>
+            <select id="encTz" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm mono-num focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+          </div>
+          <div class="min-w-0">
+            <label for="encUser" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">アカウント名（任意・@不要）</label>
+            <input id="encUser" type="text" placeholder="例: username（空欄時は i）" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm mono-num focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div class="min-w-0">
+            <label for="encWindow" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">予約捕捉の許容誤差</label>
+            <select id="encWindow" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="2">±2 秒（厳密）</option>
+              <option value="5" selected>±5 秒（推奨）</option>
+              <option value="15">±15 秒（余裕あり）</option>
+              <option value="60">±60 秒（広め）</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="encQuoteText" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">引用ポストに添える本文（任意）</label>
+          <textarea id="encQuoteText" rows="2" placeholder="予約ツイートを引用する際のコメントを入力すると，引用インテントURLと貼り付け用テキストに反映されます．" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+        </div>
+
+        <!-- Advanced Lower 22-bit Controls -->
+        <details class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
+          <summary class="px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none flex items-center justify-between">
+            <span>下位 22 bit 詳細設定（Datacenter / Worker / Sequence）</span>
+            <span class="text-[11px] font-normal text-slate-500">既定値: 0</span>
+          </summary>
+          <div class="px-4 pb-4 pt-2 space-y-3 border-t border-slate-200 dark:border-slate-800">
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label for="encDc" class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Datacenter (0–31)</label>
+                <input id="encDc" type="number" min="0" max="31" value="0" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs mono-num" />
+              </div>
+              <div>
+                <label for="encWorker" class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Worker (0–31)</label>
+                <input id="encWorker" type="number" min="0" max="31" value="0" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs mono-num" />
+              </div>
+              <div>
+                <label for="encSeq" class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Sequence (0–4095)</label>
+                <input id="encSeq" type="number" min="0" max="4095" value="0" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs mono-num" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btnBitsMin" type="button" class="text-[11px] px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100">最小 (0)</button>
+              <button id="btnBitsMax" type="button" class="text-[11px] px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100">最大 (4194303)</button>
+              <button id="btnBitsRand" type="button" class="text-[11px] px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100">ランダム</button>
+            </div>
+          </div>
+        </details>
+
+        <div id="encodeAlert" class="hidden rounded-xl p-3.5 text-sm border"></div>
+      </div>
+
+      <!-- Encode Results -->
+      <div id="encodeResultArea" class="space-y-5">
+        <!-- Practical Technical Note -->
+        <div class="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 p-4 text-xs leading-relaxed text-amber-900 dark:text-amber-200 flex gap-3">
+          <svg class="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <div>
+            <p class="font-semibold">予約ツイートの ID 仕様に関する補足</p>
+            <p class="mt-0.5">
+              X / Twitter では，投稿瞬間のミリ秒誤差とサーバー割り当ての下位22bit（Datacenter / Worker / Sequence）が最終的な Snowflake ID に含まれるため，未来の予約ツイートと<strong>完全一致する単一URLを事前に100%特定することは仕様上できません</strong>．ただし，時刻とIDの単調性を利用した<strong>「<span class="mono-num">since_id</span> / <span class="mono-num">max_id</span> 捕捉検索リンク」</strong>を使えば，投稿直後に該当ツイートを一発で捕捉して引用できます．
+            </p>
+          </div>
+        </div>
+
+        <!-- Generated ID & Direct URLs -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-sky-600 dark:text-sky-400">算出 Snowflake ID（理論値）</div>
+              <div id="encOutId" class="text-2xl sm:text-3xl font-bold mono-num tracking-tight mt-0.5 break-all">—</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button data-copy-target="encOutId" type="button" class="copy-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 transition-colors">IDコピー</button>
+              <button id="btnVerifyInDecode" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">解析タブで検算</button>
+            </div>
+          </div>
+
+          <div id="encFormulaText" class="text-xs mono-num p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 break-all">
+            —
+          </div>
+
+          <!-- Link Rows -->
+          <div class="space-y-3">
+            <!-- X Status URL -->
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">理論ツイート URL（x.com）</span>
+                <div class="flex items-center gap-2">
+                  <button data-copy-target="encOutUrlX" type="button" class="copy-btn text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline">コピー</button>
+                  <a id="encOpenUrlX" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-slate-600 dark:text-slate-300 hover:underline">開く ↗</a>
+                </div>
+              </div>
+              <div id="encOutUrlX" class="text-xs sm:text-sm mono-num text-slate-800 dark:text-slate-200 break-all">—</div>
+            </div>
+
+            <!-- Quote Intent URL -->
+            <div class="p-3.5 rounded-xl bg-sky-50/60 dark:bg-sky-950/25 border border-sky-200 dark:border-sky-900/60 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-sky-800 dark:text-sky-300">引用ポスト作成リンク（Intent URL）</span>
+                <div class="flex items-center gap-2">
+                  <button data-copy-target="encOutQuoteIntent" type="button" class="copy-btn text-xs font-medium text-sky-700 dark:text-sky-300 hover:underline">コピー</button>
+                  <a id="encOpenQuoteIntent" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white transition-colors">引用画面を開く ↗</a>
+                </div>
+              </div>
+              <div id="encOutQuoteIntent" class="text-xs mono-num text-slate-700 dark:text-slate-300 break-all">—</div>
+            </div>
+
+            <!-- Copy-ready Quote Post Snippet -->
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">引用投稿用テキスト（本文＋URL）</span>
+                <button data-copy-target="encOutSnippet" type="button" class="copy-btn text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline">コピー</button>
+              </div>
+              <pre id="encOutSnippet" class="text-xs sm:text-sm whitespace-pre-wrap break-all text-slate-800 dark:text-slate-200 font-sans">—</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scheduled Tweet Capture Search Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">予約ツイート捕捉用 X 検索リンク（実用推奨）</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                予定時刻の前後ウィンドウを Snowflake ID 範囲（<span class="mono-num">since_id</span> ～ <span class="mono-num">max_id</span>）に変換した検索リンクです．投稿直後に開くと該当ツイートだけが表示されます．
+              </p>
+            </div>
+            <a id="encOpenSearch" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shrink-0">
+              <span>X で捕捉検索を開く ↗</span>
+            </a>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/60 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">検索クエリ</span>
+              <button data-copy-target="encSearchQuery" type="button" class="copy-btn text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:underline">クエリをコピー</button>
+            </div>
+            <div id="encSearchQuery" class="text-xs sm:text-sm mono-num text-slate-800 dark:text-slate-200 break-all">—</div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+              <div class="text-slate-500 dark:text-slate-400 font-medium">指定秒の最小 ID（.000ms / 下位22bit=0）</div>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                <span id="encSecMin" class="mono-num font-semibold truncate">—</span>
+                <button data-copy-target="encSecMin" type="button" class="copy-btn text-sky-600 dark:text-sky-400 hover:underline shrink-0">コピー</button>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+              <div class="text-slate-500 dark:text-slate-400 font-medium">指定秒の最大 ID（.999ms / 下位22bit=最大）</div>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                <span id="encSecMax" class="mono-num font-semibold truncate">—</span>
+                <button data-copy-target="encSecMax" type="button" class="copy-btn text-sky-600 dark:text-sky-400 hover:underline shrink-0">コピー</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toastMsg" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-lg"></div>
+  </div>
+
+  <script>
+    (() => {
+      // Constants (BigInt)
+      const TWITTER_EPOCH = 1288834974657n;
+      const SHIFT_22 = 22n;
+      const DIV_22 = 4194304n; // 2^22
+      const MASK_5 = 31n;
+      const MASK_12 = 4095n;
+      const MASK_22 = (1n << 22n) - 1n; // 4194303n
+      const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
+      const STORAGE_KEY_HISTORY = 'snowflake_inspector_history_v1';
+      const STORAGE_KEY_THEME = 'snowflake_inspector_theme_v1';
+      const STORAGE_KEY_TZ = 'snowflake_inspector_tz_v1';
+
+      const TIMEZONES = [
+        { id: 'UTC-12',   label: 'UTC-12:00（IDLW）',            short: 'UTC-12', offsetMin: -720 },
+        { id: 'UTC-11',   label: 'UTC-11:00（SST）',             short: 'UTC-11', offsetMin: -660 },
+        { id: 'UTC-10',   label: 'UTC-10:00（HST / ハワイ）',     short: 'HST',    offsetMin: -600 },
+        { id: 'UTC-9',    label: 'UTC-09:00（AKST）',            short: 'AKST',   offsetMin: -540 },
+        { id: 'UTC-8',    label: 'UTC-08:00（PST / 米国太平洋）', short: 'PST',    offsetMin: -480 },
+        { id: 'UTC-7',    label: 'UTC-07:00（MST / 米国山岳部）', short: 'MST',    offsetMin: -420 },
+        { id: 'UTC-6',    label: 'UTC-06:00（CST / 米国中部）',   short: 'CST',    offsetMin: -360 },
+        { id: 'UTC-5',    label: 'UTC-05:00（EST / 米国東部）',   short: 'EST',    offsetMin: -300 },
+        { id: 'UTC-4',    label: 'UTC-04:00（AST）',             short: 'AST',    offsetMin: -240 },
+        { id: 'UTC-3',    label: 'UTC-03:00（BRT / ブラジル）',   short: 'BRT',    offsetMin: -180 },
+        { id: 'UTC-2',    label: 'UTC-02:00',                    short: 'UTC-2',  offsetMin: -120 },
+        { id: 'UTC-1',    label: 'UTC-01:00（AZOT）',            short: 'UTC-1',  offsetMin: -60 },
+        { id: 'UTC',      label: 'UTC±00:00（UTC / GMT）',       short: 'UTC',    offsetMin: 0 },
+        { id: 'UTC+1',    label: 'UTC+01:00（CET / 中央欧州）',   short: 'CET',    offsetMin: 60 },
+        { id: 'UTC+2',    label: 'UTC+02:00（EET / 東欧）',       short: 'EET',    offsetMin: 120 },
+        { id: 'UTC+3',    label: 'UTC+03:00（MSK / モスクワ）',   short: 'MSK',    offsetMin: 180 },
+        { id: 'UTC+4',    label: 'UTC+04:00（GST / ドバイ）',     short: 'GST',    offsetMin: 240 },
+        { id: 'UTC+5',    label: 'UTC+05:00（PKT）',             short: 'PKT',    offsetMin: 300 },
+        { id: 'UTC+5:30', label: 'UTC+05:30（IST / インド）',     short: 'IST',    offsetMin: 330 },
+        { id: 'UTC+6',    label: 'UTC+06:00（BST）',             short: 'UTC+6',  offsetMin: 360 },
+        { id: 'UTC+7',    label: 'UTC+07:00（ICT / バンコク）',   short: 'ICT',    offsetMin: 420 },
+        { id: 'UTC+8',    label: 'UTC+08:00（SGT / 台北・北京）', short: 'UTC+8',  offsetMin: 480 },
+        { id: 'JST',      label: 'UTC+09:00（JST / 日本・韓国）', short: 'JST',    offsetMin: 540 },
+        { id: 'UTC+9:30', label: 'UTC+09:30（ACST）',            short: 'ACST',   offsetMin: 570 },
+        { id: 'UTC+10',   label: 'UTC+10:00（AEST / シドニー）',  short: 'AEST',   offsetMin: 600 },
+        { id: 'UTC+11',   label: 'UTC+11:00（AEDT）',            short: 'AEDT',   offsetMin: 660 },
+        { id: 'UTC+12',   label: 'UTC+12:00（NZST）',            short: 'NZST',   offsetMin: 720 },
+        { id: 'UTC+13',   label: 'UTC+13:00（NZDT）',            short: 'NZDT',   offsetMin: 780 },
+        { id: 'UTC+14',   label: 'UTC+14:00（LINT）',            short: 'UTC+14', offsetMin: 840 }
+      ];
+
+      function getTzObj(tzId) {
+        return TIMEZONES.find((t) => t.id === tzId) || TIMEZONES.find((t) => t.id === 'JST');
+      }
+
+      function formatOffsetStr(offsetMin) {
+        if (offsetMin === 0) return 'UTC±00:00';
+        const sign = offsetMin > 0 ? '+' : '-';
+        const abs = Math.abs(offsetMin);
+        const h = Math.floor(abs / 60);
+        const m = abs % 60;
+        return `UTC${sign}${pad(h)}:${pad(m)}`;
+      }
+
+      function formatOffsetJa(offsetMin) {
+        if (offsetMin === 0) return '±0時間';
+        const sign = offsetMin > 0 ? '+' : '-';
+        const abs = Math.abs(offsetMin);
+        const h = Math.floor(abs / 60);
+        const m = abs % 60;
+        return m === 0 ? `${sign}${h}時間` : `${sign}${h}時間${m}分`;
+      }
+
+      // State
+      let currentMode = 'decode';
+      let selectedTzId = 'JST';
+      let lastDecoded = null;
+      let lastEncoded = null;
+      let historyItems = [];
+      let toastTimer = null;
+
+      // DOM elements
+      const $ = (id) => document.getElementById(id);
+      const tabDecode = $('tabDecode');
+      const tabEncode = $('tabEncode');
+      const panelDecode = $('panelDecode');
+      const panelEncode = $('panelEncode');
+      const tweetInput = $('tweetInput');
+      const decodeAlert = $('decodeAlert');
+      const decodeResultArea = $('decodeResultArea');
+      const encodeAlert = $('encodeAlert');
+      const encodeResultArea = $('encodeResultArea');
+
+      // Utilities
+      function showToast(msg) {
+        const toast = $('toast');
+        $('toastMsg').textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2000);
+      }
+
+      async function copyText(text, label = 'コピーしました') {
+        if (!text) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            showToast(label);
+            return;
+          }
+        } catch (_) {}
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(label);
+        } catch (_) {
+          showToast('コピーに失敗しました');
+        }
+      }
+
+      function pad(num, len = 2) {
+        return String(num).padStart(len, '0');
+      }
+
+      function isLeapYear(year) {
+        return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+      }
+
+      function normalizeDigits(str) {
+        return str.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+      }
+
+      function formatTzParts(ms, tzId = selectedTzId) {
+        const tz = getTzObj(tzId);
+        const d = new Date(ms + tz.offsetMin * 60 * 1000);
+        const y = d.getUTCFullYear();
+        const m = d.getUTCMonth() + 1;
+        const day = d.getUTCDate();
+        const w = WEEKDAYS_JA[d.getUTCDay()];
+        const hh = d.getUTCHours();
+        const mm = d.getUTCMinutes();
+        const ss = d.getUTCSeconds();
+        const msec = d.getUTCMilliseconds();
+        return {
+          y, m, day, w, hh, mm, ss, msec, tz,
+          full: `${y}年${pad(m)}月${pad(day)}日 (${w}) ${pad(hh)}:${pad(mm)}:${pad(ss)}.${pad(msec, 3)} ${tz.short}`,
+          compact: `${y}-${pad(m)}-${pad(day)} ${pad(hh)}:${pad(mm)}:${pad(ss)}.${pad(msec, 3)} ${tz.short}`
+        };
+      }
+
+      function formatUtcParts(ms) {
+        const d = new Date(ms);
+        const y = d.getUTCFullYear();
+        const m = d.getUTCMonth() + 1;
+        const day = d.getUTCDate();
+        const w = WEEKDAYS_JA[d.getUTCDay()];
+        const hh = d.getUTCHours();
+        const mm = d.getUTCMinutes();
+        const ss = d.getUTCSeconds();
+        const msec = d.getUTCMilliseconds();
+        return {
+          y, m, day, w, hh, mm, ss, msec,
+          full: `${y}年${pad(m)}月${pad(day)}日 (${w}) ${pad(hh)}:${pad(mm)}:${pad(ss)}.${pad(msec, 3)} UTC`,
+          iso: d.toISOString()
+        };
+      }
+
+      function formatRelative(ms) {
+        const diff = ms - Date.now();
+        const abs = Math.abs(diff);
+        const isFuture = diff > 0;
+        const suffix = isFuture ? '後（未来・予約時刻）' : '前';
+        if (abs < 1000) return 'たった今';
+        if (abs < 60000) return `約 ${Math.floor(abs / 1000)} 秒${suffix}`;
+        if (abs < 3600000) return `約 ${Math.floor(abs / 60000)} 分${suffix}`;
+        if (abs < 86400000) return `約 ${Math.floor(abs / 3600000)} 時間${suffix}`;
+        const days = Math.floor(abs / 86400000);
+        if (days < 365) return `約 ${days} 日${suffix}`;
+        const years = (days / 365.25).toFixed(1);
+        return `約 ${years} 年${suffix}`;
+      }
+
+      // Extract Tweet ID and optional Username from URL or raw string
+      function parseTweetInput(raw) {
+        const cleaned = normalizeDigits((raw || '').trim());
+        if (!cleaned) return { error: 'URL または Snowflake ID を入力してください．' };
+
+        // Direct numeric ID
+        if (/^\d+$/.test(cleaned)) {
+          return { idStr: cleaned, username: null };
+        }
+
+        // URL pattern: supports x.com, twitter.com, 𝕏.com, fxtwitter.com, vxtwitter.com, fixupx.com, mobile.twitter.com, etc.
+        // Extract /<username>/status(es)/<id> or /i/web/status/<id>
+        const statusMatch = cleaned.match(/(?:^|\/)([A-Za-z0-9_]{1,15})\/status(?:es)?\/(\d+)/i);
+        if (statusMatch) {
+          const user = statusMatch[1].toLowerCase() === 'web' ? null : statusMatch[1];
+          return { idStr: statusMatch[2], username: user };
+        }
+
+        const genericStatus = cleaned.match(/status(?:es)?\/(\d+)/i);
+        if (genericStatus) {
+          return { idStr: genericStatus[1], username: null };
+        }
+
+        // Fallback: find a long digit sequence (15-20 digits)
+        const fallbackDigits = cleaned.match(/\b(\d{15,20})\b/);
+        if (fallbackDigits) {
+          return { idStr: fallbackDigits[1], username: null };
+        }
+
+        return { error: '有効な X / Twitter のツイートURL または Snowflake ID が見つかりませんでした．' };
+      }
+
+      // Core Snowflake Decode
+      function decodeSnowflake(idStr, username) {
+        let id;
+        try {
+          id = BigInt(idStr);
+        } catch (_) {
+          return { error: '数値として解析できませんでした．' };
+        }
+
+        if (id < 0n || id > 9223372036854775807n) {
+          return { error: '64bit 符号付き整数の範囲（0 ～ 9223372036854775807）を超えています．' };
+        }
+
+        // Twitter switched to Snowflake in Nov 2010 (IDs > ~300000000000000)
+        if (id < 300000000000000n) {
+          return {
+            warning: 'このIDは 2010年11月以前の旧連番方式（Pre-Snowflake）である可能性が高いため，IDから正確な投稿時刻を算出できません．'
+          };
+        }
+
+        const tsOffset = id >> SHIFT_22; // floor(id / 4194304)
+        const unixMsBig = tsOffset + TWITTER_EPOCH;
+        const unixMs = Number(unixMsBig);
+        if (!Number.isFinite(unixMs) || isNaN(new Date(unixMs).getTime())) {
+          return { error: '時刻の範囲が有効な日時を超えています．' };
+        }
+
+        const datacenterId = Number((id >> 17n) & MASK_5);
+        const workerId = Number((id >> 12n) & MASK_5);
+        const sequence = Number(id & MASK_12);
+        const lower22 = Number(id & MASK_22);
+
+        const unixSecBig = unixMsBig / 1000n;
+        const msRem = Number(unixMsBig % 1000n);
+
+        // Compute exact 7-step breakdown matching the prompt
+        const utcDate = new Date(unixMs);
+        const utcYear = utcDate.getUTCFullYear();
+        const yearStartSec = Math.floor(Date.UTC(utcYear, 0, 1, 0, 0, 0) / 1000);
+        const secSinceYearStart = Number(unixSecBig) - yearStartSec;
+        const daysSinceYearStart = Math.floor(secSinceYearStart / 86400);
+        const remSecOfDay = secSinceYearStart % 86400;
+
+        const leap = isLeapYear(utcYear);
+        const monthCumDays = leap
+          ? [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]
+          : [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+
+        let monthIdx = 0;
+        for (let i = 11; i >= 0; i--) {
+          if (daysSinceYearStart >= monthCumDays[i]) {
+            monthIdx = i;
+            break;
+          }
+        }
+        const dayOffset = daysSinceYearStart - monthCumDays[monthIdx];
+        const utcMonth = monthIdx + 1;
+        const utcDay = 1 + dayOffset;
+
+        const utcHour = Math.floor(remSecOfDay / 3600);
+        const remAfterHour = remSecOfDay % 3600;
+        const utcMin = Math.floor(remAfterHour / 60);
+        const utcSec = remAfterHour % 60;
+
+        const jstParts = formatTzParts(unixMs, selectedTzId);
+        const utcParts = formatUtcParts(unixMs);
+
+        return {
+          id,
+          idStr: id.toString(),
+          username,
+          tsOffset,
+          unixMsBig,
+          unixMs,
+          unixSecBig,
+          msRem,
+          datacenterId,
+          workerId,
+          sequence,
+          lower22,
+          bin64: id.toString(2).padStart(64, '0'),
+          hex: '0x' + id.toString(16).toUpperCase().padStart(16, '0'),
+          utcParts,
+          jstParts,
+          stepsData: {
+            utcYear,
+            leap,
+            yearStartSec,
+            secSinceYearStart,
+            daysSinceYearStart,
+            remSecOfDay,
+            monthCumDays,
+            monthIdx,
+            utcMonth,
+            dayOffset,
+            utcDay,
+            utcHour,
+            remAfterHour,
+            utcMin,
+            utcSec
+          }
+        };
+      }
+
+      function getStep7Detail(d) {
+        const s = d.stepsData;
+        const tz = d.jstParts.tz;
+        const offMin = tz.offsetMin;
+        const offJa = formatOffsetJa(offMin);
+        const totalMin = s.utcHour * 60 + s.utcMin + offMin;
+        let rollText = '';
+        if (totalMin >= 1440) rollText = '（日付が1日進む）';
+        else if (totalMin < 0) rollText = '（日付が1日戻る）';
+        const expr = offMin === 0
+          ? 'UTC（時差 ±0時間）のためそのまま'
+          : `${pad(s.utcHour)}:${pad(s.utcMin)} ${offJa}${rollText}`;
+        return { tz, offJa, expr, rollText };
+      }
+
+      function buildStepsText(d) {
+        const s = d.stepsData;
+        const st7 = getStep7Detail(d);
+
+        return [
+          `Snowflake ID: ${d.idStr}`,
+          ``,
+          `① 2の22乗（4194304）で割って，小数点以下を切り捨てます`,
+          `▶ ${d.tsOffset.toString()}`,
+          ``,
+          `② それに 1288834974657 を足します（Twitter / X のエポック定数）`,
+          `▶ ${d.unixMsBig.toString()}（UNIX時刻のミリ秒）`,
+          ``,
+          `③ 秒単位にするため 1000 で割ります`,
+          `▶ ${d.unixSecBig.toString()} 秒（余り ${pad(d.msRem, 3)} ミリ秒）`,
+          ``,
+          `④ ${s.utcYear}年の年始（UTC: ${s.yearStartSec}）から引くと ${s.secSinceYearStart} 秒．これを 86400（1日の秒数）で割ります`,
+          `▶ ${s.daysSinceYearStart} 日 と 余り ${s.remSecOfDay} 秒`,
+          ``,
+          `⑤ ${s.utcYear}年は${s.leap ? '閏年' : '平年'}なので，各月1日までの経過日数は [${s.monthCumDays.join(', ')}]．`,
+          `${s.utcMonth}月1日の ${s.monthCumDays[s.monthIdx]} を超えているので，${s.daysSinceYearStart} - ${s.monthCumDays[s.monthIdx]} = ${s.dayOffset} 日経過 → ${s.utcMonth}月${s.utcDay}日`,
+          ``,
+          `⑥ 余りの ${s.remSecOfDay} 秒を 3600 で割ると ${s.utcHour} 時間 と 余り ${s.remAfterHour} 秒（${s.utcMin}分${s.utcSec}秒）`,
+          `▶ ${s.utcYear}年${pad(s.utcMonth)}月${pad(s.utcDay)}日 ${pad(s.utcHour)}時${pad(s.utcMin)}分${pad(s.utcSec)}秒${pad(d.msRem, 3)}（UTC）`,
+          ``,
+          `⑦ 最後に ${st7.tz.short}（${st7.offJa}）へ変換します（${st7.expr}）`,
+          `▶ ${d.jstParts.y}年${pad(d.jstParts.m)}月${pad(d.jstParts.day)}日 ${pad(d.jstParts.hh)}時${pad(d.jstParts.mm)}分${pad(d.jstParts.ss)}秒${pad(d.jstParts.msec, 3)}（${st7.tz.short}）`
+        ].join('\n');
+      }
+
+      function renderBitStrip(bin64) {
+        const container = $('bitStrip');
+        const segments = [
+          { label: 'Sign (1)', bits: bin64.slice(0, 1), cls: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700' },
+          { label: 'Timestamp (41)', bits: bin64.slice(1, 42), cls: 'bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-200 border-sky-300 dark:border-sky-800' },
+          { label: 'DC (5)', bits: bin64.slice(42, 47), cls: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800' },
+          { label: 'Worker (5)', bits: bin64.slice(47, 52), cls: 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 border-amber-300 dark:border-amber-800' },
+          { label: 'Sequence (12)', bits: bin64.slice(52, 64), cls: 'bg-violet-100 text-violet-900 dark:bg-violet-900/50 dark:text-violet-200 border-violet-300 dark:border-violet-800' }
+        ];
+
+        container.innerHTML = segments.map((seg) => `
+          <div class="bit-cell rounded-lg border px-2.5 py-1.5 ${seg.cls}">
+            <div class="text-[10px] font-sans font-semibold opacity-80 mb-0.5">${seg.label}</div>
+            <div class="tracking-wider break-all">${seg.bits}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderSteps(d) {
+        const s = d.stepsData;
+        const st7 = getStep7Detail(d);
+        const stepItems = [
+          {
+            num: '①',
+            title: '2の22乗（4,194,304）で割って小数点以下を切り捨て',
+            expr: `${d.idStr} ÷ 4194304`,
+            res: `${d.tsOffset.toString()}（Twitter Epoch からの経過ミリ秒）`
+          },
+          {
+            num: '②',
+            title: 'Twitter / X 専用の定数（1288834974657）を加算',
+            expr: `${d.tsOffset.toString()} + 1288834974657`,
+            res: `${d.unixMsBig.toString()} ms（UNIX 時刻・ミリ秒単位）`
+          },
+          {
+            num: '③',
+            title: '1,000 で割って「秒」と「ミリ秒」に分離',
+            expr: `${d.unixMsBig.toString()} ÷ 1000`,
+            res: `${d.unixSecBig.toString()} 秒 と 余り ${pad(d.msRem, 3)} ミリ秒`
+          },
+          {
+            num: '④',
+            title: `${s.utcYear}年の年始（UTC: ${s.yearStartSec}）を引いて 86,400 で割る`,
+            expr: `(${d.unixSecBig.toString()} - ${s.yearStartSec}) = ${s.secSinceYearStart} 秒 → ÷ 86400`,
+            res: `${s.daysSinceYearStart} 日 と 余り ${s.remSecOfDay} 秒`
+          },
+          {
+            num: '⑤',
+            title: `経過日数から月・日を算出（${s.utcYear}年は${s.leap ? '閏年' : '平年'}）`,
+            expr: `累積日数 [${s.monthCumDays.join(', ')}] より ${s.daysSinceYearStart} - ${s.monthCumDays[s.monthIdx]} = ${s.dayOffset} 日経過`,
+            res: `${s.utcMonth}月1日 + ${s.dayOffset}日 = ${s.utcMonth}月${s.utcDay}日`
+          },
+          {
+            num: '⑥',
+            title: '余りの秒数から「時・分・秒」を出してミリ秒を結合（UTC）',
+            expr: `${s.remSecOfDay} ÷ 3600 = ${s.utcHour} 時間 余り ${s.remAfterHour} 秒（${s.utcMin}分${s.utcSec}秒）`,
+            res: `${s.utcYear}年${pad(s.utcMonth)}月${pad(s.utcDay)}日 ${pad(s.utcHour)}時${pad(s.utcMin)}分${pad(s.utcSec)}秒${pad(d.msRem, 3)}（UTC）`
+          },
+          {
+            num: '⑦',
+            title: `最後に ${st7.tz.short}（${st7.offJa}）へ変換`,
+            expr: st7.expr,
+            res: `${d.jstParts.y}年${pad(d.jstParts.m)}月${pad(d.jstParts.day)}日 (${d.jstParts.w}) ${pad(d.jstParts.hh)}時${pad(d.jstParts.mm)}分${pad(d.jstParts.ss)}秒${pad(d.jstParts.msec, 3)}（${st7.tz.short}）`,
+            highlight: true
+          }
+        ];
+
+        $('stepList').innerHTML = stepItems.map((st) => `
+          <li class="p-3.5 rounded-xl border ${st.highlight
+            ? 'border-sky-300 dark:border-sky-700 bg-sky-50/70 dark:bg-sky-950/35'
+            : 'border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/50'}">
+            <div class="flex items-start gap-3">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold shrink-0 ${st.highlight
+                ? 'bg-sky-600 text-white'
+                : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200'}">${st.num}</span>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100">${st.title}</div>
+                <div class="text-xs mono-num text-slate-500 dark:text-slate-400 break-all">${st.expr}</div>
+                <div class="text-xs sm:text-sm mono-num font-bold ${st.highlight ? 'text-sky-700 dark:text-sky-300' : 'text-slate-900 dark:text-slate-100'} break-all">▶ ${st.res}</div>
+              </div>
+            </div>
+          </li>
+        `).join('');
+      }
+
+      function renderHistory() {
+        const list = $('historyList');
+        if (!historyItems.length) {
+          list.innerHTML = '<div class="text-slate-400 dark:text-slate-500 py-2">まだ履歴がありません．</div>';
+          return;
+        }
+        list.innerHTML = historyItems.map((item, idx) => {
+          let diffHtml = '';
+          if (lastDecoded && lastDecoded.idStr !== item.idStr) {
+            const diffMs = item.unixMs - lastDecoded.unixMs;
+            const sign = diffMs >= 0 ? '+' : '-';
+            const absSec = (Math.abs(diffMs) / 1000).toFixed(3);
+            diffHtml = `<span class="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 mono-num text-[10px]">現在表示と ${sign}${absSec}秒</span>`;
+          }
+          return `
+            <button type="button" data-history-idx="${idx}" class="history-row w-full text-left p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="mono-num font-semibold text-slate-800 dark:text-slate-200 truncate">${item.username ? '@' + item.username + ' / ' : ''}${item.idStr}</div>
+                <div class="mono-num text-[11px] text-slate-500 dark:text-slate-400">${formatTzParts(item.unixMs, selectedTzId).compact}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${diffHtml}
+                <span class="text-[11px] text-sky-600 dark:text-sky-400 font-medium">表示 →</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.history-row').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = historyItems[Number(btn.dataset.historyIdx)];
+            if (!item) return;
+            tweetInput.value = item.rawInput;
+            runDecode(true);
+          });
+        });
+      }
+
+      function saveHistory(item) {
+        historyItems = historyItems.filter((h) => h.idStr !== item.idStr);
+        historyItems.unshift(item);
+        if (historyItems.length > 10) historyItems.pop();
+        try {
+          localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyItems));
+        } catch (_) {}
+        renderHistory();
+      }
+
+      function loadHistory() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY_HISTORY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) historyItems = parsed.slice(0, 10);
+          }
+        } catch (_) {}
+      }
+
+      function showAlert(el, msg, type = 'error') {
+        el.textContent = msg;
+        el.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800', 'dark:bg-rose-950/40', 'dark:border-rose-900', 'dark:text-rose-200', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'dark:bg-amber-950/40', 'dark:border-amber-900', 'dark:text-amber-200');
+        if (type === 'warning') {
+          el.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800', 'dark:bg-amber-950/40', 'dark:border-amber-900', 'dark:text-amber-200');
+        } else {
+          el.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800', 'dark:bg-rose-950/40', 'dark:border-rose-900', 'dark:text-rose-200');
+        }
+      }
+
+      function runDecode(addToHistory = true) {
+        decodeAlert.classList.add('hidden');
+        const parsed = parseTweetInput(tweetInput.value);
+        if (parsed.error) {
+          showAlert(decodeAlert, parsed.error, 'error');
+          decodeResultArea.classList.add('hidden');
+          lastDecoded = null;
+          return;
+        }
+
+        const result = decodeSnowflake(parsed.idStr, parsed.username);
+        if (result.error) {
+          showAlert(decodeAlert, result.error, 'error');
+          decodeResultArea.classList.add('hidden');
+          lastDecoded = null;
+          return;
+        }
+        if (result.warning) {
+          showAlert(decodeAlert, result.warning, 'warning');
+          decodeResultArea.classList.add('hidden');
+          lastDecoded = null;
+          return;
+        }
+
+        lastDecoded = result;
+        decodeResultArea.classList.remove('hidden');
+
+        // Fill primary readouts
+        const activeTz = result.jstParts.tz;
+        $('resTzBadge').textContent = `${activeTz.short}（${formatOffsetStr(activeTz.offsetMin)}）`;
+        $('btnCopyTzLabel').textContent = `${activeTz.short}をコピー`;
+        $('resJstMain').textContent = result.jstParts.full;
+        $('resUtcSub').textContent = `UTC: ${result.utcParts.full}`;
+        $('resRelativeBadge').textContent = formatRelative(result.unixMs);
+        $('resId').textContent = result.idStr;
+        $('resUnixMs').textContent = result.unixMsBig.toString();
+        $('resIso').textContent = result.utcParts.iso;
+        $('resUser').textContent = result.username ? `@${result.username}` : '未指定（i）';
+        $('resUserBadge').textContent = result.username ? 'URLから抽出' : 'IDのみ';
+
+        const pathUser = result.username || 'i';
+        const statusUrl = `https://x.com/${pathUser}/status/${result.idStr}`;
+        $('linkOpenX').href = statusUrl;
+        $('linkQuoteX').href = `https://x.com/intent/tweet?url=${encodeURIComponent(statusUrl)}`;
+
+        // Bit structure
+        $('resHex').textContent = result.hex;
+        $('bitTsVal').textContent = result.tsOffset.toString();
+        $('bitDcVal').textContent = String(result.datacenterId);
+        $('bitWorkerVal').textContent = String(result.workerId);
+        $('bitSeqVal').textContent = String(result.sequence);
+        renderBitStrip(result.bin64);
+
+        // 7-step breakdown
+        renderSteps(result);
+
+        if (addToHistory) {
+          saveHistory({
+            idStr: result.idStr,
+            username: result.username,
+            unixMs: result.unixMs,
+            jstCompact: result.jstParts.compact,
+            rawInput: tweetInput.value.trim()
+          });
+        } else {
+          renderHistory();
+        }
+      }
+
+      // ==================== TAB 2: ENCODE ====================
+      function setEncodeDateTimeFromMs(ms, tzId = $('encTz').value || selectedTzId) {
+        const tz = getTzObj(tzId);
+        const offsetMs = tz.offsetMin * 60 * 1000;
+        const d = new Date(ms + offsetMs);
+        $('encDate').value = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+        $('encTime').value = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+        $('encMs').value = String(d.getUTCMilliseconds());
+      }
+
+      function computeSnowflakeFromMs(unixMs, dc = 0, worker = 0, seq = 0) {
+        const msBig = BigInt(Math.floor(unixMs));
+        const offset = msBig - TWITTER_EPOCH;
+        if (offset < 0n) return null;
+        const lower = ((BigInt(dc) & MASK_5) << 17n) | ((BigInt(worker) & MASK_5) << 12n) | (BigInt(seq) & MASK_12);
+        return (offset << SHIFT_22) | lower;
+      }
+
+      function runEncode() {
+        encodeAlert.classList.add('hidden');
+        const dateStr = $('encDate').value;
+        const timeStr = $('encTime').value;
+        const tz = $('encTz').value;
+        let ms = parseInt($('encMs').value, 10);
+        if (isNaN(ms) || ms < 0) ms = 0;
+        if (ms > 999) ms = 999;
+
+        if (!dateStr || !timeStr) {
+          showAlert(encodeAlert, '日付と時刻を入力してください．', 'error');
+          encodeResultArea.classList.add('hidden');
+          return;
+        }
+
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const timeParts = timeStr.split(':').map(Number);
+        const hh = timeParts[0] || 0;
+        const mm = timeParts[1] || 0;
+        const ss = timeParts[2] || 0;
+
+        const tzObj = getTzObj(tz);
+        const utcMsBase = Date.UTC(y, m - 1, d, hh, mm, ss, ms);
+        const unixMs = utcMsBase - tzObj.offsetMin * 60 * 1000;
+
+        if (BigInt(unixMs) < TWITTER_EPOCH) {
+          const epochLocal = formatTzParts(Number(TWITTER_EPOCH), tzObj.id).full;
+          showAlert(encodeAlert, `${epochLocal}（Twitter Epoch）以降の日時を指定してください．`, 'error');
+          encodeResultArea.classList.add('hidden');
+          return;
+        }
+
+        const dc = Math.max(0, Math.min(31, parseInt($('encDc').value, 10) || 0));
+        const worker = Math.max(0, Math.min(31, parseInt($('encWorker').value, 10) || 0));
+        const seq = Math.max(0, Math.min(4095, parseInt($('encSeq').value, 10) || 0));
+
+        const id = computeSnowflakeFromMs(unixMs, dc, worker, seq);
+        if (id === null) {
+          showAlert(encodeAlert, 'IDの算出に失敗しました．', 'error');
+          encodeResultArea.classList.add('hidden');
+          return;
+        }
+
+        encodeResultArea.classList.remove('hidden');
+        const idStr = id.toString();
+        const rawUser = $('encUser').value.trim().replace(/^@+/, '').replace(/[^A-Za-z0-9_]/g, '');
+        const pathUser = rawUser || 'i';
+        const urlX = `https://x.com/${pathUser}/status/${idStr}`;
+        const quoteText = $('encQuoteText').value.trim();
+
+        const intentParams = new URLSearchParams();
+        if (quoteText) intentParams.set('text', quoteText);
+        intentParams.set('url', urlX);
+        const quoteIntentUrl = `https://x.com/intent/tweet?${intentParams.toString()}`;
+        const snippet = quoteText ? `${quoteText}\n${urlX}` : urlX;
+
+        const tsOffset = BigInt(unixMs) - TWITTER_EPOCH;
+        const lowerVal = ((BigInt(dc) & MASK_5) << 17n) | ((BigInt(worker) & MASK_5) << 12n) | (BigInt(seq) & MASK_12);
+
+        $('encOutId').textContent = idStr;
+        $('encFormulaText').textContent = `(${unixMs} - 1288834974657) × 4194304 + ${lowerVal.toString()} = ${tsOffset.toString()} × 2²² + ${lowerVal.toString()} = ${idStr}`;
+        $('encOutUrlX').textContent = urlX;
+        $('encOpenUrlX').href = urlX;
+        $('encOutQuoteIntent').textContent = quoteIntentUrl;
+        $('encOpenQuoteIntent').href = quoteIntentUrl;
+        $('encOutSnippet').textContent = snippet;
+
+        // Window search range (since_id / max_id)
+        const windowSec = parseInt($('encWindow').value, 10) || 5;
+        const startMs = Math.max(Number(TWITTER_EPOCH), unixMs - windowSec * 1000);
+        const endMs = unixMs + windowSec * 1000;
+        const sinceId = computeSnowflakeFromMs(startMs, 0, 0, 0);
+        const maxId = computeSnowflakeFromMs(endMs, 31, 31, 4095);
+
+        const queryParts = [];
+        if (rawUser) queryParts.push(`from:${rawUser}`);
+        queryParts.push(`since_id:${sinceId.toString()}`);
+        queryParts.push(`max_id:${maxId.toString()}`);
+        const searchQuery = queryParts.join(' ');
+        const searchUrl = `https://x.com/search?q=${encodeURIComponent(searchQuery)}&f=live`;
+
+        $('encSearchQuery').textContent = searchQuery;
+        $('encOpenSearch').href = searchUrl;
+
+        // Exact 1-second bounds
+        const secFloorMs = Math.floor(unixMs / 1000) * 1000;
+        const secMinId = computeSnowflakeFromMs(secFloorMs, 0, 0, 0);
+        const secMaxId = computeSnowflakeFromMs(secFloorMs + 999, 31, 31, 4095);
+        $('encSecMin').textContent = secMinId.toString();
+        $('encSecMax').textContent = secMaxId.toString();
+
+        lastEncoded = { idStr, pathUser, rawUser, urlX, unixMs };
+      }
+
+      // Tab Switching
+      function switchTab(mode) {
+        currentMode = mode;
+        const activeCls = ['bg-sky-600', 'text-white', 'shadow-sm'];
+        const inactiveCls = ['text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800'];
+
+        if (mode === 'decode') {
+          tabDecode.classList.add(...activeCls);
+          tabDecode.classList.remove(...inactiveCls);
+          tabEncode.classList.remove(...activeCls);
+          tabEncode.classList.add(...inactiveCls);
+          panelDecode.classList.remove('hidden');
+          panelEncode.classList.add('hidden');
+        } else {
+          tabEncode.classList.add(...activeCls);
+          tabEncode.classList.remove(...inactiveCls);
+          tabDecode.classList.remove(...activeCls);
+          tabDecode.classList.add(...inactiveCls);
+          panelEncode.classList.remove('hidden');
+          panelDecode.classList.add('hidden');
+          runEncode();
+        }
+      }
+
+      // Theme Setup
+      function initTheme() {
+        let saved = null;
+        try { saved = localStorage.getItem(STORAGE_KEY_THEME); } catch (_) {}
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      }
+
+      $('themeToggleBtn').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light'); } catch (_) {}
+      });
+
+      // Event Listeners — Tabs
+      tabDecode.addEventListener('click', () => switchTab('decode'));
+      tabEncode.addEventListener('click', () => switchTab('encode'));
+
+      // Event Listeners — Decode
+      $('btnAnalyze').addEventListener('click', () => runDecode(true));
+      tweetInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') runDecode(true);
+      });
+      tweetInput.addEventListener('input', () => {
+        if (tweetInput.value.trim()) {
+          runDecode(false);
+        } else {
+          decodeAlert.classList.add('hidden');
+          decodeResultArea.classList.add('hidden');
+          lastDecoded = null;
+        }
+      });
+
+      $('btnSampleDecode').addEventListener('click', () => {
+        tweetInput.value = '𝕏.com/amanetoki7/status/2123839037568061684';
+        runDecode(true);
+        showToast('サンプルURLを読み込みました');
+      });
+
+      $('btnNowDecode').addEventListener('click', () => {
+        const nowId = computeSnowflakeFromMs(Date.now(), 0, 0, 0);
+        tweetInput.value = `https://x.com/i/status/${nowId.toString()}`;
+        runDecode(true);
+        showToast('現在時刻の Snowflake ID を生成・解析しました');
+      });
+
+      $('btnPasteDecode').addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const txt = await navigator.clipboard.readText();
+            if (txt && txt.trim()) {
+              tweetInput.value = txt.trim();
+              runDecode(true);
+              showToast('クリップボードから貼り付けました');
+              return;
+            }
+          }
+        } catch (_) {}
+        tweetInput.focus();
+        showToast('入力欄に直接貼り付けてください（Ctrl+V / ⌘V）');
+      });
+
+      $('btnClearDecode').addEventListener('click', () => {
+        tweetInput.value = '';
+        decodeAlert.classList.add('hidden');
+        decodeResultArea.classList.add('hidden');
+        lastDecoded = null;
+        tweetInput.focus();
+      });
+
+      $('btnCopyJst').addEventListener('click', () => {
+        if (lastDecoded) copyText(lastDecoded.jstParts.full, `${lastDecoded.jstParts.tz.short}時刻をコピーしました`);
+      });
+
+      $('btnCopySteps').addEventListener('click', () => {
+        if (lastDecoded) copyText(buildStepsText(lastDecoded), '計算ステップ解説をコピーしました');
+      });
+
+      $('btnSendToEncode').addEventListener('click', () => {
+        if (!lastDecoded) return;
+        setEncodeDateTimeFromMs(lastDecoded.unixMs, $('encTz').value);
+        if (lastDecoded.username) $('encUser').value = lastDecoded.username;
+        $('encDc').value = String(lastDecoded.datacenterId);
+        $('encWorker').value = String(lastDecoded.workerId);
+        $('encSeq').value = String(lastDecoded.sequence);
+        switchTab('encode');
+        showToast('解析時刻を逆算タブへ転送しました');
+      });
+
+      $('btnClearHistory').addEventListener('click', () => {
+        historyItems = [];
+        try { localStorage.removeItem(STORAGE_KEY_HISTORY); } catch (_) {}
+        renderHistory();
+        showToast('履歴を消去しました');
+      });
+
+      // Event Listeners — Encode
+      ['encDate', 'encTime', 'encMs', 'encTz', 'encUser', 'encWindow', 'encQuoteText', 'encDc', 'encWorker', 'encSeq'].forEach((id) => {
+        $(id).addEventListener('input', runEncode);
+        $(id).addEventListener('change', runEncode);
+      });
+
+      document.querySelectorAll('.quick-time-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.quickOffset;
+          const now = Date.now();
+          let targetMs = now;
+          if (type === '1m') targetMs = now + 60 * 1000;
+          else if (type === '10m') targetMs = now + 10 * 60 * 1000;
+          else if (type === '1h') targetMs = now + 3600 * 1000;
+          else if (type === 'nextHour') {
+            const d = new Date(now);
+            d.setMinutes(0, 0, 0);
+            targetMs = d.getTime() + 3600 * 1000;
+          }
+          // Snap seconds/ms to 0 for scheduled tweet convenience except 'now'
+          if (type !== 'now') {
+            targetMs = Math.floor(targetMs / 60000) * 60000;
+          }
+          setEncodeDateTimeFromMs(targetMs, $('encTz').value);
+          runEncode();
+        });
+      });
+
+      $('btnBitsMin').addEventListener('click', () => {
+        $('encDc').value = '0';
+        $('encWorker').value = '0';
+        $('encSeq').value = '0';
+        runEncode();
+      });
+
+      $('btnBitsMax').addEventListener('click', () => {
+        $('encDc').value = '31';
+        $('encWorker').value = '31';
+        $('encSeq').value = '4095';
+        runEncode();
+      });
+
+      $('btnBitsRand').addEventListener('click', () => {
+        $('encDc').value = String(Math.floor(Math.random() * 32));
+        $('encWorker').value = String(Math.floor(Math.random() * 32));
+        $('encSeq').value = String(Math.floor(Math.random() * 4096));
+        runEncode();
+      });
+
+      $('btnVerifyInDecode').addEventListener('click', () => {
+        if (!lastEncoded) return;
+        tweetInput.value = lastEncoded.urlX;
+        switchTab('decode');
+        runDecode(true);
+        showToast('生成したURLを解析タブで検算しました');
+      });
+
+      // Generic Copy Buttons
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.copyTarget;
+          const el = $(targetId);
+          if (el) copyText(el.textContent.trim());
+        });
+      });
+
+      function initTimezones() {
+        let savedTz = null;
+        try { savedTz = localStorage.getItem(STORAGE_KEY_TZ); } catch (_) {}
+        if (savedTz && TIMEZONES.some((t) => t.id === savedTz)) {
+          selectedTzId = savedTz;
+        } else {
+          selectedTzId = 'JST';
+        }
+
+        const optionsHtml = TIMEZONES.map((t) => `<option value="${t.id}">${t.label}</option>`).join('');
+        $('globalTzSelect').innerHTML = optionsHtml;
+        $('encTz').innerHTML = optionsHtml;
+        $('globalTzSelect').value = selectedTzId;
+        $('encTz').value = selectedTzId;
+
+        $('globalTzSelect').addEventListener('change', (e) => {
+          selectedTzId = e.target.value;
+          $('encTz').value = selectedTzId;
+          try { localStorage.setItem(STORAGE_KEY_TZ, selectedTzId); } catch (_) {}
+          if (tweetInput.value.trim()) runDecode(false);
+          else renderHistory();
+          if (currentMode === 'encode') runEncode();
+          const tz = getTzObj(selectedTzId);
+          showToast(`タイムゾーンを ${tz.short}（${formatOffsetStr(tz.offsetMin)}）に変更しました`);
+        });
+
+        $('encTz').addEventListener('change', (e) => {
+          selectedTzId = e.target.value;
+          $('globalTzSelect').value = selectedTzId;
+          try { localStorage.setItem(STORAGE_KEY_TZ, selectedTzId); } catch (_) {}
+          if (tweetInput.value.trim()) runDecode(false);
+          else renderHistory();
+          runEncode();
+        });
+      }
+
+      // Init
+      initTheme();
+      initTimezones();
+      loadHistory();
+      // Default encode time: next whole hour in selected timezone (default JST)
+      const initNextHour = (() => {
+        const d = new Date();
+        d.setMinutes(0, 0, 0);
+        return d.getTime() + 3600 * 1000;
+      })();
+      setEncodeDateTimeFromMs(initNextHour, selectedTzId);
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
