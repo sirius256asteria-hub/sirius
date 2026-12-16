@@ -1,0 +1,3118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vector Studio - α Canis Majoris</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #0f1117;
+      --bg-panel: #161922;
+      --bg-elevated: #1e222f;
+      --border-subtle: #2a3040;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --text-main: #e6e9f2;
+      --text-muted: #94a0b8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .checkerboard {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .workspace-bg {
+      background-color: #0b0d13;
+      background-image: radial-gradient(#232838 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    #canvas-viewport {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .tool-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      color: #9aa6be;
+      transition: background 0.15s, color 0.15s;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .tool-btn:hover {
+      background: #23283a;
+      color: #ffffff;
+    }
+    .tool-btn.active {
+      background: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(79, 70, 229, 0.35);
+    }
+    .prop-input {
+      background: #0f121a;
+      border: 1px solid #2b3143;
+      color: #e6e9f2;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 12px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .prop-input:focus {
+      border-color: #6366f1;
+    }
+    .prop-label {
+      font-size: 11px;
+      color: #8c98b0;
+      display: block;
+      margin-bottom: 3px;
+    }
+    .panel-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: #2c3347; border-radius: 999px; }
+    .panel-scroll::-webkit-scrollbar-thumb:hover { background: #3e4762; }
+
+    /* SVG overlay handles */
+    .handle-rect {
+      fill: #ffffff;
+      stroke: #4f46e5;
+      stroke-width: 1.5;
+      cursor: pointer;
+    }
+    .handle-rot {
+      fill: #ffffff;
+      stroke: #4f46e5;
+      stroke-width: 1.5;
+      cursor: grab;
+    }
+    .node-anchor {
+      fill: #ffffff;
+      stroke: #06b6d4;
+      stroke-width: 1.8;
+      cursor: move;
+    }
+    .node-anchor.selected-node {
+      fill: #06b6d4;
+      stroke: #ffffff;
+    }
+    .node-cp {
+      fill: #f59e0b;
+      stroke: #ffffff;
+      stroke-width: 1.4;
+      cursor: move;
+    }
+    .node-cp-line {
+      stroke: #f59e0b;
+      stroke-width: 1;
+      stroke-dasharray: 3 2;
+      pointer-events: none;
+    }
+    .selection-box {
+      fill: none;
+      stroke: #6366f1;
+      stroke-width: 1.25;
+      pointer-events: none;
+    }
+    .marquee-box {
+      fill: rgba(99, 102, 241, 0.14);
+      stroke: #818cf8;
+      stroke-width: 1;
+      stroke-dasharray: 4 3;
+      pointer-events: none;
+    }
+    .snap-guide {
+      stroke: #f43f5e;
+      stroke-width: 1;
+      stroke-dasharray: 4 3;
+      pointer-events: none;
+    }
+    @media (max-width: 900px) {
+      #right-panel {
+        position: fixed;
+        right: 0;
+        top: 48px;
+        bottom: 28px;
+        z-index: 40;
+        transform: translateX(100%);
+        transition: transform 0.2s ease;
+        box-shadow: -8px 0 24px rgba(0,0,0,0.5);
+      }
+      #right-panel.open {
+        transform: translateX(0);
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- Top Toolbar -->
+  <header class="h-12 bg-[#161922] border-b border-[#2a3040] px-2.5 flex items-center justify-between gap-2 shrink-0 z-30">
+    <!-- Left: Portal Back + Title -->
+    <div class="flex items-center gap-2 min-w-0">
+      <a href="https://sirius.sirius256asteria.workers.dev/tool/" target="_blank" rel="noopener noreferrer"
+         class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1e222f] hover:bg-[#2a3042] text-xs font-medium text-[#c8d0e0] hover:text-white border border-[#2d3447] transition shrink-0"
+         title="ツール一覧へ戻る">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Tools</span>
+      </a>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="w-6 h-6 rounded-md bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-sm">
+          <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M12 3l8 14H4L12 3z" />
+            <circle cx="12" cy="14" r="2.2" fill="currentColor" />
+          </svg>
+        </div>
+        <span class="font-semibold text-sm tracking-tight text-white hidden md:inline">Vector Studio</span>
+      </div>
+      <div class="h-4 w-px bg-[#2a3040] hidden sm:block"></div>
+      <input id="doc-title-input" type="text" value="Celestial Emblem" aria-label="ドキュメント名"
+             class="bg-transparent hover:bg-[#1e222f] focus:bg-[#0f121a] border border-transparent focus:border-indigo-500 rounded px-2 py-1 text-xs sm:text-sm font-medium text-slate-200 outline-none w-28 sm:w-44 truncate transition" />
+    </div>
+
+    <!-- Center: History + View Controls -->
+    <div class="flex items-center gap-1 shrink-0">
+      <button id="btn-files" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-[#23283a] text-xs text-slate-200 transition" title="ファイル管理・テンプレート">
+        <i data-lucide="folder-open" class="w-3.5 h-3.5 text-indigo-400"></i>
+        <span class="hidden lg:inline">ファイル</span>
+      </button>
+      <div class="h-4 w-px bg-[#2a3040] mx-0.5"></div>
+      <button id="btn-undo" class="p-1.5 rounded-lg hover:bg-[#23283a] text-slate-300 disabled:opacity-35 transition" title="元に戻す (Ctrl+Z)">
+        <i data-lucide="undo-2" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-redo" class="p-1.5 rounded-lg hover:bg-[#23283a] text-slate-300 disabled:opacity-35 transition" title="やり直す (Ctrl+Y)">
+        <i data-lucide="redo-2" class="w-4 h-4"></i>
+      </button>
+      <div class="h-4 w-px bg-[#2a3040] mx-0.5 hidden sm:block"></div>
+      <button id="btn-toggle-grid" class="p-1.5 rounded-lg bg-[#23283a] text-indigo-300 transition hidden sm:flex" title="グリッド表示切替">
+        <i data-lucide="grid-3x3" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-toggle-snap" class="p-1.5 rounded-lg bg-[#23283a] text-indigo-300 transition hidden sm:flex" title="スナップ切替">
+        <i data-lucide="magnet" class="w-4 h-4"></i>
+      </button>
+      <div class="hidden md:flex items-center bg-[#0f121a] border border-[#2a3040] rounded-lg px-1 py-0.5 ml-1">
+        <button id="btn-zoom-out" class="p-1 hover:text-white text-slate-400" title="縮小"><i data-lucide="minus" class="w-3 h-3"></i></button>
+        <button id="btn-zoom-fit" class="px-1.5 text-[11px] font-mono text-slate-200 hover:text-indigo-300 min-w-[44px] text-center" title="画面に合わせる">100%</button>
+        <button id="btn-zoom-in" class="p-1 hover:text-white text-slate-400" title="拡大"><i data-lucide="plus" class="w-3 h-3"></i></button>
+      </div>
+    </div>
+
+    <!-- Right: Code, Import, Export, Mobile Inspector -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-code-modal" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1e222f] hover:bg-[#282e40] border border-[#2e3548] text-xs text-slate-200 transition" title="SVGコードを直接編集">
+        <i data-lucide="code-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+        <span class="hidden md:inline">SVGコード</span>
+      </button>
+      <button id="btn-import-svg" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1e222f] hover:bg-[#282e40] border border-[#2e3548] text-xs text-slate-200 transition" title="SVGファイルを読み込む">
+        <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span class="hidden lg:inline">読込</span>
+      </button>
+      <input id="file-import-input" type="file" accept=".svg,image/svg+xml" class="hidden" />
+      <button id="btn-export-modal" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white shadow-sm transition" title="SVG / PNG / JPEG 書き出し">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>書き出し</span>
+      </button>
+      <button id="btn-toggle-inspector" class="p-1.5 rounded-lg bg-[#1e222f] hover:bg-[#282e40] border border-[#2e3548] text-slate-200 lg:hidden" title="インスペクター切替">
+        <i data-lucide="panel-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
+
+    <!-- Left Tool Palette -->
+    <aside class="w-12 bg-[#161922] border-r border-[#2a3040] flex flex-col items-center py-2 gap-1 shrink-0 z-20 overflow-y-auto panel-scroll">
+      <button class="tool-btn active" data-tool="select" title="選択・変形 (V)">
+        <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i>
+      </button>
+      <button class="tool-btn" data-tool="node" title="ノード編集 (A)">
+        <i data-lucide="spline" class="w-4 h-4"></i>
+      </button>
+      <div class="w-6 h-px bg-[#2a3040] my-1"></div>
+      <button class="tool-btn" data-tool="pen" title="ペン / ベジェ曲線 (P)">
+        <i data-lucide="pen-tool" class="w-4 h-4"></i>
+      </button>
+      <button class="tool-btn" data-tool="pencil" title="フリーハンド (B)">
+        <i data-lucide="pencil" class="w-4 h-4"></i>
+      </button>
+      <div class="w-6 h-px bg-[#2a3040] my-1"></div>
+      <button class="tool-btn" data-tool="rect" title="長方形 (R)">
+        <i data-lucide="square" class="w-4 h-4"></i>
+      </button>
+      <button class="tool-btn" data-tool="ellipse" title="楕円 / 円 (O)">
+        <i data-lucide="circle" class="w-4 h-4"></i>
+      </button>
+      <button class="tool-btn" data-tool="line" title="直線 / 矢印 (L)">
+        <i data-lucide="minus" class="w-4 h-4 -rotate-45"></i>
+      </button>
+      <button class="tool-btn" data-tool="polygon" title="多角形 / 星 (G)">
+        <i data-lucide="hexagon" class="w-4 h-4"></i>
+      </button>
+      <button class="tool-btn" data-tool="text" title="テキスト (T)">
+        <i data-lucide="type" class="w-4 h-4"></i>
+      </button>
+      <div class="w-6 h-px bg-[#2a3040] my-1"></div>
+      <button class="tool-btn" data-tool="pan" title="手のひら / 移動 (H / Space)">
+        <i data-lucide="hand" class="w-4 h-4"></i>
+      </button>
+    </aside>
+
+    <!-- Center Interactive Canvas Area -->
+    <main id="canvas-viewport" class="flex-1 relative workspace-bg overflow-hidden flex items-center justify-center">
+      <!-- Floating context bar for Pen/Polygon/Node tools -->
+      <div id="tool-options-bar" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-[#161922]/95 backdrop-blur border border-[#2e3548] rounded-xl px-3 py-1.5 shadow-xl flex items-center gap-3 text-xs text-slate-200">
+      </div>
+
+      <!-- Transformed Artboard Stage -->
+      <div id="stage-transform" class="origin-top-left absolute top-0 left-0 will-change-transform">
+        <div id="artboard-frame" class="relative shadow-2xl ring-1 ring-white/10 checkerboard">
+          <!-- Actual Editable SVG Document -->
+          <svg id="editor-svg" xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" class="block overflow-visible">
+            <defs id="svg-defs">
+              <marker id="arrow-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="context-stroke" />
+              </marker>
+              <marker id="arrow-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 10 1.5 L 1 5 L 10 8.5 z" fill="context-stroke" />
+              </marker>
+            </defs>
+            <g id="svg-content"></g>
+          </svg>
+          <!-- Non-exported Grid + Gizmo Overlay -->
+          <svg id="overlay-svg" width="800" height="600" viewBox="0 0 800 600" class="absolute inset-0 pointer-events-none overflow-visible">
+            <defs>
+              <pattern id="grid-pattern" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(99,102,241,0.16)" stroke-width="0.75" />
+              </pattern>
+            </defs>
+            <rect id="grid-rect" width="100%" height="100%" fill="url(#grid-pattern)" />
+            <g id="guides-layer"></g>
+            <g id="gizmo-layer" style="pointer-events: auto;"></g>
+            <g id="preview-layer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Mobile Quick Zoom Pill -->
+      <div class="md:hidden absolute bottom-3 left-3 z-20 flex items-center bg-[#161922]/90 border border-[#2a3040] rounded-lg px-1 py-0.5 shadow-lg">
+        <button id="btn-zoom-out-m" class="p-1 text-slate-300"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
+        <button id="btn-zoom-fit-m" class="px-1.5 text-[11px] font-mono text-slate-200">100%</button>
+        <button id="btn-zoom-in-m" class="p-1 text-slate-300"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
+      </div>
+    </main>
+
+    <!-- Right Inspector Panel -->
+    <aside id="right-panel" class="w-72 bg-[#161922] border-l border-[#2a3040] flex flex-col shrink-0 min-h-0">
+      <!-- Tabs -->
+      <div class="flex border-b border-[#2a3040] shrink-0">
+        <button id="tab-props" class="flex-1 py-2.5 text-xs font-semibold text-white border-b-2 border-indigo-500 transition">プロパティ</button>
+        <button id="tab-layers" class="flex-1 py-2.5 text-xs font-medium text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition">レイヤー <span id="layer-count-badge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-[#23283a] text-slate-300">0</span></button>
+      </div>
+
+      <!-- Properties Content -->
+      <div id="panel-props" class="flex-1 overflow-y-auto panel-scroll p-3 space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Layers Content -->
+      <div id="panel-layers" class="hidden flex-1 overflow-y-auto panel-scroll p-2 space-y-1">
+        <!-- Populated dynamically -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- Bottom Status Bar -->
+  <footer class="h-7 bg-[#12151d] border-t border-[#2a3040] px-3 flex items-center justify-between text-[11px] text-slate-400 shrink-0 z-30">
+    <div class="flex items-center gap-3 truncate">
+      <span id="status-tool" class="text-indigo-300 font-medium">選択ツール</span>
+      <span id="status-hint" class="hidden sm:inline truncate">クリックで選択，ドラッグで移動，Shiftで複数選択</span>
+    </div>
+    <div class="flex items-center gap-3 font-mono shrink-0">
+      <span id="status-selection">選択なし</span>
+      <span id="status-coords">X: 0  Y: 0</span>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Files & Templates Modal -->
+  <div id="modal-files" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#161922] border border-[#2d3548] rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#2a3040] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="folder-open" class="w-4 h-4 text-indigo-400"></i>
+          <h2 class="text-sm font-semibold text-white">ファイル管理・テンプレート</h2>
+        </div>
+        <button data-close-modal="modal-files" class="p-1 rounded-lg hover:bg-[#23283a] text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 overflow-y-auto panel-scroll space-y-5 flex-1">
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">保存済みプロジェクト（自動保存）</h3>
+            <button id="btn-new-project" class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新規作成
+            </button>
+          </div>
+          <div id="saved-projects-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+        <div class="pt-3 border-t border-[#2a3040]">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">テンプレートから新規作成</h3>
+          <div id="templates-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SVG Code Editor Modal -->
+  <div id="modal-code" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#161922] border border-[#2d3548] rounded-2xl w-full max-w-3xl h-[80vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#2a3040] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="code-2" class="w-4 h-4 text-cyan-400"></i>
+          <h2 class="text-sm font-semibold text-white">SVGソースコード編集</h2>
+        </div>
+        <button data-close-modal="modal-code" class="p-1 rounded-lg hover:bg-[#23283a] text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 flex-1 flex flex-col gap-3 min-h-0">
+        <textarea id="svg-code-textarea" spellcheck="false"
+                  class="flex-1 w-full bg-[#0b0d13] border border-[#2a3040] focus:border-indigo-500 rounded-xl p-3.5 font-mono text-xs text-cyan-100 leading-relaxed outline-none resize-none panel-scroll"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="btn-code-format" class="px-3 py-1.5 rounded-lg bg-[#1e222f] hover:bg-[#2a3042] border border-[#2e3548] text-xs text-slate-200 transition">整形</button>
+            <button id="btn-code-copy" class="px-3 py-1.5 rounded-lg bg-[#1e222f] hover:bg-[#2a3042] border border-[#2e3548] text-xs text-slate-200 transition">コピー</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button data-close-modal="modal-code" class="px-3 py-1.5 rounded-lg hover:bg-[#23283a] text-xs text-slate-300">キャンセル</button>
+            <button id="btn-code-apply" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white transition">キャンバスに反映</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="modal-export" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#161922] border border-[#2d3548] rounded-2xl w-full max-w-lg flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#2a3040] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="download" class="w-4 h-4 text-indigo-400"></i>
+          <h2 class="text-sm font-semibold text-white">書き出し（Export）</h2>
+        </div>
+        <button data-close-modal="modal-export" class="p-1 rounded-lg hover:bg-[#23283a] text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-4 gap-1.5 bg-[#0f121a] p-1 rounded-xl border border-[#2a3040]">
+          <button class="export-fmt-btn py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white" data-fmt="svg">SVG</button>
+          <button class="export-fmt-btn py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white" data-fmt="png">PNG</button>
+          <button class="export-fmt-btn py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white" data-fmt="jpeg">JPEG</button>
+          <button class="export-fmt-btn py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white" data-fmt="webp">WebP</button>
+        </div>
+
+        <div id="export-svg-options" class="space-y-3">
+          <label class="flex items-center justify-between text-xs text-slate-200 bg-[#1e222f] px-3 py-2.5 rounded-lg border border-[#2a3040] cursor-pointer">
+            <span>コードを最適化・最小化（Minify）</span>
+            <input id="export-svg-minify" type="checkbox" class="accent-indigo-500 w-4 h-4" />
+          </label>
+          <label class="flex items-center justify-between text-xs text-slate-200 bg-[#1e222f] px-3 py-2.5 rounded-lg border border-[#2a3040] cursor-pointer">
+            <span>アートボード背景色を含める</span>
+            <input id="export-svg-bg" type="checkbox" checked class="accent-indigo-500 w-4 h-4" />
+          </label>
+        </div>
+
+        <div id="export-raster-options" class="hidden space-y-3">
+          <div>
+            <label class="prop-label">解像度倍率（Scale）</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button class="export-scale-btn py-1.5 rounded-lg text-xs border border-[#2a3040] bg-[#1e222f] text-slate-300" data-scale="1">1x</button>
+              <button class="export-scale-btn py-1.5 rounded-lg text-xs border border-indigo-500 bg-indigo-600/20 text-indigo-200 font-medium" data-scale="2">2x</button>
+              <button class="export-scale-btn py-1.5 rounded-lg text-xs border border-[#2a3040] bg-[#1e222f] text-slate-300" data-scale="3">3x</button>
+              <button class="export-scale-btn py-1.5 rounded-lg text-xs border border-[#2a3040] bg-[#1e222f] text-slate-300" data-scale="4">4x</button>
+            </div>
+            <p id="export-pixel-size" class="text-[11px] text-slate-400 mt-1.5 font-mono">出力サイズ: 1600 × 1200 px</p>
+          </div>
+          <label class="flex items-center justify-between text-xs text-slate-200 bg-[#1e222f] px-3 py-2.5 rounded-lg border border-[#2a3040] cursor-pointer">
+            <span>透過背景にする（PNG / WebP）</span>
+            <input id="export-raster-transparent" type="checkbox" class="accent-indigo-500 w-4 h-4" />
+          </label>
+        </div>
+
+        <div class="pt-2 border-t border-[#2a3040] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="btn-export-copy-svg" class="px-3 py-2 rounded-lg bg-[#1e222f] hover:bg-[#2a3042] border border-[#2e3548] text-xs text-slate-200 transition">SVGコピー</button>
+            <button id="btn-export-copy-uri" class="px-3 py-2 rounded-lg bg-[#1e222f] hover:bg-[#2a3042] border border-[#2e3548] text-xs text-slate-200 transition">Data URI</button>
+          </div>
+          <button id="btn-export-download" class="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span id="export-download-label">SVGをダウンロード</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-10 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[#1e222f] border border-indigo-500/50 text-xs font-medium text-white shadow-2xl opacity-0 translate-y-2 transition-all duration-200"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const STORAGE_KEY = 'vector_studio_projects_v1';
+      const ACTIVE_KEY = 'vector_studio_active_v1';
+
+      // ==================== TEMPLATES ====================
+      const TEMPLATES = [
+        {
+          id: 'tpl-celestial',
+          name: 'Celestial Emblem',
+          desc: '軌道と星をモチーフにしたベクターエンブレム',
+          width: 800, height: 600, bg: '#0f172a',
+          elements: [
+            { id: 'el-1', type: 'rect', name: '背景フレーム', x: 140, y: 80, width: 520, height: 440, rx: 32, fill: '#1e293b', stroke: '#38bdf8', strokeWidth: 2, opacity: 1, rotation: 0 },
+            { id: 'el-2', type: 'ellipse', name: '外周軌道', cx: 400, cy: 290, rx: 165, ry: 68, fill: 'none', stroke: '#818cf8', strokeWidth: 2.5, strokeDasharray: '8 6', opacity: 0.9, rotation: -24 },
+            { id: 'el-3', type: 'ellipse', name: '内周軌道', cx: 400, cy: 290, rx: 140, ry: 52, fill: 'none', stroke: '#38bdf8', strokeWidth: 2, opacity: 0.85, rotation: 28 },
+            { id: 'el-4', type: 'ellipse', name: '中心恒星', cx: 400, cy: 290, rx: 46, ry: 46, fill: '#6366f1', stroke: '#e0e7ff', strokeWidth: 3, opacity: 1, rotation: 0 },
+            { id: 'el-5', type: 'polygon', name: 'スターコア', points: [[400,256],[409,281],[434,290],[409,299],[400,324],[391,299],[366,290],[391,281]], fill: '#ffffff', stroke: 'none', strokeWidth: 0, opacity: 1, rotation: 0 },
+            { id: 'el-6', type: 'ellipse', name: '伴星', cx: 526, cy: 234, rx: 12, ry: 12, fill: '#38bdf8', stroke: '#ffffff', strokeWidth: 2, opacity: 1, rotation: 0 },
+            { id: 'el-7', type: 'text', name: 'タイトル', x: 400, y: 458, text: 'VECTOR STUDIO', fontSize: 28, fontWeight: '700', fontFamily: 'Inter, sans-serif', textAnchor: 'middle', fill: '#f8fafc', stroke: 'none', strokeWidth: 0, opacity: 1, rotation: 0 }
+          ]
+        },
+        {
+          id: 'tpl-physics',
+          name: 'Physics Diagram',
+          desc: '物理・力学の模式図テンプレート（矢印・座標軸付き）',
+          width: 800, height: 600, bg: '#ffffff',
+          elements: [
+            { id: 'p-1', type: 'line', name: 'x軸', x1: 120, y1: 450, x2: 680, y2: 450, stroke: '#1e293b', strokeWidth: 2.5, markerEnd: 'arrow', opacity: 1, rotation: 0 },
+            { id: 'p-2', type: 'line', name: 'y軸', x1: 180, y1: 490, x2: 180, y2: 100, stroke: '#1e293b', strokeWidth: 2.5, markerEnd: 'arrow', opacity: 1, rotation: 0 },
+            { id: 'p-3', type: 'path', name: '放物軌道', d: 'M 180 450 Q 380 80 600 450', fill: 'none', stroke: '#4f46e5', strokeWidth: 3, strokeDasharray: '7 5', opacity: 1, rotation: 0 },
+            { id: 'p-4', type: 'ellipse', name: '質点 m', cx: 310, cy: 295, rx: 14, ry: 14, fill: '#4f46e5', stroke: '#ffffff', strokeWidth: 2, opacity: 1, rotation: 0 },
+            { id: 'p-5', type: 'line', name: '速度ベクトル v', x1: 310, y1: 295, x2: 410, y2: 220, stroke: '#ef4444', strokeWidth: 3, markerEnd: 'arrow', opacity: 1, rotation: 0 },
+            { id: 'p-6', type: 'line', name: '重力 mg', x1: 310, y1: 295, x2: 310, y2: 395, stroke: '#0284c7', strokeWidth: 3, markerEnd: 'arrow', opacity: 1, rotation: 0 },
+            { id: 'p-7', type: 'text', name: 'ラベル v', x: 422, y: 218, text: 'v', fontSize: 24, fontWeight: '700', fontFamily: 'Georgia, serif', textAnchor: 'start', fill: '#ef4444', stroke: 'none', strokeWidth: 0, opacity: 1, rotation: 0 },
+            { id: 'p-8', type: 'text', name: 'ラベル mg', x: 322, y: 392, text: 'mg', fontSize: 22, fontWeight: '700', fontFamily: 'Georgia, serif', textAnchor: 'start', fill: '#0284c7', stroke: 'none', strokeWidth: 0, opacity: 1, rotation: 0 },
+            { id: 'p-9', type: 'text', name: 'ラベル x', x: 692, y: 456, text: 'x', fontSize: 20, fontWeight: '600', fontFamily: 'Georgia, serif', textAnchor: 'start', fill: '#1e293b', stroke: 'none', strokeWidth: 0, opacity: 1, rotation: 0 },
+            { id: 'p-10', type: 'text', name: 'ラベル y', x: 180, y: 86, text: 'y', fontSize: 20, fontWeight: '600', fontFamily: 'Georgia, serif', textAnchor: 'middle', fill: '#1e293b', stroke: 'none', strokeWidth: 0, opacity: 1, rotation: 0 }
+          ]
+        },
+        {
+          id: 'tpl-icon',
+          name: 'App Icon (512×512)',
+          desc: '角丸スクエアのフラットアイコン設計用',
+          width: 512, height: 512, bg: 'transparent',
+          elements: [
+            { id: 'i-1', type: 'rect', name: 'ベース', x: 32, y: 32, width: 448, height: 448, rx: 108, fill: '#4f46e5', stroke: 'none', strokeWidth: 0, opacity: 1, rotation: 0 },
+            { id: 'i-2', type: 'ellipse', name: 'リング', cx: 256, cy: 256, rx: 136, ry: 136, fill: 'none', stroke: '#ffffff', strokeWidth: 24, opacity: 0.92, rotation: 0 },
+            { id: 'i-3', type: 'polygon', name: '中央三角', points: [[256,162],[340,312],[172,312]], fill: '#38bdf8', stroke: '#ffffff', strokeWidth: 10, opacity: 1, rotation: 0 }
+          ]
+        },
+        {
+          id: 'tpl-blank',
+          name: '空のアートボード',
+          desc: '白紙の800×600キャンバスから開始',
+          width: 800, height: 600, bg: '#ffffff',
+          elements: []
+        }
+      ];
+
+      const SWATCHES = [
+        'none', '#ffffff', '#0f172a', '#1e293b', '#64748b',
+        '#4f46e5', '#6366f1', '#38bdf8', '#06b6d4', '#10b981',
+        '#f59e0b', '#f97316', '#ef4444', '#ec4899', '#a855f7'
+      ];
+
+      const ARTBOARD_PRESETS = [
+        { label: '標準 (800×600)', w: 800, h: 600 },
+        { label: 'アイコン (512×512)', w: 512, h: 512 },
+        { label: 'スクエア (1080×1080)', w: 1080, h: 1080 },
+        { label: 'HD 16:9 (1280×720)', w: 1280, h: 720 },
+        { label: 'A4 縦 (794×1123)', w: 794, h: 1123 },
+        { label: 'A4 横 (1123×794)', w: 1123, h: 794 }
+      ];
+
+      // ==================== STATE ====================
+      let state = {
+        projectId: null,
+        title: 'Celestial Emblem',
+        width: 800,
+        height: 600,
+        bg: '#0f172a',
+        elements: [],
+        selectedIds: [],
+        tool: 'select',
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        showGrid: true,
+        snapToGrid: true,
+        gridSize: 10,
+        inspectorTab: 'props',
+        polygonSides: 6,
+        polygonStar: false,
+        defaultFill: '#6366f1',
+        defaultStroke: '#1e293b',
+        defaultStrokeWidth: 2.5,
+        exportFormat: 'svg',
+        exportScale: 2
+      };
+
+      let history = [];
+      let historyIndex = -1;
+      let nextUid = 100;
+      let spacePressed = false;
+
+      // Active interaction state
+      let interaction = null;
+      let penState = null; // { nodes: [{x,y,cpIn,cpOut}], draggingHandle: bool }
+      let selectedNodeIndex = -1;
+
+      // DOM refs
+      const viewport = document.getElementById('canvas-viewport');
+      const stageTransform = document.getElementById('stage-transform');
+      const artboardFrame = document.getElementById('artboard-frame');
+      const editorSvg = document.getElementById('editor-svg');
+      const svgContent = document.getElementById('svg-content');
+      const overlaySvg = document.getElementById('overlay-svg');
+      const gridRect = document.getElementById('grid-rect');
+      const guidesLayer = document.getElementById('guides-layer');
+      const gizmoLayer = document.getElementById('gizmo-layer');
+      const previewLayer = document.getElementById('preview-layer');
+      const toolOptionsBar = document.getElementById('tool-options-bar');
+      const panelProps = document.getElementById('panel-props');
+      const panelLayers = document.getElementById('panel-layers');
+      const layerCountBadge = document.getElementById('layer-count-badge');
+      const docTitleInput = document.getElementById('doc-title-input');
+
+      // ==================== HELPERS ====================
+      function genId(prefix = 'el') {
+        nextUid += 1;
+        return `${prefix}-${Date.now().toString(36)}-${nextUid}`;
+      }
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function snap(val) {
+        if (!state.snapToGrid) return Math.round(val * 10) / 10;
+        return Math.round(val / state.gridSize) * state.gridSize;
+      }
+
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      function copyToClipboard(text, label = 'コピーしました') {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(label);
+        } catch (e) {
+          showToast('コピーに失敗しました');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function clientToCanvas(clientX, clientY) {
+        const rect = viewport.getBoundingClientRect();
+        const x = (clientX - rect.left - state.panX) / state.zoom;
+        const y = (clientY - rect.top - state.panY) / state.zoom;
+        return { x, y };
+      }
+
+      function getElementById(id) {
+        return state.elements.find(e => e.id === id) || null;
+      }
+
+      // ==================== GEOMETRY & BOUNDS ====================
+      function parsePathPoints(d) {
+        // Parses simple M, L, Q, C, Z commands into editable nodes
+        const tokens = (d || '').match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
+        if (!tokens) return { nodes: [], closed: false };
+        const nodes = [];
+        let closed = false;
+        let i = 0;
+        let cmd = '';
+        let cx = 0, cy = 0;
+        while (i < tokens.length) {
+          if (/^[a-zA-Z]$/.test(tokens[i])) {
+            cmd = tokens[i++];
+            if (cmd === 'Z' || cmd === 'z') {
+              closed = true;
+              continue;
+            }
+          }
+          if (cmd === 'M' || cmd === 'L') {
+            const x = parseFloat(tokens[i++]);
+            const y = parseFloat(tokens[i++]);
+            if (!isNaN(x) && !isNaN(y)) {
+              nodes.push({ x, y, type: cmd });
+              cx = x; cy = y;
+              if (cmd === 'M') cmd = 'L';
+            }
+          } else if (cmd === 'm' || cmd === 'l') {
+            const x = cx + parseFloat(tokens[i++]);
+            const y = cy + parseFloat(tokens[i++]);
+            if (!isNaN(x) && !isNaN(y)) {
+              nodes.push({ x, y, type: cmd.toUpperCase() });
+              cx = x; cy = y;
+              if (cmd === 'm') cmd = 'l';
+            }
+          } else if (cmd === 'Q' || cmd === 'q') {
+            const rel = cmd === 'q';
+            const qx = (rel ? cx : 0) + parseFloat(tokens[i++]);
+            const qy = (rel ? cy : 0) + parseFloat(tokens[i++]);
+            const x = (rel ? cx : 0) + parseFloat(tokens[i++]);
+            const y = (rel ? cy : 0) + parseFloat(tokens[i++]);
+            if (!isNaN(x) && !isNaN(y)) {
+              nodes.push({ x, y, type: 'Q', qx, qy });
+              cx = x; cy = y;
+            }
+          } else if (cmd === 'C' || cmd === 'c') {
+            const rel = cmd === 'c';
+            const x1 = (rel ? cx : 0) + parseFloat(tokens[i++]);
+            const y1 = (rel ? cy : 0) + parseFloat(tokens[i++]);
+            const x2 = (rel ? cx : 0) + parseFloat(tokens[i++]);
+            const y2 = (rel ? cy : 0) + parseFloat(tokens[i++]);
+            const x = (rel ? cx : 0) + parseFloat(tokens[i++]);
+            const y = (rel ? cy : 0) + parseFloat(tokens[i++]);
+            if (!isNaN(x) && !isNaN(y)) {
+              if (nodes.length > 0) {
+                nodes[nodes.length - 1].cpOut = { x: x1, y: y1 };
+              }
+              nodes.push({ x, y, type: 'C', cpIn: { x: x2, y: y2 } });
+              cx = x; cy = y;
+            }
+          } else if (cmd === 'H' || cmd === 'h') {
+            const x = (cmd === 'h' ? cx : 0) + parseFloat(tokens[i++]);
+            if (!isNaN(x)) {
+              nodes.push({ x, y: cy, type: 'L' });
+              cx = x;
+            }
+          } else if (cmd === 'V' || cmd === 'v') {
+            const y = (cmd === 'v' ? cy : 0) + parseFloat(tokens[i++]);
+            if (!isNaN(y)) {
+              nodes.push({ x: cx, y, type: 'L' });
+              cy = y;
+            }
+          } else {
+            i++;
+          }
+        }
+        return { nodes, closed };
+      }
+
+      function buildPathD(nodes, closed) {
+        if (!nodes.length) return '';
+        const f = n => Math.round(n * 10) / 10;
+        let parts = [`M ${f(nodes[0].x)} ${f(nodes[0].y)}`];
+        for (let i = 1; i < nodes.length; i++) {
+          const prev = nodes[i - 1];
+          const cur = nodes[i];
+          if (cur.type === 'Q' && cur.qx !== undefined) {
+            parts.push(`Q ${f(cur.qx)} ${f(cur.qy)} ${f(cur.x)} ${f(cur.y)}`);
+          } else if (prev.cpOut || cur.cpIn) {
+            const c1 = prev.cpOut || { x: prev.x, y: prev.y };
+            const c2 = cur.cpIn || { x: cur.x, y: cur.y };
+            parts.push(`C ${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(cur.x)} ${f(cur.y)}`);
+          } else {
+            parts.push(`L ${f(cur.x)} ${f(cur.y)}`);
+          }
+        }
+        if (closed) {
+          const last = nodes[nodes.length - 1];
+          const first = nodes[0];
+          if (last.cpOut || first.cpIn) {
+            const c1 = last.cpOut || { x: last.x, y: last.y };
+            const c2 = first.cpIn || { x: first.x, y: first.y };
+            parts.push(`C ${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(first.x)} ${f(first.y)}`);
+          }
+          parts.push('Z');
+        }
+        return parts.join(' ');
+      }
+
+      function getElementBBox(el) {
+        if (el.type === 'rect') {
+          return { x: el.x, y: el.y, width: Math.max(1, el.width), height: Math.max(1, el.height) };
+        }
+        if (el.type === 'ellipse') {
+          return { x: el.cx - el.rx, y: el.cy - el.ry, width: Math.max(1, el.rx * 2), height: Math.max(1, el.ry * 2) };
+        }
+        if (el.type === 'line') {
+          const minX = Math.min(el.x1, el.x2);
+          const minY = Math.min(el.y1, el.y2);
+          return { x: minX, y: minY, width: Math.max(2, Math.abs(el.x2 - el.x1)), height: Math.max(2, Math.abs(el.y2 - el.y1)) };
+        }
+        if (el.type === 'polygon' || el.type === 'polyline') {
+          const pts = el.points || [];
+          if (!pts.length) return { x: 0, y: 0, width: 10, height: 10 };
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          pts.forEach(([x, y]) => {
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+          });
+          return { x: minX, y: minY, width: Math.max(2, maxX - minX), height: Math.max(2, maxY - minY) };
+        }
+        // Fallback to live SVG DOM getBBox for path / text / raw
+        const dom = svgContent.querySelector(`[data-id="${el.id}"]`);
+        if (dom && typeof dom.getBBox === 'function') {
+          try {
+            const b = dom.getBBox();
+            return { x: b.x, y: b.y, width: Math.max(2, b.width), height: Math.max(2, b.height) };
+          } catch (e) {}
+        }
+        if (el.type === 'text') {
+          const w = Math.max(20, (el.text || '').length * (el.fontSize || 24) * 0.6);
+          const h = (el.fontSize || 24) * 1.2;
+          let x = el.x;
+          if (el.textAnchor === 'middle') x -= w / 2;
+          if (el.textAnchor === 'end') x -= w;
+          return { x, y: el.y - h * 0.85, width: w, height: h };
+        }
+        return { x: 0, y: 0, width: 50, height: 50 };
+      }
+
+      function translateElement(el, dx, dy) {
+        if (el.type === 'rect') {
+          el.x += dx; el.y += dy;
+        } else if (el.type === 'ellipse') {
+          el.cx += dx; el.cy += dy;
+        } else if (el.type === 'line') {
+          el.x1 += dx; el.y1 += dy; el.x2 += dx; el.y2 += dy;
+        } else if (el.type === 'polygon' || el.type === 'polyline') {
+          el.points = el.points.map(([x, y]) => [x + dx, y + dy]);
+        } else if (el.type === 'text') {
+          el.x += dx; el.y += dy;
+        } else if (el.type === 'path') {
+          const parsed = parsePathPoints(el.d);
+          parsed.nodes.forEach(n => {
+            n.x += dx; n.y += dy;
+            if (n.qx !== undefined) { n.qx += dx; n.qy += dy; }
+            if (n.cpIn) { n.cpIn.x += dx; n.cpIn.y += dy; }
+            if (n.cpOut) { n.cpOut.x += dx; n.cpOut.y += dy; }
+          });
+          el.d = buildPathD(parsed.nodes, parsed.closed);
+        }
+      }
+
+      function scaleElement(el, oldBox, newBox) {
+        const sx = oldBox.width > 0.01 ? newBox.width / oldBox.width : 1;
+        const sy = oldBox.height > 0.01 ? newBox.height / oldBox.height : 1;
+        const mapX = x => newBox.x + (x - oldBox.x) * sx;
+        const mapY = y => newBox.y + (y - oldBox.y) * sy;
+
+        if (el.type === 'rect') {
+          el.x = newBox.x; el.y = newBox.y;
+          el.width = Math.max(2, newBox.width);
+          el.height = Math.max(2, newBox.height);
+        } else if (el.type === 'ellipse') {
+          el.cx = newBox.x + newBox.width / 2;
+          el.cy = newBox.y + newBox.height / 2;
+          el.rx = Math.max(1, newBox.width / 2);
+          el.ry = Math.max(1, newBox.height / 2);
+        } else if (el.type === 'line') {
+          el.x1 = mapX(el.x1); el.y1 = mapY(el.y1);
+          el.x2 = mapX(el.x2); el.y2 = mapY(el.y2);
+        } else if (el.type === 'polygon' || el.type === 'polyline') {
+          el.points = el.points.map(([x, y]) => [mapX(x), mapY(y)]);
+        } else if (el.type === 'text') {
+          el.fontSize = Math.max(6, Math.round((el.fontSize || 24) * sy));
+          el.x = mapX(el.x);
+          el.y = mapY(el.y);
+        } else if (el.type === 'path') {
+          const parsed = parsePathPoints(el.d);
+          parsed.nodes.forEach(n => {
+            n.x = mapX(n.x); n.y = mapY(n.y);
+            if (n.qx !== undefined) { n.qx = mapX(n.qx); n.qy = mapY(n.qy); }
+            if (n.cpIn) { n.cpIn.x = mapX(n.cpIn.x); n.cpIn.y = mapY(n.cpIn.y); }
+            if (n.cpOut) { n.cpOut.x = mapX(n.cpOut.x); n.cpOut.y = mapY(n.cpOut.y); }
+          });
+          el.d = buildPathD(parsed.nodes, parsed.closed);
+        }
+      }
+
+      function createPolygonPoints(cx, cy, rx, ry, sides, isStar) {
+        const pts = [];
+        const total = isStar ? sides * 2 : sides;
+        for (let i = 0; i < total; i++) {
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / total;
+          const rScale = (isStar && i % 2 === 1) ? 0.45 : 1;
+          pts.push([
+            Math.round((cx + Math.cos(angle) * rx * rScale) * 10) / 10,
+            Math.round((cy + Math.sin(angle) * ry * rScale) * 10) / 10
+          ]);
+        }
+        return pts;
+      }
+
+      // ==================== HISTORY & STORAGE ====================
+      function pushHistory() {
+        const snapState = clone({
+          title: state.title,
+          width: state.width,
+          height: state.height,
+          bg: state.bg,
+          elements: state.elements
+        });
+        history = history.slice(0, historyIndex + 1);
+        history.push(snapState);
+        if (history.length > 60) history.shift();
+        historyIndex = history.length - 1;
+        updateHistoryButtons();
+        autoSaveProject();
+      }
+
+      function undo() {
+        if (historyIndex <= 0) return;
+        historyIndex -= 1;
+        applySnapshot(history[historyIndex]);
+      }
+
+      function redo() {
+        if (historyIndex >= history.length - 1) return;
+        historyIndex += 1;
+        applySnapshot(history[historyIndex]);
+      }
+
+      function applySnapshot(snapData) {
+        const s = clone(snapData);
+        state.title = s.title;
+        state.width = s.width;
+        state.height = s.height;
+        state.bg = s.bg;
+        state.elements = s.elements;
+        state.selectedIds = state.selectedIds.filter(id => getElementById(id));
+        docTitleInput.value = state.title;
+        updateHistoryButtons();
+        renderAll();
+        autoSaveProject();
+      }
+
+      function updateHistoryButtons() {
+        document.getElementById('btn-undo').disabled = historyIndex <= 0;
+        document.getElementById('btn-redo').disabled = historyIndex >= history.length - 1;
+      }
+
+      function loadProjectsFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveProjectsToStorage(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+          if (state.projectId) localStorage.setItem(ACTIVE_KEY, state.projectId);
+        } catch (e) {}
+      }
+
+      function autoSaveProject() {
+        const projects = loadProjectsFromStorage();
+        const now = new Date().toISOString();
+        if (!state.projectId) state.projectId = genId('proj');
+        const idx = projects.findIndex(p => p.id === state.projectId);
+        const record = {
+          id: state.projectId,
+          title: state.title || '無題のSVG',
+          width: state.width,
+          height: state.height,
+          bg: state.bg,
+          elements: clone(state.elements),
+          updatedAt: now
+        };
+        if (idx >= 0) projects[idx] = record;
+        else projects.unshift(record);
+        saveProjectsToStorage(projects.slice(0, 30));
+      }
+
+      function loadProjectRecord(rec) {
+        state.projectId = rec.id;
+        state.title = rec.title;
+        state.width = rec.width || 800;
+        state.height = rec.height || 600;
+        state.bg = rec.bg ?? '#ffffff';
+        state.elements = clone(rec.elements || []);
+        state.selectedIds = [];
+        docTitleInput.value = state.title;
+        history = [];
+        historyIndex = -1;
+        pushHistory();
+        renderAll();
+        fitToScreen();
+      }
+
+      function createFromTemplate(tpl) {
+        const rec = {
+          id: genId('proj'),
+          title: tpl.name,
+          width: tpl.width,
+          height: tpl.height,
+          bg: tpl.bg,
+          elements: clone(tpl.elements)
+        };
+        loadProjectRecord(rec);
+        showToast(`「${tpl.name}」を作成しました`);
+      }
+
+      // ==================== RENDERING ====================
+      function renderArtboard() {
+        editorSvg.setAttribute('width', state.width);
+        editorSvg.setAttribute('height', state.height);
+        editorSvg.setAttribute('viewBox', `0 0 ${state.width} ${state.height}`);
+        overlaySvg.setAttribute('width', state.width);
+        overlaySvg.setAttribute('height', state.height);
+        overlaySvg.setAttribute('viewBox', `0 0 ${state.width} ${state.height}`);
+
+        artboardFrame.style.width = `${state.width}px`;
+        artboardFrame.style.height = `${state.height}px`;
+        if (state.bg === 'transparent') {
+          artboardFrame.classList.add('checkerboard');
+          artboardFrame.style.backgroundColor = '';
+        } else {
+          artboardFrame.classList.remove('checkerboard');
+          artboardFrame.style.backgroundColor = state.bg;
+        }
+
+        const pattern = document.getElementById('grid-pattern');
+        const gs = Math.max(5, state.gridSize);
+        pattern.setAttribute('width', gs);
+        pattern.setAttribute('height', gs);
+        pattern.querySelector('path').setAttribute('d', `M ${gs} 0 L 0 0 0 ${gs}`);
+        gridRect.style.display = state.showGrid ? 'block' : 'none';
+
+        stageTransform.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+        const pct = `${Math.round(state.zoom * 100)}%`;
+        document.getElementById('btn-zoom-fit').textContent = pct;
+        document.getElementById('btn-zoom-fit-m').textContent = pct;
+      }
+
+      function createSvgDomElement(el) {
+        const node = document.createElementNS(SVG_NS, el.type);
+        node.setAttribute('data-id', el.id);
+        if (el.hidden) node.setAttribute('display', 'none');
+
+        if (el.type === 'rect') {
+          node.setAttribute('x', el.x);
+          node.setAttribute('y', el.y);
+          node.setAttribute('width', Math.max(1, el.width));
+          node.setAttribute('height', Math.max(1, el.height));
+          if (el.rx) { node.setAttribute('rx', el.rx); node.setAttribute('ry', el.rx); }
+        } else if (el.type === 'ellipse') {
+          node.setAttribute('cx', el.cx);
+          node.setAttribute('cy', el.cy);
+          node.setAttribute('rx', Math.max(1, el.rx));
+          node.setAttribute('ry', Math.max(1, el.ry));
+        } else if (el.type === 'line') {
+          node.setAttribute('x1', el.x1);
+          node.setAttribute('y1', el.y1);
+          node.setAttribute('x2', el.x2);
+          node.setAttribute('y2', el.y2);
+        } else if (el.type === 'polygon' || el.type === 'polyline') {
+          node.setAttribute('points', (el.points || []).map(p => `${p[0]},${p[1]}`).join(' '));
+        } else if (el.type === 'path') {
+          node.setAttribute('d', el.d || '');
+        } else if (el.type === 'text') {
+          node.setAttribute('x', el.x);
+          node.setAttribute('y', el.y);
+          node.setAttribute('font-size', el.fontSize || 24);
+          node.setAttribute('font-family', el.fontFamily || 'Inter, sans-serif');
+          node.setAttribute('font-weight', el.fontWeight || '600');
+          node.setAttribute('text-anchor', el.textAnchor || 'start');
+          node.textContent = el.text || '';
+        }
+
+        node.setAttribute('fill', el.type === 'line' ? 'none' : (el.fill ?? 'none'));
+        node.setAttribute('stroke', el.stroke ?? 'none');
+        if (el.stroke && el.stroke !== 'none') {
+          node.setAttribute('stroke-width', el.strokeWidth ?? 2);
+          node.setAttribute('stroke-linecap', el.strokeLinecap || 'round');
+          node.setAttribute('stroke-linejoin', el.strokeLinejoin || 'round');
+          if (el.strokeDasharray) node.setAttribute('stroke-dasharray', el.strokeDasharray);
+        }
+        if (el.opacity !== undefined && el.opacity < 1) {
+          node.setAttribute('opacity', el.opacity);
+        }
+        if (el.markerEnd === 'arrow') node.setAttribute('marker-end', 'url(#arrow-end)');
+        if (el.markerStart === 'arrow') node.setAttribute('marker-start', 'url(#arrow-start)');
+
+        if (el.rotation) {
+          // Compute center without relying on DOM yet
+          const b = getElementBBox(el);
+          const cx = b.x + b.width / 2;
+          const cy = b.y + b.height / 2;
+          node.setAttribute('transform', `rotate(${el.rotation} ${cx} ${cy})`);
+        }
+        return node;
+      }
+
+      function renderElements() {
+        svgContent.innerHTML = '';
+        state.elements.forEach(el => {
+          svgContent.appendChild(createSvgDomElement(el));
+        });
+      }
+
+      function renderGizmos() {
+        gizmoLayer.innerHTML = '';
+        const inv = 1 / state.zoom;
+
+        if (state.tool === 'node' && state.selectedIds.length === 1) {
+          const el = getElementById(state.selectedIds[0]);
+          if (el && (el.type === 'path' || el.type === 'polygon' || el.type === 'polyline' || el.type === 'line')) {
+            renderNodeGizmos(el, inv);
+            return;
+          }
+        }
+
+        if (state.selectedIds.length === 0) return;
+
+        // Draw individual outlines + combined or single transform box
+        if (state.selectedIds.length === 1) {
+          const el = getElementById(state.selectedIds[0]);
+          if (!el || el.hidden) return;
+          const b = getElementBBox(el);
+          const g = document.createElementNS(SVG_NS, 'g');
+          const cx = b.x + b.width / 2;
+          const cy = b.y + b.height / 2;
+          if (el.rotation) g.setAttribute('transform', `rotate(${el.rotation} ${cx} ${cy})`);
+
+          const box = document.createElementNS(SVG_NS, 'rect');
+          box.setAttribute('x', b.x);
+          box.setAttribute('y', b.y);
+          box.setAttribute('width', b.width);
+          box.setAttribute('height', b.height);
+          box.setAttribute('class', 'selection-box');
+          box.setAttribute('stroke-width', 1.4 * inv);
+          g.appendChild(box);
+
+          if (!el.locked) {
+            // Rotation stem & handle
+            const stem = document.createElementNS(SVG_NS, 'line');
+            stem.setAttribute('x1', cx);
+            stem.setAttribute('y1', b.y);
+            stem.setAttribute('x2', cx);
+            stem.setAttribute('y2', b.y - 24 * inv);
+            stem.setAttribute('stroke', '#6366f1');
+            stem.setAttribute('stroke-width', 1.2 * inv);
+            g.appendChild(stem);
+
+            const rot = document.createElementNS(SVG_NS, 'circle');
+            rot.setAttribute('cx', cx);
+            rot.setAttribute('cy', b.y - 24 * inv);
+            rot.setAttribute('r', 5 * inv);
+            rot.setAttribute('class', 'handle-rot');
+            rot.setAttribute('stroke-width', 1.5 * inv);
+            rot.setAttribute('data-handle', 'rotate');
+            g.appendChild(rot);
+
+            // 8 resize handles
+            const hs = 8 * inv;
+            const handles = [
+              ['nw', b.x, b.y, 'nwse-resize'],
+              ['n', cx, b.y, 'ns-resize'],
+              ['ne', b.x + b.width, b.y, 'nesw-resize'],
+              ['e', b.x + b.width, cy, 'ew-resize'],
+              ['se', b.x + b.width, b.y + b.height, 'nwse-resize'],
+              ['s', cx, b.y + b.height, 'ns-resize'],
+              ['sw', b.x, b.y + b.height, 'nesw-resize'],
+              ['w', b.x, cy, 'ew-resize']
+            ];
+            handles.forEach(([dir, hx, hy, cur]) => {
+              const r = document.createElementNS(SVG_NS, 'rect');
+              r.setAttribute('x', hx - hs / 2);
+              r.setAttribute('y', hy - hs / 2);
+              r.setAttribute('width', hs);
+              r.setAttribute('height', hs);
+              r.setAttribute('rx', 1.5 * inv);
+              r.setAttribute('class', 'handle-rect');
+              r.setAttribute('stroke-width', 1.4 * inv);
+              r.style.cursor = cur;
+              r.setAttribute('data-handle', dir);
+              g.appendChild(r);
+            });
+          }
+          gizmoLayer.appendChild(g);
+        } else {
+          // Multi-selection outlines
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          state.selectedIds.forEach(id => {
+            const el = getElementById(id);
+            if (!el || el.hidden) return;
+            const b = getElementBBox(el);
+            minX = Math.min(minX, b.x);
+            minY = Math.min(minY, b.y);
+            maxX = Math.max(maxX, b.x + b.width);
+            maxY = Math.max(maxY, b.y + b.height);
+            const r = document.createElementNS(SVG_NS, 'rect');
+            r.setAttribute('x', b.x);
+            r.setAttribute('y', b.y);
+            r.setAttribute('width', b.width);
+            r.setAttribute('height', b.height);
+            r.setAttribute('fill', 'none');
+            r.setAttribute('stroke', 'rgba(99,102,241,0.55)');
+            r.setAttribute('stroke-width', 1 * inv);
+            gizmoLayer.appendChild(r);
+          });
+          if (minX < Infinity) {
+            const box = document.createElementNS(SVG_NS, 'rect');
+            box.setAttribute('x', minX);
+            box.setAttribute('y', minY);
+            box.setAttribute('width', maxX - minX);
+            box.setAttribute('height', maxY - minY);
+            box.setAttribute('class', 'selection-box');
+            box.setAttribute('stroke-width', 1.4 * inv);
+            box.setAttribute('stroke-dasharray', `${4 * inv} ${3 * inv}`);
+            gizmoLayer.appendChild(box);
+          }
+        }
+      }
+
+      function renderNodeGizmos(el, inv) {
+        const g = document.createElementNS(SVG_NS, 'g');
+        const rNode = 5.2 * inv;
+        const rCp = 4 * inv;
+
+        if (el.type === 'line') {
+          const pts = [{ x: el.x1, y: el.y1 }, { x: el.x2, y: el.y2 }];
+          pts.forEach((pt, idx) => {
+            const c = document.createElementNS(SVG_NS, 'circle');
+            c.setAttribute('cx', pt.x);
+            c.setAttribute('cy', pt.y);
+            c.setAttribute('r', rNode);
+            c.setAttribute('class', 'node-anchor');
+            c.setAttribute('stroke-width', 1.6 * inv);
+            c.setAttribute('data-node-idx', idx);
+            c.setAttribute('data-node-kind', 'anchor');
+            g.appendChild(c);
+          });
+        } else if (el.type === 'polygon' || el.type === 'polyline') {
+          (el.points || []).forEach((pt, idx) => {
+            const c = document.createElementNS(SVG_NS, 'circle');
+            c.setAttribute('cx', pt[0]);
+            c.setAttribute('cy', pt[1]);
+            c.setAttribute('r', rNode);
+            c.setAttribute('class', `node-anchor ${selectedNodeIndex === idx ? 'selected-node' : ''}`);
+            c.setAttribute('stroke-width', 1.6 * inv);
+            c.setAttribute('data-node-idx', idx);
+            c.setAttribute('data-node-kind', 'anchor');
+            g.appendChild(c);
+          });
+        } else if (el.type === 'path') {
+          const parsed = parsePathPoints(el.d);
+          parsed.nodes.forEach((n, idx) => {
+            if (n.qx !== undefined) {
+              const l1 = document.createElementNS(SVG_NS, 'line');
+              l1.setAttribute('x1', n.x); l1.setAttribute('y1', n.y);
+              l1.setAttribute('x2', n.qx); l1.setAttribute('y2', n.qy);
+              l1.setAttribute('class', 'node-cp-line');
+              l1.setAttribute('stroke-width', 1.1 * inv);
+              g.appendChild(l1);
+              if (idx > 0) {
+                const l2 = document.createElementNS(SVG_NS, 'line');
+                l2.setAttribute('x1', parsed.nodes[idx - 1].x); l2.setAttribute('y1', parsed.nodes[idx - 1].y);
+                l2.setAttribute('x2', n.qx); l2.setAttribute('y2', n.qy);
+                l2.setAttribute('class', 'node-cp-line');
+                l2.setAttribute('stroke-width', 1.1 * inv);
+                g.appendChild(l2);
+              }
+              const cp = document.createElementNS(SVG_NS, 'circle');
+              cp.setAttribute('cx', n.qx); cp.setAttribute('cy', n.qy); cp.setAttribute('r', rCp);
+              cp.setAttribute('class', 'node-cp');
+              cp.setAttribute('stroke-width', 1.3 * inv);
+              cp.setAttribute('data-node-idx', idx);
+              cp.setAttribute('data-node-kind', 'q');
+              g.appendChild(cp);
+            }
+            if (n.cpIn) {
+              const l = document.createElementNS(SVG_NS, 'line');
+              l.setAttribute('x1', n.x); l.setAttribute('y1', n.y);
+              l.setAttribute('x2', n.cpIn.x); l.setAttribute('y2', n.cpIn.y);
+              l.setAttribute('class', 'node-cp-line');
+              l.setAttribute('stroke-width', 1.1 * inv);
+              g.appendChild(l);
+              const cp = document.createElementNS(SVG_NS, 'circle');
+              cp.setAttribute('cx', n.cpIn.x); cp.setAttribute('cy', n.cpIn.y); cp.setAttribute('r', rCp);
+              cp.setAttribute('class', 'node-cp');
+              cp.setAttribute('stroke-width', 1.3 * inv);
+              cp.setAttribute('data-node-idx', idx);
+              cp.setAttribute('data-node-kind', 'cpIn');
+              g.appendChild(cp);
+            }
+            if (n.cpOut) {
+              const l = document.createElementNS(SVG_NS, 'line');
+              l.setAttribute('x1', n.x); l.setAttribute('y1', n.y);
+              l.setAttribute('x2', n.cpOut.x); l.setAttribute('y2', n.cpOut.y);
+              l.setAttribute('class', 'node-cp-line');
+              l.setAttribute('stroke-width', 1.1 * inv);
+              g.appendChild(l);
+              const cp = document.createElementNS(SVG_NS, 'circle');
+              cp.setAttribute('cx', n.cpOut.x); cp.setAttribute('cy', n.cpOut.y); cp.setAttribute('r', rCp);
+              cp.setAttribute('class', 'node-cp');
+              cp.setAttribute('stroke-width', 1.3 * inv);
+              cp.setAttribute('data-node-idx', idx);
+              cp.setAttribute('data-node-kind', 'cpOut');
+              g.appendChild(cp);
+            }
+            const c = document.createElementNS(SVG_NS, 'circle');
+            c.setAttribute('cx', n.x); c.setAttribute('cy', n.y); c.setAttribute('r', rNode);
+            c.setAttribute('class', `node-anchor ${selectedNodeIndex === idx ? 'selected-node' : ''}`);
+            c.setAttribute('stroke-width', 1.6 * inv);
+            c.setAttribute('data-node-idx', idx);
+            c.setAttribute('data-node-kind', 'anchor');
+            g.appendChild(c);
+          });
+        }
+        gizmoLayer.appendChild(g);
+      }
+
+      function renderStatusBar() {
+        const toolNames = {
+          select: ['選択ツール', 'クリックで選択，ドラッグで移動，Shiftで複数選択'],
+          node: ['ノード編集', '頂点や制御点をドラッグしてパス・図形を変形'],
+          pen: ['ペンツール', 'クリックで直線，ドラッグでベジェ曲線，Enter/Escで確定'],
+          pencil: ['フリーハンド', 'ドラッグして滑らかなパスを描画'],
+          rect: ['長方形ツール', 'ドラッグして長方形を作成（Shiftで正方形）'],
+          ellipse: ['楕円ツール', 'ドラッグして楕円を作成（Shiftで正円）'],
+          line: ['直線 / 矢印', 'ドラッグして直線を作成（Shiftで15°刻み）'],
+          polygon: ['多角形 / 星', 'ドラッグして正多角形・星型を作成'],
+          text: ['テキストツール', 'キャンバスをクリックして文字を配置'],
+          pan: ['手のひらツール', 'ドラッグでキャンバスを移動']
+        };
+        const [name, hint] = toolNames[state.tool] || ['ツール', ''];
+        document.getElementById('status-tool').textContent = name;
+        document.getElementById('status-hint').textContent = hint;
+
+        if (state.selectedIds.length === 0) {
+          document.getElementById('status-selection').textContent = `${state.width}×${state.height}`;
+        } else if (state.selectedIds.length === 1) {
+          const el = getElementById(state.selectedIds[0]);
+          if (el) {
+            const b = getElementBBox(el);
+            document.getElementById('status-selection').textContent = `${el.name || el.type} (${Math.round(b.width)}×${Math.round(b.height)})`;
+          }
+        } else {
+          document.getElementById('status-selection').textContent = `${state.selectedIds.length}個の要素を選択中`;
+        }
+      }
+
+      function renderToolOptionsBar() {
+        if (state.tool === 'polygon') {
+          toolOptionsBar.classList.remove('hidden');
+          toolOptionsBar.innerHTML = `
+            <span class="text-slate-400">角の数</span>
+            <input id="opt-poly-sides" type="number" min="3" max="24" value="${state.polygonSides}" class="prop-input !w-14 text-center" />
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="opt-poly-star" type="checkbox" ${state.polygonStar ? 'checked' : ''} class="accent-indigo-500" />
+              <span>星型</span>
+            </label>
+          `;
+          document.getElementById('opt-poly-sides').addEventListener('change', e => {
+            state.polygonSides = clamp(parseInt(e.target.value, 10) || 6, 3, 24);
+          });
+          document.getElementById('opt-poly-star').addEventListener('change', e => {
+            state.polygonStar = e.target.checked;
+          });
+        } else if (state.tool === 'pen' && penState && penState.nodes.length > 0) {
+          toolOptionsBar.classList.remove('hidden');
+          toolOptionsBar.innerHTML = `
+            <span class="text-cyan-300 font-medium">パス描画中 (${penState.nodes.length}点)</span>
+            <button id="opt-pen-finish" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white">開いたまま確定</button>
+            <button id="opt-pen-close" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white">閉じて確定</button>
+            <button id="opt-pen-cancel" class="px-2 py-0.5 rounded bg-[#23283a] hover:bg-rose-600/80 text-slate-200">取消</button>
+          `;
+          document.getElementById('opt-pen-finish').addEventListener('click', () => finishPenPath(false));
+          document.getElementById('opt-pen-close').addEventListener('click', () => finishPenPath(true));
+          document.getElementById('opt-pen-cancel').addEventListener('click', () => cancelPenPath());
+        } else {
+          toolOptionsBar.classList.add('hidden');
+        }
+      }
+
+      // ==================== INSPECTOR PANELS ====================
+      function renderLayers() {
+        layerCountBadge.textContent = state.elements.length;
+        if (state.elements.length === 0) {
+          panelLayers.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">要素がありません．左のツールで図形を追加してください．</div>`;
+          return;
+        }
+        const typeIcons = {
+          rect: 'square', ellipse: 'circle', line: 'minus',
+          polygon: 'hexagon', polyline: 'activity', path: 'spline', text: 'type'
+        };
+        const reversed = [...state.elements].reverse();
+        panelLayers.innerHTML = reversed.map((el, rIdx) => {
+          const idx = state.elements.length - 1 - rIdx;
+          const active = state.selectedIds.includes(el.id);
+          return `
+            <div class="layer-row group flex items-center gap-1.5 px-2 py-1.5 rounded-lg cursor-pointer transition ${active ? 'bg-indigo-600/25 border border-indigo-500/60 text-white' : 'hover:bg-[#1e222f] border border-transparent text-slate-300'}" data-layer-id="${el.id}">
+              <i data-lucide="${typeIcons[el.type] || 'shapes'}" class="w-3.5 h-3.5 shrink-0 ${active ? 'text-indigo-300' : 'text-slate-400'}"></i>
+              <span class="flex-1 text-xs truncate ${el.hidden ? 'line-through opacity-50' : ''}" title="ダブルクリックで名前変更">${escapeHtml(el.name || el.type)}</span>
+              <div class="flex items-center gap-0.5 opacity-75 group-hover:opacity-100">
+                <button class="layer-act p-1 rounded hover:bg-[#2a3145]" data-act="up" data-idx="${idx}" title="前面へ"><i data-lucide="chevron-up" class="w-3 h-3"></i></button>
+                <button class="layer-act p-1 rounded hover:bg-[#2a3145]" data-act="down" data-idx="${idx}" title="背面へ"><i data-lucide="chevron-down" class="w-3 h-3"></i></button>
+                <button class="layer-act p-1 rounded hover:bg-[#2a3145]" data-act="vis" data-idx="${idx}" title="表示/非表示"><i data-lucide="${el.hidden ? 'eye-off' : 'eye'}" class="w-3 h-3"></i></button>
+                <button class="layer-act p-1 rounded hover:bg-[#2a3145]" data-act="lock" data-idx="${idx}" title="ロック切替"><i data-lucide="${el.locked ? 'lock' : 'unlock'}" class="w-3 h-3 ${el.locked ? 'text-amber-400' : ''}"></i></button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons({ attrs: { class: 'lucide' } });
+
+        panelLayers.querySelectorAll('.layer-row').forEach(row => {
+          const id = row.getAttribute('data-layer-id');
+          row.addEventListener('click', e => {
+            if (e.target.closest('.layer-act')) return;
+            if (e.shiftKey) {
+              if (state.selectedIds.includes(id)) state.selectedIds = state.selectedIds.filter(x => x !== id);
+              else state.selectedIds.push(id);
+            } else {
+              state.selectedIds = [id];
+            }
+            renderGizmos();
+            renderInspector();
+            renderLayers();
+            renderStatusBar();
+          });
+          row.addEventListener('dblclick', e => {
+            if (e.target.closest('.layer-act')) return;
+            const el = getElementById(id);
+            if (!el) return;
+            const span = row.querySelector('span');
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = el.name || el.type;
+            input.className = 'prop-input !py-0.5 !text-xs flex-1';
+            span.replaceWith(input);
+            input.focus();
+            input.select();
+            const commit = () => {
+              el.name = input.value.trim() || el.type;
+              pushHistory();
+              renderLayers();
+              renderStatusBar();
+            };
+            input.addEventListener('blur', commit);
+            input.addEventListener('keydown', ev => { if (ev.key === 'Enter') input.blur(); });
+          });
+        });
+
+        panelLayers.querySelectorAll('.layer-act').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const idx = parseInt(btn.getAttribute('data-idx'), 10);
+            const act = btn.getAttribute('data-act');
+            const el = state.elements[idx];
+            if (!el) return;
+            if (act === 'vis') {
+              el.hidden = !el.hidden;
+            } else if (act === 'lock') {
+              el.locked = !el.locked;
+            } else if (act === 'up' && idx < state.elements.length - 1) {
+              [state.elements[idx], state.elements[idx + 1]] = [state.elements[idx + 1], state.elements[idx]];
+            } else if (act === 'down' && idx > 0) {
+              [state.elements[idx], state.elements[idx - 1]] = [state.elements[idx - 1], state.elements[idx]];
+            }
+            pushHistory();
+            renderAll();
+          });
+        });
+      }
+
+      function renderInspector() {
+        if (state.selectedIds.length === 0) {
+          renderArtboardInspector();
+          return;
+        }
+        const el = getElementById(state.selectedIds[0]);
+        if (!el) {
+          renderArtboardInspector();
+          return;
+        }
+        const multi = state.selectedIds.length > 1;
+        const b = getElementBBox(el);
+        const fillVal = el.fill && el.fill !== 'none' ? el.fill : '#6366f1';
+        const hasFill = el.fill && el.fill !== 'none';
+        const strokeVal = el.stroke && el.stroke !== 'none' ? el.stroke : '#1e293b';
+        const hasStroke = el.stroke && el.stroke !== 'none';
+
+        panelProps.innerHTML = `
+          <!-- Alignment -->
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">整列（アートボード基準）</div>
+            <div class="grid grid-cols-6 gap-1">
+              <button class="align-btn p-1.5 rounded bg-[#1e222f] hover:bg-[#2a3145] text-slate-300 flex justify-center" data-align="left" title="左揃え"><i data-lucide="align-start-vertical" class="w-3.5 h-3.5"></i></button>
+              <button class="align-btn p-1.5 rounded bg-[#1e222f] hover:bg-[#2a3145] text-slate-300 flex justify-center" data-align="center-h" title="水平中央"><i data-lucide="align-center-vertical" class="w-3.5 h-3.5"></i></button>
+              <button class="align-btn p-1.5 rounded bg-[#1e222f] hover:bg-[#2a3145] text-slate-300 flex justify-center" data-align="right" title="右揃え"><i data-lucide="align-end-vertical" class="w-3.5 h-3.5"></i></button>
+              <button class="align-btn p-1.5 rounded bg-[#1e222f] hover:bg-[#2a3145] text-slate-300 flex justify-center" data-align="top" title="上揃え"><i data-lucide="align-start-horizontal" class="w-3.5 h-3.5"></i></button>
+              <button class="align-btn p-1.5 rounded bg-[#1e222f] hover:bg-[#2a3145] text-slate-300 flex justify-center" data-align="center-v" title="垂直中央"><i data-lucide="align-center-horizontal" class="w-3.5 h-3.5"></i></button>
+              <button class="align-btn p-1.5 rounded bg-[#1e222f] hover:bg-[#2a3145] text-slate-300 flex justify-center" data-align="bottom" title="下揃え"><i data-lucide="align-end-horizontal" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+
+          ${!multi ? `
+          <!-- Geometry -->
+          <div class="pt-3 border-t border-[#2a3040]">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">位置・サイズ</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="prop-label">X</label><input id="prop-x" type="number" step="1" value="${Math.round(b.x)}" class="prop-input font-mono" /></div>
+              <div><label class="prop-label">Y</label><input id="prop-y" type="number" step="1" value="${Math.round(b.y)}" class="prop-input font-mono" /></div>
+              <div><label class="prop-label">幅 (W)</label><input id="prop-w" type="number" min="1" step="1" value="${Math.round(b.width)}" class="prop-input font-mono" /></div>
+              <div><label class="prop-label">高さ (H)</label><input id="prop-h" type="number" min="1" step="1" value="${Math.round(b.height)}" class="prop-input font-mono" /></div>
+              <div><label class="prop-label">回転 (°)</label><input id="prop-rot" type="number" step="1" value="${Math.round(el.rotation || 0)}" class="prop-input font-mono" /></div>
+              <div><label class="prop-label">不透明度 (%)</label><input id="prop-opacity" type="number" min="0" max="100" step="5" value="${Math.round((el.opacity ?? 1) * 100)}" class="prop-input font-mono" /></div>
+            </div>
+            ${el.type === 'rect' ? `
+              <div class="mt-2">
+                <label class="prop-label">角丸 (rx): <span id="rx-val">${el.rx || 0}</span>px</label>
+                <input id="prop-rx" type="range" min="0" max="${Math.round(Math.min(el.width, el.height) / 2)}" value="${el.rx || 0}" class="w-full accent-indigo-500" />
+              </div>
+            ` : ''}
+          </div>
+          ` : `<div class="text-xs text-indigo-300 bg-indigo-500/10 border border-indigo-500/30 rounded-lg px-2.5 py-2">${state.selectedIds.length}個の要素を選択中（外観を一括変更可能）</div>`}
+
+          ${(!multi && el.type === 'text') ? `
+          <!-- Text Properties -->
+          <div class="pt-3 border-t border-[#2a3040] space-y-2">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">テキスト</div>
+            <input id="prop-text-content" type="text" value="${escapeAttr(el.text || '')}" class="prop-input" />
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="prop-label">サイズ</label>
+                <input id="prop-font-size" type="number" min="6" max="300" value="${el.fontSize || 24}" class="prop-input font-mono" />
+              </div>
+              <div>
+                <label class="prop-label">太さ</label>
+                <select id="prop-font-weight" class="prop-input">
+                  <option value="400" ${el.fontWeight == '400' ? 'selected' : ''}>Regular</option>
+                  <option value="600" ${el.fontWeight == '600' ? 'selected' : ''}>SemiBold</option>
+                  <option value="700" ${el.fontWeight == '700' ? 'selected' : ''}>Bold</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="prop-label">フォント</label>
+                <select id="prop-font-family" class="prop-input">
+                  <option value="Inter, sans-serif" ${(el.fontFamily || '').includes('Inter') ? 'selected' : ''}>Sans (Inter)</option>
+                  <option value="Georgia, serif" ${(el.fontFamily || '').includes('Georgia') ? 'selected' : ''}>Serif</option>
+                  <option value="ui-monospace, monospace" ${(el.fontFamily || '').includes('mono') ? 'selected' : ''}>Monospace</option>
+                </select>
+              </div>
+              <div>
+                <label class="prop-label">揃え</label>
+                <select id="prop-text-anchor" class="prop-input">
+                  <option value="start" ${(el.textAnchor || 'start') === 'start' ? 'selected' : ''}>左揃え</option>
+                  <option value="middle" ${el.textAnchor === 'middle' ? 'selected' : ''}>中央揃え</option>
+                  <option value="end" ${el.textAnchor === 'end' ? 'selected' : ''}>右揃え</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          ` : ''}
+
+          <!-- Fill -->
+          ${el.type !== 'line' ? `
+          <div class="pt-3 border-t border-[#2a3040] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">塗り（Fill）</span>
+              <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                <input id="prop-fill-enabled" type="checkbox" ${hasFill ? 'checked' : ''} class="accent-indigo-500" />
+                <span>有効</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="prop-fill-color" type="color" value="${normalizeHex(fillVal)}" class="w-8 h-7 rounded bg-transparent border border-[#2a3040] cursor-pointer shrink-0" />
+              <input id="prop-fill-hex" type="text" value="${hasFill ? el.fill : 'none'}" class="prop-input font-mono" />
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${SWATCHES.map(c => `
+                <button class="swatch-fill w-5 h-5 rounded border ${el.fill === c ? 'border-white scale-110' : 'border-white/15'} transition" data-color="${c}"
+                        style="${c === 'none' ? 'background:linear-gradient(135deg,#1e222f 44%,#ef4444 45%,#ef4444 55%,#1e222f 56%);' : `background:${c};`}" title="${c}"></button>
+              `).join('')}
+            </div>
+          </div>
+          ` : ''}
+
+          <!-- Stroke -->
+          <div class="pt-3 border-t border-[#2a3040] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">線（Stroke）</span>
+              <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                <input id="prop-stroke-enabled" type="checkbox" ${hasStroke ? 'checked' : ''} class="accent-indigo-500" />
+                <span>有効</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="prop-stroke-color" type="color" value="${normalizeHex(strokeVal)}" class="w-8 h-7 rounded bg-transparent border border-[#2a3040] cursor-pointer shrink-0" />
+              <input id="prop-stroke-hex" type="text" value="${hasStroke ? el.stroke : 'none'}" class="prop-input font-mono" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="prop-label">線幅 (px)</label>
+                <input id="prop-stroke-width" type="number" min="0" max="60" step="0.5" value="${el.strokeWidth ?? 2}" class="prop-input font-mono" />
+              </div>
+              <div>
+                <label class="prop-label">線種</label>
+                <select id="prop-stroke-dash" class="prop-input">
+                  <option value="" ${!el.strokeDasharray ? 'selected' : ''}>実線</option>
+                  <option value="8 6" ${el.strokeDasharray === '8 6' ? 'selected' : ''}>破線</option>
+                  <option value="2 5" ${el.strokeDasharray === '2 5' ? 'selected' : ''}>点線</option>
+                  <option value="12 4 3 4" ${el.strokeDasharray === '12 4 3 4' ? 'selected' : ''}>一点鎖線</option>
+                </select>
+              </div>
+            </div>
+            ${(el.type === 'line' || el.type === 'path' || el.type === 'polyline') ? `
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-[#1e222f] px-2 py-1.5 rounded border border-[#2a3040] cursor-pointer">
+                  <input id="prop-marker-start" type="checkbox" ${el.markerStart === 'arrow' ? 'checked' : ''} class="accent-indigo-500" />
+                  <span>始点矢印</span>
+                </label>
+                <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-[#1e222f] px-2 py-1.5 rounded border border-[#2a3040] cursor-pointer">
+                  <input id="prop-marker-end" type="checkbox" ${el.markerEnd === 'arrow' ? 'checked' : ''} class="accent-indigo-500" />
+                  <span>終点矢印</span>
+                </label>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Actions -->
+          <div class="pt-3 border-t border-[#2a3040] space-y-2">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">操作</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="act-duplicate" class="flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-[#1e222f] hover:bg-[#2a3145] border border-[#2e3548] text-xs text-slate-200 transition"><i data-lucide="copy" class="w-3.5 h-3.5"></i>複製</button>
+              <button id="act-delete" class="flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs text-rose-300 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>削除</button>
+              <button id="act-front" class="py-1.5 rounded-lg bg-[#1e222f] hover:bg-[#2a3145] border border-[#2e3548] text-xs text-slate-300 transition">最前面へ</button>
+              <button id="act-back" class="py-1.5 rounded-lg bg-[#1e222f] hover:bg-[#2a3145] border border-[#2e3548] text-xs text-slate-300 transition">最背面へ</button>
+            </div>
+            ${(!multi && (el.type === 'rect' || el.type === 'ellipse' || el.type === 'polygon')) ? `
+              <button id="act-to-path" class="w-full py-1.5 rounded-lg bg-[#1e222f] hover:bg-indigo-600/30 border border-indigo-500/40 text-xs text-indigo-300 transition">パスに変換（ノード編集用）</button>
+            ` : ''}
+          </div>
+        `;
+        lucide.createIcons();
+        bindInspectorEvents(el);
+      }
+
+      function renderArtboardInspector() {
+        panelProps.innerHTML = `
+          <div class="space-y-3">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">アートボード設定</div>
+            <div>
+              <label class="prop-label">プリセットサイズ</label>
+              <select id="ab-preset" class="prop-input">
+                <option value="">カスタム (${state.width}×${state.height})</option>
+                ${ARTBOARD_PRESETS.map(p => `<option value="${p.w}x${p.h}" ${state.width === p.w && state.height === p.h ? 'selected' : ''}>${p.label}</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="prop-label">幅 (px)</label><input id="ab-width" type="number" min="32" max="4096" value="${state.width}" class="prop-input font-mono" /></div>
+              <div><label class="prop-label">高さ (px)</label><input id="ab-height" type="number" min="32" max="4096" value="${state.height}" class="prop-input font-mono" /></div>
+            </div>
+            <div class="pt-2 border-t border-[#2a3040]">
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="prop-label !mb-0">背景色</label>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                  <input id="ab-bg-transparent" type="checkbox" ${state.bg === 'transparent' ? 'checked' : ''} class="accent-indigo-500" />
+                  <span>透過</span>
+                </label>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="ab-bg-color" type="color" value="${state.bg === 'transparent' ? '#ffffff' : normalizeHex(state.bg)}" class="w-8 h-7 rounded bg-transparent border border-[#2a3040] cursor-pointer shrink-0" />
+                <input id="ab-bg-hex" type="text" value="${state.bg}" class="prop-input font-mono" />
+              </div>
+            </div>
+            <div class="pt-2 border-t border-[#2a3040]">
+              <label class="prop-label">グリッド間隔 (px)</label>
+              <input id="ab-grid-size" type="number" min="5" max="100" step="5" value="${state.gridSize}" class="prop-input font-mono" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-[#2a3040] text-[11px] text-slate-400 space-y-1.5">
+            <div class="font-semibold text-slate-300">ショートカット</div>
+            <div class="flex justify-between"><span>選択 / ノード編集</span><kbd class="font-mono text-slate-200">V / A</kbd></div>
+            <div class="flex justify-between"><span>ペン / 鉛筆</span><kbd class="font-mono text-slate-200">P / B</kbd></div>
+            <div class="flex justify-between"><span>図形 (矩/楕/線/多/文)</span><kbd class="font-mono text-slate-200">R O L G T</kbd></div>
+            <div class="flex justify-between"><span>複製 / 削除</span><kbd class="font-mono text-slate-200">Ctrl+D / Del</kbd></div>
+            <div class="flex justify-between"><span>元に戻す / やり直し</span><kbd class="font-mono text-slate-200">Ctrl+Z / Y</kbd></div>
+          </div>
+        `;
+
+        document.getElementById('ab-preset').addEventListener('change', e => {
+          if (!e.target.value) return;
+          const [w, h] = e.target.value.split('x').map(Number);
+          state.width = w; state.height = h;
+          pushHistory(); renderAll(); fitToScreen();
+        });
+        const updateDim = () => {
+          state.width = clamp(parseInt(document.getElementById('ab-width').value, 10) || 800, 32, 4096);
+          state.height = clamp(parseInt(document.getElementById('ab-height').value, 10) || 600, 32, 4096);
+          pushHistory(); renderArtboard(); renderStatusBar();
+        };
+        document.getElementById('ab-width').addEventListener('change', updateDim);
+        document.getElementById('ab-height').addEventListener('change', updateDim);
+        document.getElementById('ab-bg-transparent').addEventListener('change', e => {
+          state.bg = e.target.checked ? 'transparent' : '#ffffff';
+          pushHistory(); renderArtboard(); renderInspector();
+        });
+        document.getElementById('ab-bg-color').addEventListener('input', e => {
+          state.bg = e.target.value;
+          document.getElementById('ab-bg-hex').value = state.bg;
+          document.getElementById('ab-bg-transparent').checked = false;
+          renderArtboard();
+        });
+        document.getElementById('ab-bg-color').addEventListener('change', () => pushHistory());
+        document.getElementById('ab-bg-hex').addEventListener('change', e => {
+          state.bg = e.target.value.trim() || 'transparent';
+          pushHistory(); renderArtboard(); renderInspector();
+        });
+        document.getElementById('ab-grid-size').addEventListener('change', e => {
+          state.gridSize = clamp(parseInt(e.target.value, 10) || 10, 5, 100);
+          renderArtboard();
+        });
+      }
+
+      function bindInspectorEvents(el) {
+        const applyToSelected = fn => {
+          state.selectedIds.forEach(id => {
+            const item = getElementById(id);
+            if (item && !item.locked) fn(item);
+          });
+          renderElements();
+          renderGizmos();
+          renderStatusBar();
+        };
+
+        // Alignment
+        panelProps.querySelectorAll('.align-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dir = btn.getAttribute('data-align');
+            applyToSelected(item => {
+              const b = getElementBBox(item);
+              let dx = 0, dy = 0;
+              if (dir === 'left') dx = -b.x;
+              if (dir === 'center-h') dx = (state.width - b.width) / 2 - b.x;
+              if (dir === 'right') dx = state.width - b.width - b.x;
+              if (dir === 'top') dy = -b.y;
+              if (dir === 'center-v') dy = (state.height - b.height) / 2 - b.y;
+              if (dir === 'bottom') dy = state.height - b.height - b.y;
+              translateElement(item, dx, dy);
+            });
+            pushHistory();
+            renderInspector();
+          });
+        });
+
+        // Geometry (single selection)
+        const propX = document.getElementById('prop-x');
+        if (propX) {
+          propX.addEventListener('change', () => {
+            const b = getElementBBox(el);
+            translateElement(el, (parseFloat(propX.value) || 0) - b.x, 0);
+            pushHistory(); renderAll();
+          });
+          const propY = document.getElementById('prop-y');
+          propY.addEventListener('change', () => {
+            const b = getElementBBox(el);
+            translateElement(el, 0, (parseFloat(propY.value) || 0) - b.y);
+            pushHistory(); renderAll();
+          });
+          const propW = document.getElementById('prop-w');
+          propW.addEventListener('change', () => {
+            const b = getElementBBox(el);
+            const nw = Math.max(2, parseFloat(propW.value) || b.width);
+            scaleElement(el, b, { x: b.x, y: b.y, width: nw, height: b.height });
+            pushHistory(); renderAll();
+          });
+          const propH = document.getElementById('prop-h');
+          propH.addEventListener('change', () => {
+            const b = getElementBBox(el);
+            const nh = Math.max(2, parseFloat(propH.value) || b.height);
+            scaleElement(el, b, { x: b.x, y: b.y, width: b.width, height: nh });
+            pushHistory(); renderAll();
+          });
+          const propRot = document.getElementById('prop-rot');
+          propRot.addEventListener('change', () => {
+            el.rotation = parseFloat(propRot.value) || 0;
+            pushHistory(); renderAll();
+          });
+          const propOp = document.getElementById('prop-opacity');
+          propOp.addEventListener('change', () => {
+            el.opacity = clamp((parseFloat(propOp.value) || 0) / 100, 0, 1);
+            pushHistory(); renderAll();
+          });
+        }
+
+        const propRx = document.getElementById('prop-rx');
+        if (propRx) {
+          propRx.addEventListener('input', () => {
+            el.rx = parseFloat(propRx.value) || 0;
+            document.getElementById('rx-val').textContent = el.rx;
+            renderElements();
+          });
+          propRx.addEventListener('change', () => pushHistory());
+        }
+
+        // Text
+        const propText = document.getElementById('prop-text-content');
+        if (propText) {
+          propText.addEventListener('input', () => { el.text = propText.value; renderElements(); renderGizmos(); });
+          propText.addEventListener('change', () => pushHistory());
+          document.getElementById('prop-font-size').addEventListener('change', e => { el.fontSize = clamp(parseFloat(e.target.value) || 24, 6, 300); pushHistory(); renderAll(); });
+          document.getElementById('prop-font-weight').addEventListener('change', e => { el.fontWeight = e.target.value; pushHistory(); renderAll(); });
+          document.getElementById('prop-font-family').addEventListener('change', e => { el.fontFamily = e.target.value; pushHistory(); renderAll(); });
+          document.getElementById('prop-text-anchor').addEventListener('change', e => { el.textAnchor = e.target.value; pushHistory(); renderAll(); });
+        }
+
+        // Fill
+        const fillEn = document.getElementById('prop-fill-enabled');
+        if (fillEn) {
+          fillEn.addEventListener('change', () => {
+            const c = fillEn.checked ? document.getElementById('prop-fill-color').value : 'none';
+            state.defaultFill = c;
+            applyToSelected(i => { if (i.type !== 'line') i.fill = c; });
+            pushHistory(); renderInspector();
+          });
+          const fillCol = document.getElementById('prop-fill-color');
+          fillCol.addEventListener('input', () => {
+            state.defaultFill = fillCol.value;
+            document.getElementById('prop-fill-hex').value = fillCol.value;
+            fillEn.checked = true;
+            applyToSelected(i => { if (i.type !== 'line') i.fill = fillCol.value; });
+          });
+          fillCol.addEventListener('change', () => pushHistory());
+          document.getElementById('prop-fill-hex').addEventListener('change', e => {
+            const c = e.target.value.trim() || 'none';
+            state.defaultFill = c;
+            applyToSelected(i => { if (i.type !== 'line') i.fill = c; });
+            pushHistory(); renderInspector();
+          });
+          panelProps.querySelectorAll('.swatch-fill').forEach(sw => {
+            sw.addEventListener('click', () => {
+              const c = sw.getAttribute('data-color');
+              state.defaultFill = c;
+              applyToSelected(i => { if (i.type !== 'line') i.fill = c; });
+              pushHistory(); renderInspector();
+            });
+          });
+        }
+
+        // Stroke
+        const strokeEn = document.getElementById('prop-stroke-enabled');
+        if (strokeEn) {
+          strokeEn.addEventListener('change', () => {
+            const c = strokeEn.checked ? document.getElementById('prop-stroke-color').value : 'none';
+            state.defaultStroke = c;
+            applyToSelected(i => { i.stroke = c; if (c !== 'none' && !i.strokeWidth) i.strokeWidth = 2; });
+            pushHistory(); renderInspector();
+          });
+          const strokeCol = document.getElementById('prop-stroke-color');
+          strokeCol.addEventListener('input', () => {
+            state.defaultStroke = strokeCol.value;
+            document.getElementById('prop-stroke-hex').value = strokeCol.value;
+            strokeEn.checked = true;
+            applyToSelected(i => { i.stroke = strokeCol.value; if (!i.strokeWidth) i.strokeWidth = 2; });
+          });
+          strokeCol.addEventListener('change', () => pushHistory());
+          document.getElementById('prop-stroke-hex').addEventListener('change', e => {
+            const c = e.target.value.trim() || 'none';
+            state.defaultStroke = c;
+            applyToSelected(i => { i.stroke = c; });
+            pushHistory(); renderInspector();
+          });
+          document.getElementById('prop-stroke-width').addEventListener('change', e => {
+            const w = Math.max(0, parseFloat(e.target.value) || 0);
+            state.defaultStrokeWidth = w;
+            applyToSelected(i => { i.strokeWidth = w; });
+            pushHistory();
+          });
+          document.getElementById('prop-stroke-dash').addEventListener('change', e => {
+            applyToSelected(i => { i.strokeDasharray = e.target.value; });
+            pushHistory();
+          });
+        }
+
+        const mStart = document.getElementById('prop-marker-start');
+        if (mStart) {
+          mStart.addEventListener('change', () => {
+            applyToSelected(i => { i.markerStart = mStart.checked ? 'arrow' : ''; });
+            pushHistory();
+          });
+        }
+        const mEnd = document.getElementById('prop-marker-end');
+        if (mEnd) {
+          mEnd.addEventListener('change', () => {
+            applyToSelected(i => { i.markerEnd = mEnd.checked ? 'arrow' : ''; });
+            pushHistory();
+          });
+        }
+
+        // Actions
+        document.getElementById('act-duplicate').addEventListener('click', duplicateSelected);
+        document.getElementById('act-delete').addEventListener('click', deleteSelected);
+        document.getElementById('act-front').addEventListener('click', () => reorderSelected('front'));
+        document.getElementById('act-back').addEventListener('click', () => reorderSelected('back'));
+
+        const toPathBtn = document.getElementById('act-to-path');
+        if (toPathBtn) {
+          toPathBtn.addEventListener('click', () => {
+            convertShapeToPath(el);
+            setTool('node');
+            pushHistory();
+            renderAll();
+            showToast('パスに変換しました（ノード編集モード）');
+          });
+        }
+      }
+
+      function convertShapeToPath(el) {
+        let d = '';
+        if (el.type === 'rect') {
+          const { x, y, width: w, height: h } = el;
+          d = `M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + h} L ${x} ${y + h} Z`;
+        } else if (el.type === 'polygon') {
+          const pts = el.points || [];
+          d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ') + ' Z';
+        } else if (el.type === 'ellipse') {
+          const k = 0.5522847498;
+          const { cx, cy, rx, ry } = el;
+          const ox = rx * k, oy = ry * k;
+          const f = n => Math.round(n * 10) / 10;
+          d = `M ${f(cx)} ${f(cy - ry)} ` +
+              `C ${f(cx + ox)} ${f(cy - ry)} ${f(cx + rx)} ${f(cy - oy)} ${f(cx + rx)} ${f(cy)} ` +
+              `C ${f(cx + rx)} ${f(cy + oy)} ${f(cx + ox)} ${f(cy + ry)} ${f(cx)} ${f(cy + ry)} ` +
+              `C ${f(cx - ox)} ${f(cy + ry)} ${f(cx - rx)} ${f(cy + oy)} ${f(cx - rx)} ${f(cy)} ` +
+              `C ${f(cx - rx)} ${f(cy - oy)} ${f(cx - ox)} ${f(cy - ry)} ${f(cx)} ${f(cy - ry)} Z`;
+        }
+        el.type = 'path';
+        el.d = d;
+        delete el.x; delete el.y; delete el.width; delete el.height; delete el.rx;
+        delete el.cx; delete el.cy; delete el.ry; delete el.points;
+      }
+
+      function duplicateSelected() {
+        if (!state.selectedIds.length) return;
+        const newIds = [];
+        state.selectedIds.forEach(id => {
+          const el = getElementById(id);
+          if (!el) return;
+          const copy = clone(el);
+          copy.id = genId(copy.type);
+          copy.name = `${copy.name || copy.type} コピー`;
+          translateElement(copy, 20, 20);
+          state.elements.push(copy);
+          newIds.push(copy.id);
+        });
+        state.selectedIds = newIds;
+        pushHistory();
+        renderAll();
+      }
+
+      function deleteSelected() {
+        if (!state.selectedIds.length) return;
+        state.elements = state.elements.filter(e => !state.selectedIds.includes(e.id));
+        state.selectedIds = [];
+        pushHistory();
+        renderAll();
+      }
+
+      function reorderSelected(where) {
+        if (!state.selectedIds.length) return;
+        const sel = state.elements.filter(e => state.selectedIds.includes(e.id));
+        const rest = state.elements.filter(e => !state.selectedIds.includes(e.id));
+        state.elements = where === 'front' ? [...rest, ...sel] : [...sel, ...rest];
+        pushHistory();
+        renderAll();
+      }
+
+      function renderAll() {
+        renderArtboard();
+        renderElements();
+        renderGizmos();
+        renderInspector();
+        renderLayers();
+        renderStatusBar();
+        renderToolOptionsBar();
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+      function escapeAttr(s) {
+        return escapeHtml(s).replace(/"/g, '&quot;');
+      }
+      function normalizeHex(c) {
+        if (!c || c === 'none' || c === 'transparent') return '#6366f1';
+        if (/^#[0-9a-fA-F]{6}$/.test(c)) return c;
+        if (/^#[0-9a-fA-F]{3}$/.test(c)) {
+          return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+        }
+        return '#6366f1';
+      }
+
+      // ==================== TOOL SWITCHING & VIEWPORT ====================
+      function setTool(tool) {
+        if (penState && tool !== 'pen') finishPenPath(false);
+        state.tool = tool;
+        selectedNodeIndex = -1;
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tool') === tool);
+        });
+        viewport.style.cursor = tool === 'pan' ? 'grab' : (tool === 'select' || tool === 'node' ? 'default' : 'crosshair');
+        renderGizmos();
+        renderStatusBar();
+        renderToolOptionsBar();
+      }
+
+      function fitToScreen() {
+        const rect = viewport.getBoundingClientRect();
+        const pad = 48;
+        const scaleX = (rect.width - pad * 2) / state.width;
+        const scaleY = (rect.height - pad * 2) / state.height;
+        state.zoom = clamp(Math.min(scaleX, scaleY, 1.25), 0.15, 4);
+        state.panX = Math.round((rect.width - state.width * state.zoom) / 2);
+        state.panY = Math.round((rect.height - state.height * state.zoom) / 2);
+        renderArtboard();
+        renderGizmos();
+      }
+
+      function zoomAt(factor, cx, cy) {
+        const rect = viewport.getBoundingClientRect();
+        const px = cx !== undefined ? cx - rect.left : rect.width / 2;
+        const py = cy !== undefined ? cy - rect.top : rect.height / 2;
+        const oldZoom = state.zoom;
+        const newZoom = clamp(oldZoom * factor, 0.1, 8);
+        state.panX = px - (px - state.panX) * (newZoom / oldZoom);
+        state.panY = py - (py - state.panY) * (newZoom / oldZoom);
+        state.zoom = newZoom;
+        renderArtboard();
+        renderGizmos();
+      }
+
+      // ==================== PEN & FREEHAND HELPERS ====================
+      function renderPenPreview(cursorPt) {
+        previewLayer.innerHTML = '';
+        if (!penState || !penState.nodes.length) return;
+        const inv = 1 / state.zoom;
+        const tempNodes = clone(penState.nodes);
+        if (cursorPt && !penState.draggingHandle) {
+          tempNodes.push({ x: cursorPt.x, y: cursorPt.y, type: 'L' });
+        }
+        const path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('d', buildPathD(tempNodes, false));
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', '#38bdf8');
+        path.setAttribute('stroke-width', 2 * inv);
+        previewLayer.appendChild(path);
+
+        penState.nodes.forEach((n, idx) => {
+          if (n.cpOut) {
+            const l = document.createElementNS(SVG_NS, 'line');
+            l.setAttribute('x1', n.x); l.setAttribute('y1', n.y);
+            l.setAttribute('x2', n.cpOut.x); l.setAttribute('y2', n.cpOut.y);
+            l.setAttribute('class', 'node-cp-line');
+            l.setAttribute('stroke-width', 1 * inv);
+            previewLayer.appendChild(l);
+          }
+          const c = document.createElementNS(SVG_NS, 'circle');
+          c.setAttribute('cx', n.x); c.setAttribute('cy', n.y);
+          c.setAttribute('r', (idx === 0 ? 5.5 : 4) * inv);
+          c.setAttribute('fill', idx === 0 ? '#10b981' : '#ffffff');
+          c.setAttribute('stroke', '#0284c7');
+          c.setAttribute('stroke-width', 1.5 * inv);
+          previewLayer.appendChild(c);
+        });
+      }
+
+      function finishPenPath(closed) {
+        if (!penState || penState.nodes.length < 2) {
+          cancelPenPath();
+          return;
+        }
+        const d = buildPathD(penState.nodes, closed);
+        const el = {
+          id: genId('path'),
+          type: 'path',
+          name: 'パス',
+          d,
+          fill: closed ? state.defaultFill : 'none',
+          stroke: state.defaultStroke === 'none' ? '#4f46e5' : state.defaultStroke,
+          strokeWidth: state.defaultStrokeWidth || 2.5,
+          opacity: 1,
+          rotation: 0
+        };
+        state.elements.push(el);
+        state.selectedIds = [el.id];
+        penState = null;
+        previewLayer.innerHTML = '';
+        pushHistory();
+        renderAll();
+      }
+
+      function cancelPenPath() {
+        penState = null;
+        previewLayer.innerHTML = '';
+        renderToolOptionsBar();
+      }
+
+      function simplifyPoints(pts, tol = 2.2) {
+        if (pts.length <= 2) return pts;
+        let maxDist = 0, idx = 0;
+        const [x1, y1] = pts[0], [x2, y2] = pts[pts.length - 1];
+        const dx = x2 - x1, dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const [px, py] = pts[i];
+          let d;
+          if (lenSq === 0) d = Math.hypot(px - x1, py - y1);
+          else {
+            const t = clamp(((px - x1) * dx + (py - y1) * dy) / lenSq, 0, 1);
+            d = Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+          }
+          if (d > maxDist) { maxDist = d; idx = i; }
+        }
+        if (maxDist > tol) {
+          const left = simplifyPoints(pts.slice(0, idx + 1), tol);
+          const right = simplifyPoints(pts.slice(idx), tol);
+          return left.slice(0, -1).concat(right);
+        }
+        return [pts[0], pts[pts.length - 1]];
+      }
+
+      function smoothPointsToPath(pts) {
+        if (pts.length < 2) return '';
+        const f = n => Math.round(n * 10) / 10;
+        let d = `M ${f(pts[0][0])} ${f(pts[0][1])}`;
+        if (pts.length === 2) return `${d} L ${f(pts[1][0])} ${f(pts[1][1])}`;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+          const my = (pts[i][1] + pts[i + 1][1]) / 2;
+          d += ` Q ${f(pts[i][0])} ${f(pts[i][1])} ${f(mx)} ${f(my)}`;
+        }
+        const last = pts[pts.length - 1];
+        d += ` L ${f(last[0])} ${f(last[1])}`;
+        return d;
+      }
+
+      // ==================== POINTER INTERACTIONS ====================
+      viewport.addEventListener('pointerdown', e => {
+        if (e.button === 1 || state.tool === 'pan' || spacePressed) {
+          interaction = { type: 'pan', startX: e.clientX, startY: e.clientY, origPanX: state.panX, origPanY: state.panY };
+          viewport.setPointerCapture(e.pointerId);
+          viewport.style.cursor = 'grabbing';
+          return;
+        }
+
+        const pt = clientToCanvas(e.clientX, e.clientY);
+        const spt = { x: snap(pt.x), y: snap(pt.y) };
+
+        // 1. Check Gizmo Handles
+        const handle = e.target.getAttribute && e.target.getAttribute('data-handle');
+        if (handle && state.selectedIds.length === 1) {
+          const el = getElementById(state.selectedIds[0]);
+          if (el && !el.locked) {
+            const box = getElementBBox(el);
+            if (handle === 'rotate') {
+              const cx = box.x + box.width / 2;
+              const cy = box.y + box.height / 2;
+              const startAngle = Math.atan2(pt.y - cy, pt.x - cx);
+              interaction = { type: 'rotate', el, cx, cy, startAngle, origRot: el.rotation || 0 };
+            } else {
+              interaction = { type: 'resize', el, dir: handle, startPt: pt, origEl: clone(el), origBox: box };
+            }
+            viewport.setPointerCapture(e.pointerId);
+            return;
+          }
+        }
+
+        // 2. Check Node Edit Handles
+        const nodeIdxAttr = e.target.getAttribute && e.target.getAttribute('data-node-idx');
+        if (nodeIdxAttr !== null && state.tool === 'node' && state.selectedIds.length === 1) {
+          const el = getElementById(state.selectedIds[0]);
+          if (el && !el.locked) {
+            const idx = parseInt(nodeIdxAttr, 10);
+            const kind = e.target.getAttribute('data-node-kind');
+            selectedNodeIndex = idx;
+            interaction = { type: 'node-drag', el, idx, kind, parsed: el.type === 'path' ? parsePathPoints(el.d) : null };
+            viewport.setPointerCapture(e.pointerId);
+            renderGizmos();
+            return;
+          }
+        }
+
+        // 3. Pen Tool
+        if (state.tool === 'pen') {
+          if (!penState) penState = { nodes: [], draggingHandle: false };
+          // Click near first point to close
+          if (penState.nodes.length >= 3) {
+            const first = penState.nodes[0];
+            if (Math.hypot(pt.x - first.x, pt.y - first.y) < 12 / state.zoom) {
+              finishPenPath(true);
+              return;
+            }
+          }
+          penState.nodes.push({ x: spt.x, y: spt.y, type: penState.nodes.length === 0 ? 'M' : 'L' });
+          penState.draggingHandle = true;
+          interaction = { type: 'pen-handle' };
+          viewport.setPointerCapture(e.pointerId);
+          renderPenPreview();
+          renderToolOptionsBar();
+          return;
+        }
+
+        // 4. Pencil Tool
+        if (state.tool === 'pencil') {
+          interaction = { type: 'pencil', points: [[pt.x, pt.y]] };
+          viewport.setPointerCapture(e.pointerId);
+          return;
+        }
+
+        // 5. Text Tool
+        if (state.tool === 'text') {
+          const el = {
+            id: genId('text'),
+            type: 'text',
+            name: 'テキスト',
+            x: spt.x, y: spt.y,
+            text: 'テキスト',
+            fontSize: 28,
+            fontWeight: '600',
+            fontFamily: 'Inter, sans-serif',
+            textAnchor: 'start',
+            fill: state.bg === '#0f172a' ? '#f8fafc' : '#1e293b',
+            stroke: 'none', strokeWidth: 0,
+            opacity: 1, rotation: 0
+          };
+          state.elements.push(el);
+          state.selectedIds = [el.id];
+          setTool('select');
+          pushHistory();
+          renderAll();
+          const inp = document.getElementById('prop-text-content');
+          if (inp) { inp.focus(); inp.select(); }
+          return;
+        }
+
+        // 6. Shape Drawing Tools
+        if (['rect', 'ellipse', 'line', 'polygon'].includes(state.tool)) {
+          let el;
+          if (state.tool === 'rect') {
+            el = { id: genId('rect'), type: 'rect', name: '長方形', x: spt.x, y: spt.y, width: 1, height: 1, rx: 0, fill: state.defaultFill, stroke: state.defaultStroke, strokeWidth: state.defaultStrokeWidth, opacity: 1, rotation: 0 };
+          } else if (state.tool === 'ellipse') {
+            el = { id: genId('ellipse'), type: 'ellipse', name: '楕円', cx: spt.x, cy: spt.y, rx: 1, ry: 1, fill: state.defaultFill, stroke: state.defaultStroke, strokeWidth: state.defaultStrokeWidth, opacity: 1, rotation: 0 };
+          } else if (state.tool === 'line') {
+            el = { id: genId('line'), type: 'line', name: '直線', x1: spt.x, y1: spt.y, x2: spt.x, y2: spt.y, fill: 'none', stroke: state.defaultStroke === 'none' ? '#4f46e5' : state.defaultStroke, strokeWidth: state.defaultStrokeWidth || 2.5, markerEnd: '', opacity: 1, rotation: 0 };
+          } else if (state.tool === 'polygon') {
+            el = { id: genId('poly'), type: 'polygon', name: state.polygonStar ? '星型' : `${state.polygonSides}角形`, points: [[spt.x, spt.y]], fill: state.defaultFill, stroke: state.defaultStroke, strokeWidth: state.defaultStrokeWidth, opacity: 1, rotation: 0 };
+          }
+          state.elements.push(el);
+          state.selectedIds = [el.id];
+          interaction = { type: 'draw', el, start: spt };
+          viewport.setPointerCapture(e.pointerId);
+          renderElements();
+          return;
+        }
+
+        // 7. Select / Node Tool Hit-Test
+        const hitDom = e.target.closest && e.target.closest('#svg-content [data-id]');
+        if (hitDom) {
+          const hitId = hitDom.getAttribute('data-id');
+          const el = getElementById(hitId);
+          if (el) {
+            if (e.shiftKey) {
+              if (state.selectedIds.includes(hitId)) state.selectedIds = state.selectedIds.filter(x => x !== hitId);
+              else state.selectedIds.push(hitId);
+            } else if (!state.selectedIds.includes(hitId)) {
+              state.selectedIds = [hitId];
+            }
+            renderGizmos();
+            renderInspector();
+            renderLayers();
+            renderStatusBar();
+
+            if (!el.locked && state.tool === 'select') {
+              const origMap = {};
+              state.selectedIds.forEach(id => {
+                const item = getElementById(id);
+                if (item && !item.locked) origMap[id] = clone(item);
+              });
+              interaction = { type: 'move', startPt: pt, origMap, moved: false };
+              viewport.setPointerCapture(e.pointerId);
+            }
+            return;
+          }
+        }
+
+        // Empty space click -> clear selection & start marquee
+        if (!e.shiftKey) state.selectedIds = [];
+        interaction = { type: 'marquee', startPt: pt };
+        viewport.setPointerCapture(e.pointerId);
+        renderGizmos();
+        renderInspector();
+        renderLayers();
+        renderStatusBar();
+      });
+
+      viewport.addEventListener('pointermove', e => {
+        const pt = clientToCanvas(e.clientX, e.clientY);
+        document.getElementById('status-coords').textContent = `X: ${Math.round(pt.x)}  Y: ${Math.round(pt.y)}`;
+
+        if (state.tool === 'pen' && penState && !interaction) {
+          renderPenPreview({ x: snap(pt.x), y: snap(pt.y) });
+          return;
+        }
+
+        if (!interaction) return;
+
+        if (interaction.type === 'pan') {
+          state.panX = interaction.origPanX + (e.clientX - interaction.startX);
+          state.panY = interaction.origPanY + (e.clientY - interaction.startY);
+          renderArtboard();
+          return;
+        }
+
+        if (interaction.type === 'move') {
+          let dx = pt.x - interaction.startPt.x;
+          let dy = pt.y - interaction.startPt.y;
+          if (state.snapToGrid) {
+            dx = Math.round(dx / state.gridSize) * state.gridSize;
+            dy = Math.round(dy / state.gridSize) * state.gridSize;
+          }
+          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) interaction.moved = true;
+          Object.entries(interaction.origMap).forEach(([id, orig]) => {
+            const idx = state.elements.findIndex(x => x.id === id);
+            if (idx >= 0) {
+              const updated = clone(orig);
+              translateElement(updated, dx, dy);
+              state.elements[idx] = updated;
+            }
+          });
+          renderElements();
+          renderGizmos();
+          renderStatusBar();
+          return;
+        }
+
+        if (interaction.type === 'resize') {
+          const { el, dir, startPt, origEl, origBox } = interaction;
+          const dx = pt.x - startPt.x;
+          const dy = pt.y - startPt.y;
+          let { x, y, width, height } = origBox;
+
+          if (dir.includes('e')) width = Math.max(4, origBox.width + dx);
+          if (dir.includes('s')) height = Math.max(4, origBox.height + dy);
+          if (dir.includes('w')) {
+            const nw = Math.max(4, origBox.width - dx);
+            x = origBox.x + (origBox.width - nw);
+            width = nw;
+          }
+          if (dir.includes('n')) {
+            const nh = Math.max(4, origBox.height - dy);
+            y = origBox.y + (origBox.height - nh);
+            height = nh;
+          }
+          if (e.shiftKey && dir.length === 2) {
+            const ratio = origBox.width / Math.max(1, origBox.height);
+            if (width / height > ratio) width = height * ratio;
+            else height = width / ratio;
+          }
+          if (state.snapToGrid) {
+            x = snap(x); y = snap(y);
+            width = Math.max(4, snap(width));
+            height = Math.max(4, snap(height));
+          }
+          const fresh = clone(origEl);
+          scaleElement(fresh, origBox, { x, y, width, height });
+          Object.assign(el, fresh);
+          renderElements();
+          renderGizmos();
+          renderStatusBar();
+          return;
+        }
+
+        if (interaction.type === 'rotate') {
+          const { el, cx, cy, startAngle, origRot } = interaction;
+          const angle = Math.atan2(pt.y - cy, pt.x - cx);
+          let deg = origRot + ((angle - startAngle) * 180) / Math.PI;
+          if (e.shiftKey) deg = Math.round(deg / 15) * 15;
+          el.rotation = Math.round(deg);
+          renderElements();
+          renderGizmos();
+          return;
+        }
+
+        if (interaction.type === 'node-drag') {
+          const { el, idx, kind, parsed } = interaction;
+          const sx = snap(pt.x), sy = snap(pt.y);
+          if (el.type === 'line') {
+            if (idx === 0) { el.x1 = sx; el.y1 = sy; }
+            else { el.x2 = sx; el.y2 = sy; }
+          } else if (el.type === 'polygon' || el.type === 'polyline') {
+            el.points[idx] = [sx, sy];
+          } else if (el.type === 'path' && parsed) {
+            const n = parsed.nodes[idx];
+            if (kind === 'anchor') {
+              const ddx = sx - n.x, ddy = sy - n.y;
+              n.x = sx; n.y = sy;
+              if (n.cpIn) { n.cpIn.x += ddx; n.cpIn.y += ddy; }
+              if (n.cpOut) { n.cpOut.x += ddx; n.cpOut.y += ddy; }
+            } else if (kind === 'q') {
+              n.qx = sx; n.qy = sy;
+            } else if (kind === 'cpIn') {
+              n.cpIn = { x: sx, y: sy };
+            } else if (kind === 'cpOut') {
+              n.cpOut = { x: sx, y: sy };
+            }
+            el.d = buildPathD(parsed.nodes, parsed.closed);
+          }
+          renderElements();
+          renderGizmos();
+          return;
+        }
+
+        if (interaction.type === 'pen-handle' && penState) {
+          const n = penState.nodes[penState.nodes.length - 1];
+          const dx = pt.x - n.x, dy = pt.y - n.y;
+          if (Math.hypot(dx, dy) > 4 / state.zoom) {
+            n.cpOut = { x: pt.x, y: pt.y };
+            n.cpIn = { x: n.x - dx, y: n.y - dy };
+          }
+          renderPenPreview();
+          return;
+        }
+
+        if (interaction.type === 'pencil') {
+          const last = interaction.points[interaction.points.length - 1];
+          if (Math.hypot(pt.x - last[0], pt.y - last[1]) > 2.5) {
+            interaction.points.push([pt.x, pt.y]);
+            previewLayer.innerHTML = '';
+            const p = document.createElementNS(SVG_NS, 'path');
+            p.setAttribute('d', smoothPointsToPath(interaction.points));
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', state.defaultStroke === 'none' ? '#4f46e5' : state.defaultStroke);
+            p.setAttribute('stroke-width', state.defaultStrokeWidth || 2.5);
+            p.setAttribute('stroke-linecap', 'round');
+            previewLayer.appendChild(p);
+          }
+          return;
+        }
+
+        if (interaction.type === 'draw') {
+          const { el, start } = interaction;
+          let ex = snap(pt.x), ey = snap(pt.y);
+          if (e.shiftKey) {
+            if (el.type === 'line') {
+              const ang = Math.round(Math.atan2(ey - start.y, ex - start.x) / (Math.PI / 12)) * (Math.PI / 12);
+              const dist = Math.hypot(ex - start.x, ey - start.y);
+              ex = start.x + Math.cos(ang) * dist;
+              ey = start.y + Math.sin(ang) * dist;
+            } else {
+              const side = Math.max(Math.abs(ex - start.x), Math.abs(ey - start.y));
+              ex = start.x + Math.sign(ex - start.x || 1) * side;
+              ey = start.y + Math.sign(ey - start.y || 1) * side;
+            }
+          }
+          if (el.type === 'rect') {
+            el.x = Math.min(start.x, ex);
+            el.y = Math.min(start.y, ey);
+            el.width = Math.max(2, Math.abs(ex - start.x));
+            el.height = Math.max(2, Math.abs(ey - start.y));
+          } else if (el.type === 'ellipse') {
+            el.cx = (start.x + ex) / 2;
+            el.cy = (start.y + ey) / 2;
+            el.rx = Math.max(1, Math.abs(ex - start.x) / 2);
+            el.ry = Math.max(1, Math.abs(ey - start.y) / 2);
+          } else if (el.type === 'line') {
+            el.x2 = ex; el.y2 = ey;
+          } else if (el.type === 'polygon') {
+            const cx = (start.x + ex) / 2;
+            const cy = (start.y + ey) / 2;
+            const rx = Math.max(2, Math.abs(ex - start.x) / 2);
+            const ry = Math.max(2, Math.abs(ey - start.y) / 2);
+            el.points = createPolygonPoints(cx, cy, rx, ry, state.polygonSides, state.polygonStar);
+          }
+          renderElements();
+          renderGizmos();
+          return;
+        }
+
+        if (interaction.type === 'marquee') {
+          const x = Math.min(interaction.startPt.x, pt.x);
+          const y = Math.min(interaction.startPt.y, pt.y);
+          const w = Math.abs(pt.x - interaction.startPt.x);
+          const h = Math.abs(pt.y - interaction.startPt.y);
+          interaction.box = { x, y, w, h };
+          previewLayer.innerHTML = '';
+          const r = document.createElementNS(SVG_NS, 'rect');
+          r.setAttribute('x', x); r.setAttribute('y', y);
+          r.setAttribute('width', w); r.setAttribute('height', h);
+          r.setAttribute('class', 'marquee-box');
+          previewLayer.appendChild(r);
+        }
+      });
+
+      viewport.addEventListener('pointerup', e => {
+        if (!interaction) return;
+        const type = interaction.type;
+
+        if (type === 'pan') {
+          viewport.style.cursor = state.tool === 'pan' ? 'grab' : 'default';
+        } else if (type === 'move' && interaction.moved) {
+          pushHistory();
+          renderInspector();
+        } else if (type === 'resize' || type === 'rotate' || type === 'node-drag') {
+          pushHistory();
+          renderInspector();
+        } else if (type === 'pen-handle' && penState) {
+          penState.draggingHandle = false;
+        } else if (type === 'pencil') {
+          previewLayer.innerHTML = '';
+          if (interaction.points.length >= 2) {
+            const simp = simplifyPoints(interaction.points, 2.4);
+            const el = {
+              id: genId('path'),
+              type: 'path',
+              name: 'フリーハンド',
+              d: smoothPointsToPath(simp),
+              fill: 'none',
+              stroke: state.defaultStroke === 'none' ? '#4f46e5' : state.defaultStroke,
+              strokeWidth: state.defaultStrokeWidth || 2.5,
+              opacity: 1, rotation: 0
+            };
+            state.elements.push(el);
+            state.selectedIds = [el.id];
+            pushHistory();
+            renderAll();
+          }
+        } else if (type === 'draw') {
+          const el = interaction.el;
+          const b = getElementBBox(el);
+          if (b.width < 3 && b.height < 3 && el.type !== 'line') {
+            // Single click -> give sensible default size
+            if (el.type === 'rect') { el.width = 120; el.height = 90; }
+            if (el.type === 'ellipse') { el.rx = 55; el.ry = 55; }
+            if (el.type === 'polygon') { el.points = createPolygonPoints(interaction.start.x, interaction.start.y, 60, 60, state.polygonSides, state.polygonStar); }
+          }
+          pushHistory();
+          setTool('select');
+          renderAll();
+        } else if (type === 'marquee') {
+          previewLayer.innerHTML = '';
+          if (interaction.box && (interaction.box.w > 4 || interaction.box.h > 4)) {
+            const m = interaction.box;
+            const hits = state.elements.filter(el => {
+              if (el.hidden) return false;
+              const b = getElementBBox(el);
+              return !(b.x + b.width < m.x || b.x > m.x + m.w || b.y + b.height < m.y || b.y > m.y + m.h);
+            }).map(el => el.id);
+            state.selectedIds = hits;
+            renderGizmos();
+            renderInspector();
+            renderLayers();
+            renderStatusBar();
+          }
+        }
+        interaction = null;
+      });
+
+      // Wheel Zoom & Pan
+      viewport.addEventListener('wheel', e => {
+        e.preventDefault();
+        if (e.ctrlKey || e.metaKey) {
+          zoomAt(e.deltaY < 0 ? 1.12 : 0.89, e.clientX, e.clientY);
+        } else {
+          state.panX -= e.deltaX;
+          state.panY -= e.deltaY;
+          renderArtboard();
+        }
+      }, { passive: false });
+
+      // ==================== SVG SERIALIZATION & IMPORT ====================
+      function buildExportSvgString({ minify = false, includeBg = true } = {}) {
+        const nl = minify ? '' : '\n';
+        const ind = minify ? '' : '  ';
+        const usesArrowEnd = state.elements.some(e => !e.hidden && e.markerEnd === 'arrow');
+        const usesArrowStart = state.elements.some(e => !e.hidden && e.markerStart === 'arrow');
+
+        let defs = '';
+        if (usesArrowEnd || usesArrowStart) {
+          defs += `${ind}<defs>${nl}`;
+          if (usesArrowEnd) {
+            defs += `${ind}${ind}<marker id="arrow-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="context-stroke"/></marker>${nl}`;
+          }
+          if (usesArrowStart) {
+            defs += `${ind}${ind}<marker id="arrow-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 10 1.5 L 1 5 L 10 8.5 z" fill="context-stroke"/></marker>${nl}`;
+          }
+          defs += `${ind}</defs>${nl}`;
+        }
+
+        let bgRect = '';
+        if (includeBg && state.bg && state.bg !== 'transparent') {
+          bgRect = `${ind}<rect width="100%" height="100%" fill="${state.bg}"/>${nl}`;
+        }
+
+        const body = state.elements.filter(e => !e.hidden).map(el => {
+          const attrs = [];
+          if (el.type === 'rect') {
+            attrs.push(`x="${r1(el.x)}"`, `y="${r1(el.y)}"`, `width="${r1(el.width)}"`, `height="${r1(el.height)}"`);
+            if (el.rx) attrs.push(`rx="${r1(el.rx)}"`);
+          } else if (el.type === 'ellipse') {
+            attrs.push(`cx="${r1(el.cx)}"`, `cy="${r1(el.cy)}"`, `rx="${r1(el.rx)}"`, `ry="${r1(el.ry)}"`);
+          } else if (el.type === 'line') {
+            attrs.push(`x1="${r1(el.x1)}"`, `y1="${r1(el.y1)}"`, `x2="${r1(el.x2)}"`, `y2="${r1(el.y2)}"`);
+          } else if (el.type === 'polygon' || el.type === 'polyline') {
+            attrs.push(`points="${(el.points || []).map(p => `${r1(p[0])},${r1(p[1])}`).join(' ')}"`);
+          } else if (el.type === 'path') {
+            attrs.push(`d="${el.d || ''}"`);
+          } else if (el.type === 'text') {
+            attrs.push(`x="${r1(el.x)}"`, `y="${r1(el.y)}"`, `font-size="${el.fontSize || 24}"`, `font-family="${escapeAttr(el.fontFamily || 'Inter, sans-serif')}"`, `font-weight="${el.fontWeight || '600'}"`, `text-anchor="${el.textAnchor || 'start'}"`);
+          }
+
+          attrs.push(`fill="${el.type === 'line' ? 'none' : (el.fill ?? 'none')}"`);
+          if (el.stroke && el.stroke !== 'none') {
+            attrs.push(`stroke="${el.stroke}"`, `stroke-width="${el.strokeWidth ?? 2}"`, `stroke-linecap="${el.strokeLinecap || 'round'}"`, `stroke-linejoin="${el.strokeLinejoin || 'round'}"`);
+            if (el.strokeDasharray) attrs.push(`stroke-dasharray="${el.strokeDasharray}"`);
+          }
+          if (el.opacity !== undefined && el.opacity < 1) attrs.push(`opacity="${el.opacity}"`);
+          if (el.markerStart === 'arrow') attrs.push(`marker-start="url(#arrow-start)"`);
+          if (el.markerEnd === 'arrow') attrs.push(`marker-end="url(#arrow-end)"`);
+          if (el.rotation) {
+            const b = getElementBBox(el);
+            attrs.push(`transform="rotate(${r1(el.rotation)} ${r1(b.x + b.width / 2)} ${r1(b.y + b.height / 2)})"`);
+          }
+
+          if (el.type === 'text') {
+            return `${ind}<text ${attrs.join(' ')}>${escapeHtml(el.text || '')}</text>`;
+          }
+          return `${ind}<${el.type} ${attrs.join(' ')}/>`;
+        }).join(nl);
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${state.width}" height="${state.height}" viewBox="0 0 ${state.width} ${state.height}">${nl}${defs}${bgRect}${body}${body ? nl : ''}</svg>`;
+      }
+
+      function r1(n) {
+        return Math.round((Number(n) || 0) * 10) / 10;
+      }
+
+      function parseSvgStringIntoCanvas(svgStr) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(svgStr, 'image/svg+xml');
+        const svgEl = doc.querySelector('svg');
+        if (!svgEl || doc.querySelector('parsererror')) {
+          showToast('SVGの構文エラーにより読み込めませんでした');
+          return false;
+        }
+
+        const vb = svgEl.getAttribute('viewBox');
+        if (vb) {
+          const parts = vb.trim().split(/[\s,]+/).map(Number);
+          if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+            state.width = Math.round(parts[2]);
+            state.height = Math.round(parts[3]);
+          }
+        } else {
+          const w = parseFloat(svgEl.getAttribute('width'));
+          const h = parseFloat(svgEl.getAttribute('height'));
+          if (w > 0 && h > 0) { state.width = Math.round(w); state.height = Math.round(h); }
+        }
+
+        const imported = [];
+        const supported = ['rect', 'circle', 'ellipse', 'line', 'polygon', 'polyline', 'path', 'text'];
+        const nodes = svgEl.querySelectorAll(supported.join(','));
+        nodes.forEach((n, i) => {
+          if (n.closest('defs') || n.closest('marker')) return;
+          const tag = n.tagName.toLowerCase();
+          // Detect full-size background rect
+          if (tag === 'rect' && i === 0 && n.getAttribute('width') === '100%' && n.getAttribute('height') === '100%') {
+            state.bg = n.getAttribute('fill') || 'transparent';
+            return;
+          }
+          const base = {
+            id: genId(tag),
+            name: n.getAttribute('id') || `${tag} ${i + 1}`,
+            fill: n.getAttribute('fill') ?? (tag === 'line' ? 'none' : '#000000'),
+            stroke: n.getAttribute('stroke') ?? 'none',
+            strokeWidth: parseFloat(n.getAttribute('stroke-width')) || 2,
+            strokeDasharray: n.getAttribute('stroke-dasharray') || '',
+            opacity: n.hasAttribute('opacity') ? parseFloat(n.getAttribute('opacity')) : 1,
+            rotation: 0
+          };
+          const tf = n.getAttribute('transform') || '';
+          const rotMatch = tf.match(/rotate\(\s*([-+]?\d*\.?\d+)/);
+          if (rotMatch) base.rotation = parseFloat(rotMatch[1]) || 0;
+          if ((n.getAttribute('marker-end') || '').includes('arrow')) base.markerEnd = 'arrow';
+          if ((n.getAttribute('marker-start') || '').includes('arrow')) base.markerStart = 'arrow';
+
+          if (tag === 'rect') {
+            imported.push({ ...base, type: 'rect', x: parseFloat(n.getAttribute('x')) || 0, y: parseFloat(n.getAttribute('y')) || 0, width: parseFloat(n.getAttribute('width')) || 100, height: parseFloat(n.getAttribute('height')) || 100, rx: parseFloat(n.getAttribute('rx')) || 0 });
+          } else if (tag === 'circle') {
+            const r = parseFloat(n.getAttribute('r')) || 40;
+            imported.push({ ...base, type: 'ellipse', cx: parseFloat(n.getAttribute('cx')) || 0, cy: parseFloat(n.getAttribute('cy')) || 0, rx: r, ry: r });
+          } else if (tag === 'ellipse') {
+            imported.push({ ...base, type: 'ellipse', cx: parseFloat(n.getAttribute('cx')) || 0, cy: parseFloat(n.getAttribute('cy')) || 0, rx: parseFloat(n.getAttribute('rx')) || 40, ry: parseFloat(n.getAttribute('ry')) || 40 });
+          } else if (tag === 'line') {
+            imported.push({ ...base, type: 'line', x1: parseFloat(n.getAttribute('x1')) || 0, y1: parseFloat(n.getAttribute('y1')) || 0, x2: parseFloat(n.getAttribute('x2')) || 100, y2: parseFloat(n.getAttribute('y2')) || 100 });
+          } else if (tag === 'polygon' || tag === 'polyline') {
+            const nums = (n.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number);
+            const pts = [];
+            for (let k = 0; k + 1 < nums.length; k += 2) pts.push([nums[k], nums[k + 1]]);
+            imported.push({ ...base, type: tag, points: pts });
+          } else if (tag === 'path') {
+            imported.push({ ...base, type: 'path', d: n.getAttribute('d') || '' });
+          } else if (tag === 'text') {
+            imported.push({ ...base, type: 'text', x: parseFloat(n.getAttribute('x')) || 0, y: parseFloat(n.getAttribute('y')) || 0, text: n.textContent || '', fontSize: parseFloat(n.getAttribute('font-size')) || 24, fontFamily: n.getAttribute('font-family') || 'Inter, sans-serif', fontWeight: n.getAttribute('font-weight') || '600', textAnchor: n.getAttribute('text-anchor') || 'start' });
+          }
+        });
+
+        state.elements = imported;
+        state.selectedIds = [];
+        pushHistory();
+        renderAll();
+        fitToScreen();
+        return true;
+      }
+
+      // ==================== EXPORT EXECUTION ====================
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function executeExport() {
+        const safeName = (state.title || 'vector_studio').replace(/[\\/:*?"<>|]/g, '_');
+        if (state.exportFormat === 'svg') {
+          const minify = document.getElementById('export-svg-minify').checked;
+          const includeBg = document.getElementById('export-svg-bg').checked;
+          const svgText = buildExportSvgString({ minify, includeBg });
+          const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+          triggerDownload(blob, `${safeName}.svg`);
+          showToast(`${safeName}.svg を書き出しました`);
+          closeModal('modal-export');
+          return;
+        }
+
+        const scale = state.exportScale;
+        const transparent = document.getElementById('export-raster-transparent').checked && state.exportFormat !== 'jpeg';
+        const includeBg = !transparent;
+        const svgText = buildExportSvgString({ minify: false, includeBg });
+        const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(state.width * scale);
+          canvas.height = Math.round(state.height * scale);
+          const ctx = canvas.getContext('2d');
+          if (!transparent && (state.bg === 'transparent' || state.exportFormat === 'jpeg')) {
+            ctx.fillStyle = state.bg === 'transparent' ? '#ffffff' : state.bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          const mime = state.exportFormat === 'jpeg' ? 'image/jpeg' : (state.exportFormat === 'webp' ? 'image/webp' : 'image/png');
+          canvas.toBlob(blob => {
+            if (!blob) { showToast('画像の書き出しに失敗しました'); return; }
+            const ext = state.exportFormat === 'jpeg' ? 'jpg' : state.exportFormat;
+            triggerDownload(blob, `${safeName}.${ext}`);
+            showToast(`${safeName}.${ext} (${canvas.width}×${canvas.height}) を書き出しました`);
+            closeModal('modal-export');
+          }, mime, 0.94);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast('ラスタライズに失敗しました');
+        };
+        img.src = url;
+      }
+
+      // ==================== MODALS UI ====================
+      function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+      }
+
+      function renderFilesModal() {
+        const projects = loadProjectsFromStorage();
+        const projList = document.getElementById('saved-projects-list');
+        if (!projects.length) {
+          projList.innerHTML = `<div class="text-xs text-slate-500 col-span-2 py-4 text-center">保存済みのプロジェクトはまだありません</div>`;
+        } else {
+          projList.innerHTML = projects.map(p => {
+            const isCurrent = p.id === state.projectId;
+            const dateStr = p.updatedAt ? new Date(p.updatedAt).toLocaleString('ja-JP', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+            return `
+              <div class="p-3 rounded-xl border ${isCurrent ? 'border-indigo-500 bg-indigo-500/10' : 'border-[#2a3040] bg-[#1e222f] hover:border-slate-500'} flex items-center justify-between gap-2 transition">
+                <button class="proj-open flex-1 text-left min-w-0" data-proj-id="${p.id}">
+                  <div class="text-xs font-semibold text-white truncate">${escapeHtml(p.title)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${p.width}×${p.height} · ${(p.elements || []).length}要素 · ${dateStr}</div>
+                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button class="proj-dup p-1.5 rounded-lg hover:bg-[#2a3145] text-slate-300" data-proj-id="${p.id}" title="複製"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                  <button class="proj-del p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400" data-proj-id="${p.id}" title="削除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const tplList = document.getElementById('templates-list');
+        tplList.innerHTML = TEMPLATES.map(t => `
+          <button class="tpl-open p-3 rounded-xl border border-[#2a3040] bg-[#1e222f] hover:border-indigo-400 text-left transition" data-tpl-id="${t.id}">
+            <div class="text-xs font-semibold text-white">${escapeHtml(t.name)}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(t.desc)}</div>
+          </button>
+        `).join('');
+
+        lucide.createIcons();
+
+        projList.querySelectorAll('.proj-open').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = projects.find(x => x.id === btn.getAttribute('data-proj-id'));
+            if (p) { loadProjectRecord(p); closeModal('modal-files'); showToast(`「${p.title}」を開きました`); }
+          });
+        });
+        projList.querySelectorAll('.proj-dup').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = projects.find(x => x.id === btn.getAttribute('data-proj-id'));
+            if (!p) return;
+            const copy = clone(p);
+            copy.id = genId('proj');
+            copy.title = `${p.title} コピー`;
+            copy.updatedAt = new Date().toISOString();
+            projects.unshift(copy);
+            saveProjectsToStorage(projects);
+            renderFilesModal();
+            showToast('プロジェクトを複製しました');
+          });
+        });
+        projList.querySelectorAll('.proj-del').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-proj-id');
+            const next = projects.filter(x => x.id !== id);
+            saveProjectsToStorage(next);
+            if (id === state.projectId) {
+              if (next.length) loadProjectRecord(next[0]);
+              else createFromTemplate(TEMPLATES[3]);
+            }
+            renderFilesModal();
+            showToast('プロジェクトを削除しました');
+          });
+        });
+        tplList.querySelectorAll('.tpl-open').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = TEMPLATES.find(x => x.id === btn.getAttribute('data-tpl-id'));
+            if (t) { createFromTemplate(t); closeModal('modal-files'); }
+          });
+        });
+      }
+
+      function updateExportModalUI() {
+        const isSvg = state.exportFormat === 'svg';
+        document.getElementById('export-svg-options').classList.toggle('hidden', !isSvg);
+        document.getElementById('export-raster-options').classList.toggle('hidden', isSvg);
+        document.getElementById('export-download-label').textContent = `${state.exportFormat.toUpperCase()}をダウンロード`;
+        document.getElementById('export-pixel-size').textContent =
+          `出力サイズ: ${Math.round(state.width * state.exportScale)} × ${Math.round(state.height * state.exportScale)} px`;
+        document.querySelectorAll('.export-fmt-btn').forEach(b => {
+          const active = b.getAttribute('data-fmt') === state.exportFormat;
+          b.className = `export-fmt-btn py-1.5 rounded-lg text-xs font-medium transition ${active ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'}`;
+        });
+        document.querySelectorAll('.export-scale-btn').forEach(b => {
+          const active = Number(b.getAttribute('data-scale')) === state.exportScale;
+          b.className = `export-scale-btn py-1.5 rounded-lg text-xs border transition ${active ? 'border-indigo-500 bg-indigo-600/20 text-indigo-200 font-medium' : 'border-[#2a3040] bg-[#1e222f] text-slate-300'}`;
+        });
+      }
+
+      // ==================== WIRE GLOBAL CONTROLS ====================
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => setTool(btn.getAttribute('data-tool')));
+      });
+
+      docTitleInput.addEventListener('change', () => {
+        state.title = docTitleInput.value.trim() || '無題のSVG';
+        docTitleInput.value = state.title;
+        pushHistory();
+      });
+
+      document.getElementById('btn-undo').addEventListener('click', undo);
+      document.getElementById('btn-redo').addEventListener('click', redo);
+
+      document.getElementById('btn-toggle-grid').addEventListener('click', e => {
+        state.showGrid = !state.showGrid;
+        e.currentTarget.classList.toggle('bg-[#23283a]', state.showGrid);
+        e.currentTarget.classList.toggle('text-indigo-300', state.showGrid);
+        e.currentTarget.classList.toggle('text-slate-500', !state.showGrid);
+        renderArtboard();
+      });
+      document.getElementById('btn-toggle-snap').addEventListener('click', e => {
+        state.snapToGrid = !state.snapToGrid;
+        e.currentTarget.classList.toggle('bg-[#23283a]', state.snapToGrid);
+        e.currentTarget.classList.toggle('text-indigo-300', state.snapToGrid);
+        e.currentTarget.classList.toggle('text-slate-500', !state.snapToGrid);
+        showToast(state.snapToGrid ? 'グリッドスナップ: ON' : 'グリッドスナップ: OFF');
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => zoomAt(1.2));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => zoomAt(0.83));
+      document.getElementById('btn-zoom-fit').addEventListener('click', fitToScreen);
+      document.getElementById('btn-zoom-in-m').addEventListener('click', () => zoomAt(1.2));
+      document.getElementById('btn-zoom-out-m').addEventListener('click', () => zoomAt(0.83));
+      document.getElementById('btn-zoom-fit-m').addEventListener('click', fitToScreen);
+
+      // Right Panel Tabs & Mobile Toggle
+      document.getElementById('tab-props').addEventListener('click', () => {
+        state.inspectorTab = 'props';
+        panelProps.classList.remove('hidden');
+        panelLayers.classList.add('hidden');
+        document.getElementById('tab-props').classList.add('text-white', 'border-indigo-500');
+        document.getElementById('tab-props').classList.remove('text-slate-400', 'border-transparent');
+        document.getElementById('tab-layers').classList.remove('text-white', 'border-indigo-500');
+        document.getElementById('tab-layers').classList.add('text-slate-400', 'border-transparent');
+      });
+      document.getElementById('tab-layers').addEventListener('click', () => {
+        state.inspectorTab = 'layers';
+        panelLayers.classList.remove('hidden');
+        panelProps.classList.add('hidden');
+        document.getElementById('tab-layers').classList.add('text-white', 'border-indigo-500');
+        document.getElementById('tab-layers').classList.remove('text-slate-400', 'border-transparent');
+        document.getElementById('tab-props').classList.remove('text-white', 'border-indigo-500');
+        document.getElementById('tab-props').classList.add('text-slate-400', 'border-transparent');
+      });
+      document.getElementById('btn-toggle-inspector').addEventListener('click', () => {
+        document.getElementById('right-panel').classList.toggle('open');
+      });
+
+      // Modal close buttons
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+      });
+
+      // Files modal
+      document.getElementById('btn-files').addEventListener('click', () => {
+        renderFilesModal();
+        openModal('modal-files');
+      });
+      document.getElementById('btn-new-project').addEventListener('click', () => {
+        createFromTemplate(TEMPLATES[3]);
+        closeModal('modal-files');
+      });
+
+      // Code modal
+      document.getElementById('btn-code-modal').addEventListener('click', () => {
+        document.getElementById('svg-code-textarea').value = buildExportSvgString({ minify: false, includeBg: true });
+        openModal('modal-code');
+      });
+      document.getElementById('btn-code-format').addEventListener('click', () => {
+        const raw = document.getElementById('svg-code-textarea').value;
+        document.getElementById('svg-code-textarea').value = raw.replace(/>\s*</g, '>\n<');
+      });
+      document.getElementById('btn-code-copy').addEventListener('click', () => {
+        copyToClipboard(document.getElementById('svg-code-textarea').value, 'SVGコードをコピーしました');
+      });
+      document.getElementById('btn-code-apply').addEventListener('click', () => {
+        if (parseSvgStringIntoCanvas(document.getElementById('svg-code-textarea').value)) {
+          closeModal('modal-code');
+          showToast('SVGコードをキャンバスに反映しました');
+        }
+      });
+
+      // Import SVG file
+      document.getElementById('btn-import-svg').addEventListener('click', () => {
+        document.getElementById('file-import-input').click();
+      });
+      document.getElementById('file-import-input').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          state.title = file.name.replace(/\.svg$/i, '');
+          docTitleInput.value = state.title;
+          if (parseSvgStringIntoCanvas(ev.target.result)) {
+            showToast(`「${file.name}」を読み込みました`);
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Export modal
+      document.getElementById('btn-export-modal').addEventListener('click', () => {
+        updateExportModalUI();
+        openModal('modal-export');
+      });
+      document.querySelectorAll('.export-fmt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.exportFormat = btn.getAttribute('data-fmt');
+          updateExportModalUI();
+        });
+      });
+      document.querySelectorAll('.export-scale-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.exportScale = Number(btn.getAttribute('data-scale'));
+          updateExportModalUI();
+        });
+      });
+      document.getElementById('btn-export-download').addEventListener('click', executeExport);
+      document.getElementById('btn-export-copy-svg').addEventListener('click', () => {
+        const minify = document.getElementById('export-svg-minify').checked;
+        const includeBg = document.getElementById('export-svg-bg').checked;
+        copyToClipboard(buildExportSvgString({ minify, includeBg }), 'SVGコードをコピーしました');
+      });
+      document.getElementById('btn-export-copy-uri').addEventListener('click', () => {
+        const svg = buildExportSvgString({ minify: true, includeBg: true });
+        const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        copyToClipboard(uri, 'Data URIをコピーしました');
+      });
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', e => {
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+
+        if (e.code === 'Space') {
+          spacePressed = true;
+          viewport.style.cursor = 'grab';
+          e.preventDefault();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo(); else undo();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault(); redo(); return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+          e.preventDefault(); duplicateSelected(); return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+          e.preventDefault();
+          state.selectedIds = state.elements.filter(x => !x.hidden).map(x => x.id);
+          renderGizmos(); renderInspector(); renderLayers(); renderStatusBar();
+          return;
+        }
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault(); deleteSelected(); return;
+        }
+        if (e.key === 'Enter' && state.tool === 'pen' && penState) {
+          finishPenPath(false); return;
+        }
+        if (e.key === 'Escape') {
+          if (penState) finishPenPath(false);
+          else { state.selectedIds = []; renderGizmos(); renderInspector(); renderLayers(); renderStatusBar(); }
+          return;
+        }
+
+        // Arrow nudge
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && state.selectedIds.length) {
+          e.preventDefault();
+          const step = e.shiftKey ? 10 : 1;
+          const dx = e.key === 'ArrowLeft' ? -step : (e.key === 'ArrowRight' ? step : 0);
+          const dy = e.key === 'ArrowUp' ? -step : (e.key === 'ArrowDown' ? step : 0);
+          state.selectedIds.forEach(id => {
+            const el = getElementById(id);
+            if (el && !el.locked) translateElement(el, dx, dy);
+          });
+          pushHistory();
+          renderAll();
+          return;
+        }
+
+        const keyMap = { v: 'select', a: 'node', p: 'pen', b: 'pencil', r: 'rect', o: 'ellipse', l: 'line', g: 'polygon', t: 'text', h: 'pan' };
+        const t = keyMap[e.key.toLowerCase()];
+        if (t) setTool(t);
+      });
+
+      window.addEventListener('keyup', e => {
+        if (e.code === 'Space') {
+          spacePressed = false;
+          viewport.style.cursor = state.tool === 'pan' ? 'grab' : 'default';
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        renderArtboard();
+      });
+
+      // ==================== INIT ====================
+      function init() {
+        lucide.createIcons();
+        const saved = loadProjectsFromStorage();
+        let activeId = null;
+        try { activeId = localStorage.getItem(ACTIVE_KEY); } catch (e) {}
+        const found = saved.find(p => p.id === activeId) || saved[0];
+        if (found) {
+          loadProjectRecord(found);
+        } else {
+          createFromTemplate(TEMPLATES[0]);
+        }
+      }
+
+      window.addEventListener('load', init);
+    })();
+  </script>
+</body>
+</html>
