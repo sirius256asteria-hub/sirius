@@ -298,9 +298,9 @@ body.site .plain-only{display:none}
 .acm-gh-bar .acm-lbl{font-weight:600;color:var(--accent);white-space:nowrap}
 
 .paper-grid{display:block}
-.paper.site.blog .paper-grid{display:grid;grid-template-columns:13.5rem minmax(0,1fr);gap:32px;align-items:start}
+.paper.site.blog .paper-grid,.paper.site.has-toc .paper-grid{display:grid;grid-template-columns:13.5rem minmax(0,1fr);gap:32px;align-items:start}
 .toc{display:none}
-.paper.site.blog .toc{display:block;position:sticky;top:0;font-size:13.5px;border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--code-bg)}
+.paper.site.blog .toc,.paper.site.has-toc .toc{display:block;position:sticky;top:0;font-size:13.5px;border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--code-bg)}
 .toc h3{margin:0 0 8px;font-size:14px}
 .toc ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .toc li{display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:start}
@@ -331,15 +331,42 @@ body.site #docTitle{flex:0 1 210px}
 .blog-suggest button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .blog-actions{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 .blog-hint{color:var(--muted);font-size:12px;line-height:1.5}
-.paper.site.blog #ed h2[data-toc="no"]::after{content:"目次外";font-family:var(--ui);font-size:.5em;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 .6em;margin-left:.6em;vertical-align:middle}
+.paper.site.blog #ed h2[data-toc="no"]::after,.paper.site.has-toc #ed h2[data-toc="no"]::after{content:"目次外";font-family:var(--ui);font-size:.5em;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 .6em;margin-left:.6em;vertical-align:middle}
+
+/* ページ部品（バッジ・表紙カード・PDFボタン・折りたたみ目次）の紙面プレビュー */
+.site-switches{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+#ed .compass-lead{font-size:1.03em}
+#ed .compass-badges{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 1.2em}
+#ed .compass-badge{display:inline-flex;align-items:center;padding:.2em .8em;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:999px;background:var(--accent-soft);color:var(--accent);font-family:var(--ui);font-size:.8em;letter-spacing:.04em}
+#ed .compass-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin:1.1em 0 1.6em}
+#ed .compass-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--code-bg);overflow:hidden;text-decoration:none;color:var(--ink)}
+#ed .compass-card-thumb{aspect-ratio:480/679;background:color-mix(in srgb,var(--ink) 8%,var(--code-bg));overflow:hidden;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+#ed .compass-card-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+#ed .compass-card-body{padding:10px;display:flex;flex-direction:column;gap:3px;font-family:var(--ui)}
+#ed .compass-card-vol{font-size:.72em;letter-spacing:.08em;color:var(--accent);font-weight:600}
+#ed .compass-card-title{font-size:.9em;font-weight:700;line-height:1.35;color:var(--ink)}
+#ed .compass-card-sub{font-size:.75em;line-height:1.4;color:var(--muted)}
+#ed .vol-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:.8em 0}
+#ed .pdf-btn{display:inline-flex;align-items:center;gap:.45em;padding:.45em 1.1em;border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:999px;background:var(--accent-soft);color:var(--accent);font-family:var(--ui);font-size:.88em;font-weight:600;text-decoration:none}
+#ed .vol-meta{font-family:var(--ui);font-size:.82em;color:var(--muted)}
+#ed .toc-details{margin:.4em 0 1.4em;border:1px solid var(--line);border-radius:10px;background:var(--code-bg);padding:.2em 1em;font-family:var(--ui)}
+#ed .toc-details>summary{padding:.55em 0;cursor:pointer;font-size:.86em;font-weight:600;color:var(--accent)}
+#ed .toc-list{margin:.2em 0 .8em;padding:0;list-style:none;font-size:.86em;line-height:1.6}
+#ed .toc-list li{padding:.2em 0;border-bottom:1px solid var(--line);display:flex;gap:.75em}
+#ed .toc-list li:last-child{border-bottom:none}
+#ed .toc-list li.toc-part{margin-top:.45em;padding:.3em .55em;border-radius:5px;border-bottom:none;background:var(--accent-soft);color:var(--accent);font-size:.82em;font-weight:700}
+#ed .toc-num{flex:0 0 4.2em;color:var(--muted);font-size:.82em}
+.blk-card-row{display:grid;grid-template-columns:90px 1fr 1fr;gap:6px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--code-bg)}
+.blk-card-row .full3{grid-column:1 / -1;display:flex;gap:6px;align-items:center}
+.blk-card-row input{font-size:12px;padding:4px 7px;min-width:0;width:100%}
 
 @media (max-width: 960px){
   .shell:not(.no-side){grid-template-columns:minmax(0,1fr)}
   .shell:not(.no-side) .sidebar{position:absolute;left:0;top:0;bottom:0;width:270px;max-width:85vw;z-index:35;box-shadow:8px 0 32px rgba(0,0,0,.22)}
 }
 @media (max-width: 820px){
-  .paper.site.blog .paper-grid{grid-template-columns:minmax(0,1fr)}
-  .paper.site.blog .toc{position:static}
+  .paper.site.blog .paper-grid,.paper.site.has-toc .paper-grid{grid-template-columns:minmax(0,1fr)}
+  .paper.site.blog .toc,.paper.site.has-toc .toc{position:static}
   .work[data-view="split"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.25fr) minmax(0,1fr)}
   .work[data-view="split"] .source{border-left:0;border-top:1px solid var(--line)}
   .status .keys{display:none}
@@ -432,6 +459,7 @@ body.site #docTitle{flex:0 1 210px}
   <input type="file" id="fileImg" accept="image/*" hidden>
   <button class="tb" data-act="table" title="表を挿入" aria-label="表を挿入"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 6.5h12M2 9.8h12M6 3v10M10 3v10"/></svg></button>
   <button class="tb" data-cmd="insertHorizontalRule" title="区切り線" aria-label="区切り線"><svg viewBox="0 0 16 16"><path d="M2 8h12"/></svg></button>
+  <button class="tb" data-act="blocks" id="btnBlocks" title="バッジ・表紙カード・PDFボタン・折りたたみ目次・公開ページ雛形を挿入" aria-label="ページ部品">＋ 部品</button>
   <span class="sep"></span>
   <button class="tb math" data-act="math-inline" title="インライン数式 (Ctrl+M)"><span class="glyph">x²</span> 数式</button>
   <button class="tb math" data-act="math-display" title="ディスプレイ数式 (Ctrl+Shift+M)"><span class="glyph">∫</span> 別行立て</button>
@@ -478,7 +506,10 @@ body.site #docTitle{flex:0 1 210px}
           </div>
 
           <div class="blog-opt">
-            <label class="blog-switch"><input type="checkbox" id="blogOn"> ブログを作成する</label>
+            <div class="site-switches">
+              <label class="blog-switch"><input type="checkbox" id="blogOn"> ブログを作成する</label>
+              <label class="blog-switch"><input type="checkbox" id="tocOn"> 目次サイドバーを表示</label>
+            </div>
             <div class="blog-fields" id="blogFields" hidden>
               <label>記事の URL <input id="blogUrl" type="text" placeholder="/blog/3/" autocomplete="off" spellcheck="false"></label>
               <label>公開日 <input id="blogDate" type="date"></label>
@@ -550,6 +581,18 @@ body.site #docTitle{flex:0 1 210px}
     <button class="btn sm" type="button" id="btnToCommaPeriod" title="本文の「、。」を「，．」に一括変換（数式・コードは除外）">、。 → ，．</button>
     <button class="btn sm" type="button" id="btnToKuten" title="本文の「，．」を「、。」に一括変換（数式・コードは除外）">，． → 、。</button>
     <label class="check" style="margin-left:auto;align-items:center;font-size:12px"><input type="checkbox" id="chkPalt"> 約物詰め (palt)</label>
+  </div>
+</div>
+
+<!-- ページ部品・雛形ポップオーバー -->
+<div class="popover" id="popBlocks" hidden role="dialog" aria-label="ページ部品・雛形">
+  <h4><span>ページ部品・雛形を挿入</span><button class="btn sm ghost" type="button" id="popBlocksClose">✕</button></h4>
+  <div class="pop-list">
+    <button class="pop-opt" type="button" data-blk="badges"><span>バッジ列（ピルタグ）</span><span style="font-size:11.5px;color:var(--muted)">タグ・属性ラベル</span></button>
+    <button class="pop-opt" type="button" data-blk="cards"><span>表紙カード一覧（グリッド）</span><span style="font-size:11.5px;color:var(--muted)">画像＋巻タイトル</span></button>
+    <button class="pop-opt" type="button" data-blk="pdfbtn"><span>PDF／資料ダウンロード行</span><span style="font-size:11.5px;color:var(--muted)">ボタン＋対象注記</span></button>
+    <button class="pop-opt" type="button" data-blk="toc"><span>折りたたみ目次（アコーディオン）</span><span style="font-size:11.5px;color:var(--muted)">details＋章一覧</span></button>
+    <button class="pop-opt" type="button" data-blk="template" style="border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft)"><span><strong>書籍・教材公開ページ雛形</strong></span><span style="font-size:11.5px;color:var(--accent)">一括作成</span></button>
   </div>
 </div>
 
@@ -1477,6 +1520,8 @@ function makeDoc(partial = {}){
     auto: true,
     macroText: '',
     headExtra: '',
+    metaDesc: '',
+    showToc: false,
     blog: false,
     blogUrl: '',
     blogDate: '',
@@ -1909,6 +1954,40 @@ img{max-width:100%}
 s,del{text-decoration:line-through}
 .bouten{text-emphasis-position:over right;-webkit-text-emphasis-position:over right}
 </style>`;
+const PAGE_BLOCK_CSS = `<style>
+.compass-lead{font-size:1.02rem;color:var(--text,inherit)}
+.compass-badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1.6em}
+.compass-badge{display:inline-flex;align-items:center;gap:.45em;padding:.25em .85em;border:1px solid var(--line,rgba(143,211,255,.35));border-radius:999px;background:rgba(143,211,255,.07);color:var(--sirius,#2a46c9);font-size:.82rem;letter-spacing:.05em}
+.compass-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:18px;margin:1.4em 0 2.2em}
+.compass-card{display:flex;flex-direction:column;border:1px solid var(--line,rgba(143,211,255,.25));border-radius:12px;background:rgba(7,11,26,.65);overflow:hidden;text-decoration:none;color:var(--text,inherit);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.compass-card:visited{color:var(--text,inherit)}
+.compass-card:hover{transform:translateY(-3px);border-color:rgba(143,211,255,.45);box-shadow:0 14px 32px -18px rgba(143,211,255,.45);color:var(--bright,#fff)}
+.compass-card-thumb{aspect-ratio:480/679;background:rgba(12,18,38,.9);overflow:hidden;border-bottom:1px solid var(--line,rgba(143,211,255,.2))}
+.compass-card-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.compass-card-body{padding:12px 12px 14px;display:flex;flex-direction:column;gap:4px}
+.compass-card-vol{font-size:.76rem;letter-spacing:.1em;color:var(--sirius,#8fd3ff);font-weight:500}
+.compass-card-title{font-size:.95rem;font-weight:700;line-height:1.4;color:var(--bright,inherit)}
+.compass-card-sub{font-size:.78rem;line-height:1.45;color:var(--muted,#8ea0c0)}
+.vol-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:1em 0 1em}
+.pdf-btn{display:inline-flex;align-items:center;gap:.55em;padding:.55em 1.25em;border:1px solid rgba(143,211,255,.45);border-radius:999px;background:rgba(143,211,255,.12);color:var(--bright,#2a46c9);font-size:.92rem;font-weight:500;text-decoration:none;transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease}
+.pdf-btn:visited{color:var(--bright,#2a46c9)}
+.pdf-btn:hover{color:#fff;border-color:var(--sirius,#8fd3ff);background:rgba(143,211,255,.22);box-shadow:0 0 18px -6px rgba(143,211,255,.6)}
+.vol-meta{font-size:.84rem;color:var(--muted,#6a7385)}
+.toc-details{margin:.4em 0 2em;border:1px solid var(--line,rgba(143,211,255,.25));border-radius:12px;background:rgba(7,11,26,.45);padding:.15em 1.1em}
+.toc-details>summary{padding:.68em 0;cursor:pointer;font-size:.88rem;font-weight:500;color:var(--sirius,#2a46c9);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;user-select:none}
+.toc-details>summary::-webkit-details-marker{display:none}
+.toc-details>summary::after{content:'＋';font-size:.9rem;color:var(--muted,#8ea0c0)}
+.toc-details[open]>summary::after{content:'－';color:var(--corona,#ffd27f)}
+.toc-list{margin:.2em 0 .9em;padding:0;list-style:none;font-size:.88rem;line-height:1.65}
+.toc-list li{padding:.22em 0;border-bottom:1px solid rgba(255,255,255,.05);display:flex;gap:.8em}
+.toc-list li:last-child{border-bottom:none}
+.toc-list li.toc-part{margin-top:.5em;padding:.35em .6em;border-radius:6px;border-bottom:none;background:rgba(180,155,255,.09);color:var(--nebula,#b49bff);font-size:.83rem;font-weight:700;letter-spacing:.04em}
+.toc-num{flex:0 0 4.2em;color:var(--muted,#8ea0c0);font-size:.83rem}
+@media (max-width:720px){.compass-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+</style>`;
+function hasPageBlockClasses(root){
+  return !!(root && root.querySelector('.compass-badges,.compass-grid,.vol-actions,.pdf-btn,.toc-details,.compass-lead'));
+}
 function mathLib(fmt){
   if (!ed.querySelector('.mx')) return '';
   const mj = parseMacros(S.macroText).mathjax;
@@ -2029,7 +2108,13 @@ ${ind}</details>`;
 }
 function syncBackUI(){
   const site = S.mode === 'site';
+  const hasToc = site && (S.blog || S.showToc);
   $('#paper').classList.toggle('blog', site && S.blog);
+  $('#paper').classList.toggle('has-toc', hasToc);
+  if ($('#tocOn')) {
+    $('#tocOn').checked = !!(S.blog || S.showToc);
+    $('#tocOn').disabled = !!S.blog;
+  }
   $('#homeChip').textContent = S.blog ? 'ホーム' : '≡ メニュー';
   $('#homeChip').title = S.blog ? 'ホームへのリンク' : 'ホーム・科学オリンピック・ブログ・ツール・ゲームのメニュー';
   // α CMa GitHub直接編集バーの同期
@@ -2054,27 +2139,35 @@ function exportSite(fmt){
   let n = 0;
   c.querySelectorAll('h2').forEach(h => {
     n++;
-    h.id = String(n);
+    const customId = (h.getAttribute('data-h2-id') || h.id || '').trim();
+    const hid = customId || String(n);
+    h.id = hid;
+    h.removeAttribute('data-h2-id');
     const inToc = h.getAttribute('data-toc') !== 'no';
     h.removeAttribute('data-toc');
-    if (inToc) toc.push(`        <li><a href="#${n}">${h.innerHTML.trim()}</a></li>`);
+    if (inToc) toc.push(`        <li><a href="#${escAttr(hid)}">${h.innerHTML.trim()}</a></li>`);
   });
   const lib = mathLib(fmt);
   const h1 = S.h1.trim() || S.title.trim() || '大見出し';
+  const showSide = !!(S.blog || S.showToc);
+  const descMeta = (S.metaDesc || '').trim() ? `  <meta name="description" content="${escAttr(S.metaDesc.trim())}">\n` : '';
+  const extraHead = (S.headExtra || '').trim();
+  const autoBlockCss = hasPageBlockClasses(c) && !extraHead.includes('.compass-grid') && !extraHead.includes('.pdf-btn')
+    ? PAGE_BLOCK_CSS + '\n' : '';
   return `<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(siteTitle())}</title>
-<link rel="stylesheet" href="/style.css">
+${descMeta}<link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#060914">
 ${blogHead()}${S.blog ? '' : '<script src="/menu.js" defer><\/script>\n'}<script src="/offline.js" defer><\/script>
-${lib ? lib + '\n' : ''}</head>
+${lib ? lib + '\n' : ''}${extraHead ? extraHead + '\n' : ''}${autoBlockCss}</head>
 <body>
   <header>
 ${S.blog ? `        <p><a href="${SITE.home}">ホーム</a></p>` : siteMenu('        ')}
@@ -2082,12 +2175,12 @@ ${S.blog ? `        <p><a href="${SITE.home}">ホーム</a></p>` : siteMenu('   
         <a class="follow-x" href="https://x.com/intent/follow?screen_name=Sirius_0_Empire" target="_blank" rel="noopener">Twitterをフォロー</a>
   </header>
   <div class="container">
-${S.blog ? `    <div class="side">
-    <h3>目次</h3>
+${showSide ? `    <aside class="side" aria-label="ページ内目次">
+      <h3>${S.blog ? '目次' : 'CONTENTS'}</h3>
       <ul>
 ${toc.join('\n')}
       </ul>
-    </div>
+    </aside>
 ` : ''}    <div class="section">
 ${formatNodes(c, '    ')}    </div>
   </div>
@@ -2105,11 +2198,14 @@ function exportDoc(fmt = S.format, full = S.full){
   const body = exportBody(fmt);
   if (!full) return body;
   const lib = mathLib(fmt);
+  const extra = S.headExtra || DEFAULT_STYLE;
+  const autoBlockCss = hasPageBlockClasses(ed) && !extra.includes('.compass-grid') && !extra.includes('.pdf-btn') ? PAGE_BLOCK_CSS : '';
   const head = [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${esc(S.title || '無題の文書')}</title>`,
-    S.headExtra || DEFAULT_STYLE,
+    extra,
+    autoBlockCss,
     lib
   ].filter(Boolean).join('\n');
   return `<!DOCTYPE html>\n<html lang="ja">\n<head>\n${head}\n</head>\n<body>\n${body}</body>\n</html>\n`;
@@ -2154,9 +2250,9 @@ function insertHTMLAtCaret(html, r){
 
 /* ---------- 傍点（圏点）と約物（やくもの） ---------- */
 let popRange = null;
-const popBouten = $('#popBouten'), popYakumono = $('#popYakumono');
+const popBouten = $('#popBouten'), popYakumono = $('#popYakumono'), popBlocks = $('#popBlocks');
 
-function closePopovers(){ popBouten.hidden = true; popYakumono.hidden = true; }
+function closePopovers(){ popBouten.hidden = true; popYakumono.hidden = true; if (popBlocks) popBlocks.hidden = true; }
 function placePopover(pop, btn){
   const rect = btn.getBoundingClientRect();
   pop.hidden = false;
@@ -2296,6 +2392,7 @@ $('#popYakuClose').addEventListener('click', closePopovers);
 document.addEventListener('mousedown', e => {
   if (!popBouten.hidden && !popBouten.contains(e.target) && !e.target.closest('#btnBouten')) popBouten.hidden = true;
   if (!popYakumono.hidden && !popYakumono.contains(e.target) && !e.target.closest('#btnYakumono')) popYakumono.hidden = true;
+  if (popBlocks && !popBlocks.hidden && !popBlocks.contains(e.target) && !e.target.closest('#btnBlocks')) popBlocks.hidden = true;
 });
 
 /* ---------- 履歴（元に戻す／やり直す） ---------- */
@@ -2403,7 +2500,7 @@ function syncModeUI(){
 function updateStatus(){
   if (!S) return;
   const all = ed.querySelectorAll('.mx'), disp = ed.querySelectorAll('.mx.display'), errs = ed.querySelectorAll('.mx.err');
-  $('#stMath').textContent = `数式 ${all.length}（インライン ${all.length - disp.length} · 別行立て ${disp.length}）` + (S.mode === 'site' && S.blog ? ` · 目次 ${ed.querySelectorAll('h2:not([data-toc="no"])').length}/${ed.querySelectorAll('h2').length}` : '');
+  $('#stMath').textContent = `数式 ${all.length}（インライン ${all.length - disp.length} · 別行立て ${disp.length}）` + (S.mode === 'site' && (S.blog || S.showToc) ? ` · 目次 ${ed.querySelectorAll('h2:not([data-toc="no"])').length}/${ed.querySelectorAll('h2').length}` : '');
   const c = ed.cloneNode(true); c.querySelectorAll('.mx').forEach(m => m.remove());
   $('#stChars').textContent = `${c.textContent.replace(/[\s]/g,'').length.toLocaleString()} 文字`;
   const e = $('#stErr');
@@ -2882,7 +2979,9 @@ function parseSiteDoc(text){
   const links = [...d.querySelectorAll('.side a[href^="#"]')].map(a => { try { return decodeURIComponent(a.getAttribute('href').slice(1)); } catch { return a.getAttribute('href').slice(1); } });
   const inToc = new Set(links);
   sec.querySelectorAll('h2').forEach(h => {
-    if (links.length && !inToc.has(h.id)) h.setAttribute('data-toc', 'no');
+    const oldId = (h.id || '').trim();
+    if (links.length && !inToc.has(oldId)) h.setAttribute('data-toc', 'no');
+    if (oldId && !/^\d+$/.test(oldId)) h.setAttribute('data-h2-id', oldId);
     h.removeAttribute('id');
   });
   const title = (d.title || '').replace(/\s*[-–—]\s*α Canis Majoris\s*$/, '').trim();
@@ -2899,11 +2998,15 @@ function parseSiteDoc(text){
       backLabel = tx === '戻る' ? '' : tx;
     } else { backUrl = href; backLabel = tx; }
   }
+  const pageStyles = [...d.head.querySelectorAll('style')].map(s => s.outerHTML).join('\n');
+  const showToc = !!d.querySelector('.side');
   return { title, h1: h1 === title ? '' : h1, body: importHTML(sec.innerHTML, false).body,
+    headExtra: pageStyles, metaDesc: meta('description'), showToc,
     blog, blogDate: meta('blog-date'), blogTags: meta('blog-tags'), backLabel, backUrl };
 }
 function applySiteDoc(r){
-  S.mode = 'site'; S.title = r.title; S.h1 = r.h1; S.headExtra = '';
+  S.mode = 'site'; S.title = r.title; S.h1 = r.h1; S.headExtra = r.headExtra || '';
+  S.metaDesc = r.metaDesc || ''; S.showToc = !!r.showToc;
   S.blog = r.blog; S.blogDate = r.blogDate; S.blogTags = r.blogTags; S.blogUrl = ''; S.blogSummary = '';
   S.backLabel = r.backLabel || ''; S.backUrl = r.backUrl || '';
   if (r.blog) loadBlogPosts().then(posts => {
@@ -3295,7 +3398,7 @@ function linkDialog(){
   const a = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).closest('a');
   const hasSel = !r.collapsed;
   openModal('リンク', `
-    <label class="field"><span>URL</span><input type="url" id="lnUrl" value="${escAttr(a ? a.getAttribute('href') || '' : '')}" placeholder="https://"></label>
+    <label class="field"><span>URL</span><input type="url" id="lnUrl" value="${escAttr(a ? a.getAttribute('href') || '' : 'https://sirius.sirius256asteria.workers.dev/')}" placeholder="https://sirius.sirius256asteria.workers.dev/"></label>
     ${hasSel || a ? '' : '<label class="field"><span>表示する文字</span><input type="text" id="lnText"></label>'}
     ${a ? '<label class="check"><input type="checkbox" id="lnRemove"> リンクを解除する</label>' : ''}`, () => {
     const url = $('#lnUrl').value.trim();
@@ -3394,6 +3497,12 @@ $$('.tb[data-act]').forEach(b => b.addEventListener('click', () => {
     const open = popYakumono.hidden;
     closePopovers();
     if (open) placePopover(popYakumono, b);
+  }
+  else if (a === 'blocks') {
+    popRange = currentRange();
+    const open = popBlocks.hidden;
+    closePopovers();
+    if (open) placePopover(popBlocks, b);
   }
   else if (a === 'link') linkDialog();
   else if (a === 'table') tableDialog();
@@ -3639,6 +3748,214 @@ $('#blogOn').addEventListener('change', e => {
     toast('ブログ記事として書き出します');
   }
 });
+$('#tocOn').addEventListener('change', e => {
+  S.showToc = e.target.checked;
+  syncBackUI(); updateToc(); updateStatus(); blogChanged();
+  toast(S.showToc ? '目次サイドバーを表示します' : '目次サイドバーを非表示にしました');
+});
+
+/* ---------- ページ部品・書籍公開ページ雛形の挿入 ---------- */
+function insertBlockHTML(html){
+  const r = popRange && ed.contains(popRange.commonAncestorContainer) ? popRange : currentRange();
+  commit();
+  insertHTMLAtCaret(html + '<p><br></p>', r);
+  afterChange();
+}
+
+function openBadgesModal(){
+  openModal('バッジ列（ピルタグ）を挿入', `
+    <label class="field"><span>バッジ項目（カンマまたは改行区切り）</span>
+      <textarea id="blkBadges" placeholder="例: タグ1, タグ2, 無償公開PDF"></textarea>
+      <small>ページ冒頭に特徴を並べるピル型バッジを挿入します．</small>
+    </label>`, () => {
+    const items = $('#blkBadges').value.split(/[,，、\n]+/).map(s => s.trim()).filter(Boolean);
+    if (!items.length) { toast('バッジ項目を1つ以上入力してください'); return false; }
+    const html = `<div class="compass-badges">${items.map(t => `<span class="compass-badge">${esc(t)}</span>`).join('')}</div>`;
+    insertBlockHTML(html);
+    toast(`バッジを ${items.length} 件挿入しました`);
+  }, '挿入');
+}
+
+function openPdfBtnModal(){
+  openModal('PDF／資料ダウンロード行を挿入', `
+    <label class="field"><span>ボタンラベル</span>
+      <input type="text" id="blkPdfLabel" value="PDFを開く" placeholder="例: PDFを開く">
+    </label>
+    <label class="field"><span>リンク先パス／URL</span>
+      <input type="text" id="blkPdfHref" value="" placeholder="例: pdf/document.pdf または https://...">
+    </label>
+    <label class="field"><span>右横の補足テキスト（省略可）</span>
+      <input type="text" id="blkPdfMeta" value="" placeholder="例: 対象・版数などの補足">
+    </label>`, () => {
+    const label = $('#blkPdfLabel').value.trim();
+    const href = $('#blkPdfHref').value.trim();
+    const meta = $('#blkPdfMeta').value.trim();
+    if (!label || !href) { toast('ボタンラベルとリンク先を入力してください'); return false; }
+    const html = `<div class="vol-actions"><a class="pdf-btn" href="${escAttr(href)}">${esc(label)}</a>${meta ? `<span class="vol-meta">${esc(meta)}</span>` : ''}</div>`;
+    insertBlockHTML(html);
+    toast('PDFダウンロード行を挿入しました');
+  }, '挿入');
+}
+
+function openTocDetailsModal(){
+  openModal('折りたたみ目次（アコーディオン）を挿入', `
+    <label class="field"><span>見出しラベル</span>
+      <input type="text" id="blkTocSummary" value="収録内容（目次）">
+    </label>
+    <label class="field"><span>章・項目のリスト（1行1項目）</span>
+      <textarea id="blkTocLines" style="min-height:170px" placeholder="序文 | はじめに&#10;# 第1部&#10;第1章 | タイトル1&#10;第2章 | タイトル2">序文 | はじめに
+# 第1部
+第1章 | タイトル1
+第2章 | タイトル2</textarea>
+      <small><code>番号 | タイトル</code> で左に章番号が入ります．先頭に <code># </code> を付けると部見出し帯になります．</small>
+    </label>`, () => {
+    const summary = $('#blkTocSummary').value.trim() || '収録内容（目次）';
+    const lines = $('#blkTocLines').value.replace(/\r\n?/g, '\n').split('\n').map(s => s.trim()).filter(Boolean);
+    if (!lines.length) { toast('目次項目を1行以上入力してください'); return false; }
+    const lis = lines.map(line => {
+      if (line.startsWith('#')) {
+        return `<li class="toc-part">${esc(line.replace(/^#+\s*/, ''))}</li>`;
+      }
+      const sep = line.indexOf('|');
+      if (sep > 0) {
+        const num = line.slice(0, sep).trim();
+        const title = line.slice(sep + 1).trim();
+        return `<li><span class="toc-num">${esc(num)}</span><span>${esc(title)}</span></li>`;
+      }
+      return `<li><span>${esc(line)}</span></li>`;
+    }).join('');
+    const html = `<details class="toc-details"><summary>${esc(summary)}</summary><ul class="toc-list">${lis}</ul></details>`;
+    insertBlockHTML(html);
+    toast('折りたたみ目次を挿入しました');
+  }, '挿入');
+}
+
+function openCardsModal(){
+  const makeRowHTML = (vol, title, sub, img, href) => `
+    <div class="blk-card-row">
+      <input type="text" class="bc-vol" value="${escAttr(vol)}" placeholder="VOLUME 1">
+      <input type="text" class="bc-title" value="${escAttr(title)}" placeholder="タイトル">
+      <input type="text" class="bc-sub" value="${escAttr(sub)}" placeholder="サブタイトル・概要">
+      <div class="full3">
+        <input type="text" class="bc-img" value="${escAttr(img)}" placeholder="表紙画像パス (例: covers/cover_vol1.png)">
+        <input type="text" class="bc-href" value="${escAttr(href)}" placeholder="リンク先 (例: #vol1)" style="max-width:130px">
+        <button type="button" class="btn sm danger bc-del">削除</button>
+      </div>
+    </div>`;
+  openModal('表紙カード一覧（グリッド）を挿入', `
+    <div id="blkCardList" style="display:grid;gap:8px">
+      ${makeRowHTML('VOLUME 1', '第1巻 タイトル', '内容のひとこと説明', 'covers/cover_vol1.png', '#vol1')}
+      ${makeRowHTML('VOLUME 2', '第2巻 タイトル', '内容のひとこと説明', 'covers/cover_vol2.png', '#vol2')}
+      ${makeRowHTML('VOLUME 3', '第3巻 タイトル', '内容のひとこと説明', 'covers/cover_vol3.png', '#vol3')}
+    </div>
+    <div><button type="button" class="btn sm" id="blkAddCardBtn">＋ カードを追加</button></div>`, () => {
+    const rows = [...$$('#blkCardList .blk-card-row')];
+    const cards = rows.map(r => ({
+      vol: r.querySelector('.bc-vol').value.trim(),
+      title: r.querySelector('.bc-title').value.trim(),
+      sub: r.querySelector('.bc-sub').value.trim(),
+      img: r.querySelector('.bc-img').value.trim(),
+      href: r.querySelector('.bc-href').value.trim() || '#'
+    })).filter(c => c.title || c.vol);
+    if (!cards.length) { toast('カードを1枚以上入力してください'); return false; }
+    const html = `<div class="compass-grid">${cards.map(c =>
+      `<a class="compass-card" href="${escAttr(c.href)}">` +
+      `<div class="compass-card-thumb">${c.img ? `<img src="${escAttr(c.img)}" alt="${escAttr(c.title)} 表紙" loading="lazy">` : ''}</div>` +
+      `<div class="compass-card-body">${c.vol ? `<span class="compass-card-vol">${esc(c.vol)}</span>` : ''}<span class="compass-card-title">${esc(c.title)}</span>${c.sub ? `<span class="compass-card-sub">${esc(c.sub)}</span>` : ''}</div>` +
+      `</a>`
+    ).join('')}</div>`;
+    insertBlockHTML(html);
+    toast(`表紙カードを ${cards.length} 枚挿入しました`);
+  }, '挿入');
+  $('#modalBack .modal').classList.add('wide');
+  const list = $('#blkCardList');
+  list.addEventListener('click', e => {
+    const del = e.target.closest('.bc-del');
+    if (del && list.children.length > 1) del.closest('.blk-card-row').remove();
+  });
+  $('#blkAddCardBtn').addEventListener('click', () => {
+    const n = list.children.length + 1;
+    list.insertAdjacentHTML('beforeend', makeRowHTML(`VOLUME ${n}`, `第${n}巻 タイトル`, '内容のひとこと説明', `covers/cover_vol${n}.png`, `#vol${n}`));
+  });
+}
+
+function openBookTemplateModal(){
+  openModal('書籍・教材公開ページの雛形を作成', `
+    <label class="field"><span>ページタイトル</span>
+      <input type="text" id="tplTitle" value="" placeholder="例: 資料・書籍シリーズのタイトル">
+    </label>
+    <div class="row3">
+      <label class="field"><span>巻数</span>
+        <input type="number" id="tplCount" min="1" max="12" value="3">
+      </label>
+      <label class="field"><span>PDFファイル接頭辞</span>
+        <input type="text" id="tplPdfPrefix" value="pdf/vol">
+      </label>
+      <label class="field"><span>表紙画像接頭辞</span>
+        <input type="text" id="tplCoverPrefix" value="covers/cover">
+      </label>
+    </div>
+    <label class="field"><span>バッジ（カンマ区切り・省略可）</span>
+      <input type="text" id="tplBadges" value="" placeholder="例: タグ1, タグ2">
+    </label>
+    <label class="check"><input type="checkbox" id="tplReplace" checked> <span>現在の本文をこの雛形で置き換える（α Canis Majoris ページ＋目次サイドバーを有効化）</span></label>`, () => {
+    const title = $('#tplTitle').value.trim() || '教材公開ページ';
+    const count = Math.max(1, Math.min(12, parseInt($('#tplCount').value, 10) || 3));
+    const pdfPre = $('#tplPdfPrefix').value.trim() || 'pdf/book_vol';
+    const covPre = $('#tplCoverPrefix').value.trim() || 'covers/cover_vol';
+    const badges = $('#tplBadges').value.split(/[,，、]+/).map(s => s.trim()).filter(Boolean);
+    const replace = $('#tplReplace').checked;
+
+    const cardsHtml = Array.from({ length: count }, (_, i) => {
+      const n = i + 1;
+      return `<a class="compass-card" href="#vol${n}"><div class="compass-card-thumb"><img src="${escAttr(covPre + n + '.png')}" alt="第${n}巻 表紙" loading="lazy"></div><div class="compass-card-body"><span class="compass-card-vol">VOLUME ${n}</span><span class="compass-card-title">第${n}巻 タイトル</span><span class="compass-card-sub">この巻の内容をひとことで</span></div></a>`;
+    }).join('');
+
+    const volsHtml = Array.from({ length: count }, (_, i) => {
+      const n = i + 1;
+      return `<h2 data-h2-id="vol${n}">第${n}巻 タイトル</h2>` +
+        `<p>第${n}巻の概要や対象読者について簡潔に記載します．</p>` +
+        `<div class="vol-actions"><a class="pdf-btn" href="${escAttr(pdfPre + n + '.pdf')}">第${n}巻 PDFを開く</a><span class="vol-meta">対象：学習レベルの目安</span></div>` +
+        `<details class="toc-details"><summary>収録内容（目次）</summary><ul class="toc-list"><li><span class="toc-num">第1章</span><span>章タイトル1</span></li><li><span class="toc-num">第2章</span><span>章タイトル2</span></li></ul></details>`;
+    }).join('');
+
+    const html =
+      `<h2 data-h2-id="about">概要と使い方</h2>` +
+      (badges.length ? `<div class="compass-badges">${badges.map(b => `<span class="compass-badge">${esc(b)}</span>`).join('')}</div>` : '') +
+      `<p class="compass-lead">『${esc(title)}』の公開ページです．各巻ともしおり付きのPDFとして公開しています．</p>` +
+      `<h2 data-h2-id="volumes">全${count}巻一覧</h2>` +
+      `<div class="compass-grid">${cardsHtml}</div>` +
+      volsHtml +
+      `<h2 data-h2-id="license">利用条件・誤植報告</h2>` +
+      `<ul><li><strong>利用条件</strong>：個人の学習および非営利の勉強会での配布・印刷は自由に行えます．</li><li><strong>誤植・ご意見</strong>：お気づきの点があればご連絡ください．</li></ul>`;
+
+    commit();
+    if (replace) {
+      S.mode = 'site';
+      S.showToc = true;
+      S.title = title;
+      S.h1 = '';
+      setEditorHTML(html);
+      syncModeUI();
+      renderDocList();
+    } else {
+      insertBlockHTML(html);
+    }
+    afterChange();
+    toast('書籍・教材公開ページの雛形を作成しました');
+  }, '作成');
+}
+
+$('#popBlocksClose').addEventListener('click', closePopovers);
+$$('#popBlocks [data-blk]').forEach(btn => btn.addEventListener('click', () => {
+  const kind = btn.dataset.blk;
+  closePopovers();
+  if (kind === 'badges') openBadgesModal();
+  else if (kind === 'cards') openCardsModal();
+  else if (kind === 'pdfbtn') openPdfBtnModal();
+  else if (kind === 'toc') openTocDetailsModal();
+  else if (kind === 'template') openBookTemplateModal();
+}));
 [['#blogUrl', 'blogUrl'], ['#blogDate', 'blogDate'], ['#blogTags', 'blogTags'], ['#blogSummary', 'blogSummary']].forEach(([sel, key]) => {
   $(sel).addEventListener('input', e => { S[key] = e.target.value; if (key === 'blogTags') renderBlogSuggest(); syncBackUI(); blogChanged(); });
 });
