@@ -1,12 +1,27 @@
 <!DOCTYPE html>
 <html lang="ja">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>君と綴る物オリ - α Canis Majoris</title>
-<link rel="stylesheet" href="/style.css">
-
-<link rel="icon" href="/favicon.ico" sizes="any">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ホーム - α Canis Majoris</title>
+    <link rel="stylesheet" href="/style.css">
+    <script>
+      /* オープニングを再生するか (外部から来たとき・再読み込み時のみ) */
+      (function () {
+        try {
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          var nav = (performance.getEntriesByType('navigation')[0] || {}).type;
+          var ref = document.referrer, internal = false;
+          try { internal = !!ref && new URL(ref).origin === location.origin; } catch (e) {}
+          if (nav === 'back_forward' || (internal && nav !== 'reload')) return;
+          var root = document.documentElement;
+          root.classList.add('intro-pending');
+          setTimeout(function () { if (!window.__introStarted) root.classList.remove('intro-pending'); }, 2500);
+        } catch (e) {}
+      })();
+    </script>
+    <script src="/intro.js" defer></script>
+  <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
@@ -14,67 +29,96 @@
 <script src="/menu.js" defer></script>
 <script src="/offline.js" defer></script>
 </head>
-<body>
-  <header>
-        <details class="site-menu">
-          <summary><span class="site-menu-icon" aria-hidden="true"></span>メニュー</summary>
-          <nav aria-label="サイト内のページ">
-            <ul>
-              <li><a href="https://sirius.sirius256asteria.workers.dev">ホーム</a></li>
-              <li><a href="https://sirius.sirius256asteria.workers.dev/sci-oly" aria-current="true">科学オリンピック</a></li>
-              <li><a href="https://sirius.sirius256asteria.workers.dev/blog">ブログ</a></li>
-              <li><a href="https://sirius.sirius256asteria.workers.dev/tool">ツール</a></li>
-              <li><a href="https://sirius.sirius256asteria.workers.dev/game">ゲーム</a></li>
-            </ul>
-          </nav>
-        </details>
-        <h1>君と綴る物オリ (PhO)</h1>
-        <a class="follow-x" href="https://x.com/intent/follow?screen_name=Sirius_0_Empire" target="_blank" rel="noopener">Twitterをフォロー</a>
-  </header>
-  <div class="container">
-    <div class="section">
-    <h2 id="jpho">JPhO</h2>
-    <h3> 体験記 </h3>
-      <ul>
-        <li><a href="https://note.com/sirius_asteria/n/naf6d24aba50f">2025年</a></li>
-        <li>2026年 (Coming Soon!) </li>
-      </ul>
-    <h3> 予選の勉強方法 </h3>
-      <p>
-        高校物理の教科書を読もう．時間がない人とか，数学的なものが理解できるぐらいの人はいきなり独習ガイドから入っても良さそうだが，個人的に教科書の方が浅い分見通しやすい気はする．制限時間は90分で30問弱とそれなりに多いので，問題集で問題演習とかするのもあり．正直ファーストステップ研修ができたら教科書を卒業しても問題なさそう．後輩が受けているファーストステップ研修をみるかぎり質は悪くない．
-      </p>
-    <h3> 本選の勉強方法（理論）</h3>
-      <p>
-        独習ガイド一本で基本的に問題ない．ただし独習ガイドは（その中では）ハイレベルな話になるとわかりづらくなる気がするので時間があれば次のセクションの教材を参考に色々勉強すると良い．そんなレベルに到達している人ならば代表候補になれそうな気もするが．<br> あと大事なこととして，引きづりミス許容．つまり，途中で式変形を間違えても，（その問では減点されるが）その式変形に基づいて次の問を解けば，さっきの問のミスが原因の間違いで減点されることはない．よって，自信がなくても最後まで解き切るのが大事．
-      </p>
-    <h3> 本選の勉強方法（実験）</h3>
-      <p>
-        練習あるのみ．ですがいくつかコツをお伝えします．過去問を見るとわかるのですが，大問ごとに冒頭に大問で使う理論式とその導出が列挙されています．導出をその場で理解する必要は全くないが，何に関する理論式が書いてあるかを何となく見ておいてください．<br>その次に，実験の組み立て（いわゆるセットアップ）があります．JPhO2次はとりあえず指示に従って脳死で手を動かせばなんとかなります．ただし，指示の前に組み立て後の実験装置の写真が貼られていることがありますが，それのみを見て指示に従わずやると必ず失敗します．文章を読んでください．<br> セットアップが終わったら，測定が始まります．ここで注意しておきたいのが，(J)PhOの実験で求められるのは，不正をしないという実験者としての姿勢ではなく，いかに作問者が用意した答えに近づけられるかです．なので，この次に解析という作業（グラフを書いて理論式から定数を求める作業）があるのですが，この時に線形になるはずのグラフが全然そうならなかったら，実験をやり直してください，慣れの問題だったりします．
-最後は解析・考察です．解析は，前述したように，グラフをプロットして，理論式（大抵は1次方程式）と照らし合わせて，その係数（y=ax+bならaとb）を求める，というのが多いです（このケースの練習ができるゲームは<a href="https://sirius.sirius256asteria.workers.dev/game/liner-fitting-dojo"> こちら </a>）．このとき，「そういえば冒頭にこんな理論式があったなあ」という記憶があると時間が短縮できます．これはわざわざ実験を最初からしなくても答えのデータを写して練習できます．頒布キットは実験道具の一部がなかったりするので，その時はこれをやるといいです．その際は，グラフ用紙を準備しておきましょう．考察は理論の力がつくとやりやすいです．わからなかったらあとで考えることにして，手を動かす方を優先してください．
-      </p>
-    <h2 id="iphocandi">IPhO日本代表候補</h2>
-      <p>
-        
-      </p>
-      <h3>教材</h3>
+  <body>
+    <header>
+      <details class="site-menu">
+        <summary><span class="site-menu-icon" aria-hidden="true"></span>メニュー</summary>
+        <nav aria-label="サイト内のページ">
+          <ul>
+            <li><a href="https://sirius.sirius256asteria.workers.dev" aria-current="page">ホーム</a></li>
+            <li><a href="https://sirius.sirius256asteria.workers.dev/sci-oly">科学オリンピック</a></li>
+            <li><a href="https://sirius.sirius256asteria.workers.dev/blog">ブログ</a></li>
+            <li><a href="https://sirius.sirius256asteria.workers.dev/tool">ツール</a></li>
+            <li><a href="https://sirius.sirius256asteria.workers.dev/game">ゲーム</a></li>
+          </ul>
+        </nav>
+      </details>
+      <h1>ホーム</h1>
+      <a class="follow-x" href="https://x.com/intent/follow?screen_name=Sirius_0_Empire" target="_blank" rel="noopener">Twitterをフォロー</a>
+    </header>
+
+    <div class="container">
+      <div class="section">
+        <h2>ハイライト</h2>
         <ul>
-          <li>
-            <a href="https://sirius.sirius256asteria.workers.dev/sci-oly/pho/compass">物理オリンピックのためのコンパス（全5巻）</a><br> JPhO第1チャレンジから第2チャレンジ，代表候補研修，APhO／IPhOまでを一貫して学べる自作のテキストシリーズ．概要と助言・物理数学・理論物理I・理論物理II（演習問題詳解つき）・実験物理の全5巻構成で，巻ごとのフル版PDFと章別PDFを公開している．
-          </li>
-          <li>
-            <a href="https://knzhou.github.io/teaching/">Kevin Zhou Physics Olympiad Handouts</a><br> 2019年から2024年にかけて，Kevin ZhouはPhOの米国代表チームのコーチを務め，試験問題や解答の多くを執筆するとともに，包括的なトレーニング教材一式を開発した．Kevin Zhou Physics Olympiad Handoutsには，1,000問の難解な問題とその解答，そして数百の例題や解説が収録されている．Kevin Zhou Physics Olympiad Handoutsの<a href="https://sirius.sirius256asteria.workers.dev/sci-oly/pho/kevin">和訳</a>を作成した．
-          </li>
+          <li>ホームページを公開しました. (2026/07/05)</li>
         </ul>
-    <h2 id="aipho">APhO/IPhO</h2>
-      <p>
         
-      </p>
+        <h2>自己紹介</h2>
+        <p>
+          α Canis Majoris (<a href="https://x.com/Sirius_0_Empire">Twitter</a>) と申します.
+        </p>
+        
+        <h3>連絡先</h3>
+        <p>Twitter: coming soon!</p>
+        
+        <h3>所属・参加プロジェクト</h3>
+        <p>
+          Twitter Physics Olympiad (<a href="https://x.com/tpho_">Twitter</a>)<br>
+          Aoristos (<a href="https://x.com/team_aoristos">Twitter</a>, <a href="https://aoristos.net/">HP</a>)
+        </p>
+        
+        <h2>実績</h2>
+        <h3>数学</h3>
+        <p><strong>JJMO</strong>:</p>
+        
+        <div class="table-wrapper">
+          <table>
+              <tr>
+                <th>年度</th>
+                <th>予選</th>
+                <th>本選</th>
+              </tr>
+              <tr>
+                <td>‘23</td>
+                <td>ボーダー -1点</td>
+                <td></td>
+              </tr>
+              <tr>
+                <td>‘24</td>
+                <td>ボーダー ±0点</td>
+                <td>出場</td>
+              </tr>
+              <tr>
+                <td>‘25</td>
+                <td>ボーダー +2点</td>
+                <td>2完2半</td>
+              </tr>
+          </table>
+        </div>
+
+        <p><strong>JMO</strong> :<br>'26: 予選ボーダー -2点</p>
+        <p><strong>京進数学解法コンテスト</strong> :<br>'25: 問題A敢闘賞</p>
+        <p><strong>京都・大阪マス・インターセクション</strong> :<br>'25: 奨励賞, '26:優秀賞</p>
+        <p><strong>PILAME</strong> :<br>'26: 予選66点 (ボーダー-16点)</p>
+        
+        <h3>物理</h3>
+        <p>
+          <strong>JPhO</strong>: <br />
+          '23: 1次…理論36点, 実験レポートAA<br />
+          '24: 1次…理論59点, 実験レポートAA 2次…理論60~80点, 実験平均点 -1点<br />
+          '25: 1次…理論67点, 実験レポートBB 2次…理論138点, 実験153点, 銅メダル, 日本代表候補<br />
+          '26: 1次…理論81点 (総合コース5位), 実験レポートBB 2次…理論247点, 実験177点, 銀メダル, 日本代表候補
+        </p>
+        
+        <h3>その他</h3>
+        <p><strong>科甲Jr.</strong> : '23: 大阪予選3位</p>
+        <p><strong>科甲</strong>: '26: 大阪予選4位</p>
+      </div>
     </div>
-  </div>
-  <footer>
-    <div>
-      <p>&copy; 2026 α Canis Majoris. All rights reserved.</p>
-    </div>
-  </footer>
-</body>
+
+    <footer>
+      <p>© 2026 α Canis Majoris. All rights reserved.</p>
+    </footer>
+  </body>
 </html>
