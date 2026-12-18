@@ -192,6 +192,8 @@ textarea.code{display:block;width:100%;height:100%;resize:none;border:0;margin:0
 .chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);background:var(--paper)}
 .chip.bad{color:var(--danger);border-color:var(--danger);background:var(--danger-soft);cursor:pointer}
 .chip.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:var(--ok-soft)}
+.chip.clickable{cursor:pointer}
+.chip.clickable:hover{border-color:var(--accent);color:var(--accent)}
 .status .keys{margin-left:auto}
 kbd.k{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;background:var(--paper)}
 
@@ -256,6 +258,15 @@ kbd.k{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border
 .check{display:flex;gap:8px;align-items:flex-start;font-size:13px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* アセット一覧 */
+.asset-list{display:grid;gap:6px;max-height:260px;overflow:auto}
+.asset-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--code-bg)}
+.asset-row img{width:44px;height:36px;object-fit:cover;border-radius:4px;border:1px solid var(--line);background:var(--paper)}
+.asset-info{min-width:0;display:grid;gap:2px}
+.asset-name{font-family:var(--mono);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asset-meta{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.asset-acts{display:flex;gap:4px}
 
 /* GitHub モーダル内タブ・ツリー */
 .gh-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 4px}
@@ -360,6 +371,89 @@ body.site #docTitle{flex:0 1 210px}
 .blk-card-row .full3{grid-column:1 / -1;display:flex;gap:6px;align-items:center}
 .blk-card-row input{font-size:12px;padding:4px 7px;min-width:0;width:100%}
 
+/* 数式ラベル・自動採番・参照 */
+#ed .mx.display[data-label]{position:relative;padding-right:3.4em}
+#ed .mx.display[data-label]::after{content:"(" attr(data-eqnum) ")";position:absolute;right:.4em;top:50%;transform:translateY(-50%);font-family:var(--doc);font-size:.92em;color:var(--muted);pointer-events:none}
+#ed .mx.display[data-label]::before{content:attr(data-label);position:absolute;left:.4em;top:2px;font-family:var(--mono);font-size:10px;color:var(--accent);background:var(--accent-soft);padding:0 5px;border-radius:4px;opacity:.85;pointer-events:none}
+#ed a.eq-ref{color:var(--accent);text-decoration:none;font-family:var(--doc);padding:0 2px;border-radius:3px;cursor:pointer;background:color-mix(in srgb,var(--accent-soft) 65%,transparent)}
+#ed a.eq-ref:hover{text-decoration:underline}
+#ed a.eq-ref.broken{color:var(--danger);background:var(--danger-soft);font-weight:600}
+.mp-label-row{display:flex;align-items:center;gap:8px;padding:6px 10px 0;font-size:12px;color:var(--muted)}
+.mp-label-row input{flex:1;min-width:0;font-family:var(--mono);font-size:12px;padding:4px 7px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink)}
+.mp-label-row input:focus{outline:none;border-color:var(--accent)}
+.mp-eq-preview{font-family:var(--mono);font-size:11.5px;color:var(--accent);white-space:nowrap}
+
+/* 定義・定理・証明・注意ボックス & 問題・折りたたみ解答 */
+#ed .callout-box{margin:1.1em 0;padding:.85em 1.1em;border-radius:8px;border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--code-bg)}
+#ed .callout-box .callout-title{font-family:var(--ui);font-weight:700;font-size:.92em;margin-bottom:.35em;color:var(--accent)}
+#ed .callout-box .callout-body>:first-child{margin-top:0}
+#ed .callout-box .callout-body>:last-child{margin-bottom:0}
+#ed .callout-box.callout-def{border-left-color:#2a7f62;background:color-mix(in srgb,#2a7f62 7%,var(--paper))}
+#ed .callout-box.callout-def .callout-title{color:#1f6b52}
+#ed .callout-box.callout-thm,#ed .callout-box.callout-prop,#ed .callout-box.callout-lem,#ed .callout-box.callout-cor{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
+#ed .callout-box.callout-proof{border-left-color:var(--muted);background:var(--code-bg)}
+#ed .callout-box.callout-proof .callout-title{color:var(--muted);font-style:italic}
+#ed .callout-box.callout-warn{border-left-color:var(--warn);background:var(--warn-soft)}
+#ed .callout-box.callout-warn .callout-title{color:var(--warn)}
+#ed .callout-box.callout-note,#ed .callout-box.callout-ex{border-left-color:#7c4dff;background:color-mix(in srgb,#7c4dff 6%,var(--paper))}
+#ed .callout-box.callout-note .callout-title,#ed .callout-box.callout-ex .callout-title{color:#6a3de8}
+#ed .qa-block{margin:1.2em 0;padding:.9em 1.1em;border:1px solid var(--line);border-radius:10px;background:var(--code-bg)}
+#ed .qa-q-title{font-family:var(--ui);font-weight:700;font-size:.94em;color:var(--accent);margin-bottom:.35em}
+#ed .qa-q-body>:first-child{margin-top:0}
+#ed .qa-details{margin-top:.75em;border-top:1px dashed var(--line);padding-top:.55em}
+#ed .qa-details>summary{cursor:pointer;font-family:var(--ui);font-size:.88em;font-weight:600;color:var(--accent);user-select:none}
+#ed .qa-a-body{margin-top:.5em;padding:.6em .85em;border-radius:6px;background:var(--paper);border:1px solid var(--line)}
+#ed .qa-a-body>:first-child{margin-top:0}
+#ed .qa-a-body>:last-child{margin-bottom:0}
+
+/* テーブル編集コンテキストバー */
+#tableBar{position:sticky;top:0;z-index:18;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 10px;margin:-8px 0 12px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:7px;background:var(--chrome);box-shadow:0 4px 14px rgba(0,0,0,.08);font-size:12px}
+#tableBar .tb-lbl{font-weight:600;color:var(--accent);margin-right:4px}
+#tableBar .sep{height:16px;width:1px;background:var(--line);margin:0 2px}
+
+/* 検索・置換パネル */
+#findBar{position:fixed;top:92px;right:18px;z-index:48;width:min(420px,calc(100vw - 24px));background:var(--paper);border:1px solid var(--line);border-radius:9px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:10px 12px;display:grid;gap:7px}
+.find-row{display:flex;gap:5px;align-items:center}
+.find-row input{flex:1;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:var(--code-bg);font-size:13px;font-family:var(--mono)}
+.find-row input:focus{outline:none;border-color:var(--accent);background:var(--paper)}
+.find-opts{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--muted)}
+.find-opts label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
+.find-count{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--accent)}
+.mx.find-hit{outline:2px solid var(--warn)!important;background:var(--warn-soft)!important;border-radius:4px}
+.lint-flash{outline:3px solid var(--accent)!important;outline-offset:3px;transition:outline-color .4s}
+
+/* 公開前チェッカー */
+.lint-summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.lint-list{display:grid;gap:6px;max-height:320px;overflow:auto}
+.lint-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--code-bg);font-size:12.5px}
+.lint-item.err{border-left:3px solid var(--danger)}
+.lint-item.warn{border-left:3px solid var(--warn)}
+.lint-tag{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px}
+.lint-item.err .lint-tag{background:var(--danger-soft);color:var(--danger)}
+.lint-item.warn .lint-tag{background:var(--warn-soft);color:var(--warn)}
+.lint-msg{min-width:0;line-height:1.45}
+.lint-msg small{display:block;color:var(--muted);font-family:var(--mono);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* α CMa「新宇宙」本番配色プレビュー */
+.paper[data-paper-theme="sirius"]{
+  --paper:#060914; --code-bg:#0c1226; --ink:#dbe7ff; --muted:#8ea0c0;
+  --line:rgba(143,211,255,.22); --accent:#8fd3ff; --accent-soft:rgba(143,211,255,.12);
+  --warn:#ffd27f; --warn-soft:rgba(255,210,127,.12);
+  background:radial-gradient(circle at 20% 0%,#0f1a38 0%,#060914 55%);
+  color:#dbe7ff;
+  border-color:rgba(143,211,255,.28);
+  box-shadow:0 12px 36px rgba(0,0,0,.45);
+}
+.paper[data-paper-theme="sirius"] #h1Input{color:#f2f7ff}
+.paper[data-paper-theme="sirius"] #ed a{color:#8fd3ff}
+.paper[data-paper-theme="sirius"] #ed code,.paper[data-paper-theme="sirius"] #ed pre{background:#0c1226;border-color:rgba(143,211,255,.22);color:#e6f0ff}
+.paper[data-paper-theme="sirius"] #ed th{background:rgba(143,211,255,.1)}
+.paper[data-paper-theme="sirius"] #ed td,.paper[data-paper-theme="sirius"] #ed th{border-color:rgba(143,211,255,.24)}
+.paper[data-paper-theme="sirius"] #ed .callout-box.callout-def{background:rgba(74,194,107,.1);border-left-color:#56d364}
+.paper[data-paper-theme="sirius"] #ed .callout-box.callout-def .callout-title{color:#56d364}
+.paper[data-paper-theme="sirius"] #ed .callout-box.callout-note,.paper[data-paper-theme="sirius"] #ed .callout-box.callout-ex{background:rgba(180,155,255,.1);border-left-color:#b49bff}
+.paper[data-paper-theme="sirius"] #ed .callout-box.callout-note .callout-title,.paper[data-paper-theme="sirius"] #ed .callout-box.callout-ex .callout-title{color:#b49bff}
+
 @media (max-width: 960px){
   .shell:not(.no-side){grid-template-columns:minmax(0,1fr)}
   .shell:not(.no-side) .sidebar{position:absolute;left:0;top:0;bottom:0;width:270px;max-width:85vw;z-index:35;box-shadow:8px 0 32px rgba(0,0,0,.22)}
@@ -388,7 +482,7 @@ body.site #docTitle{flex:0 1 210px}
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg>
     <span id="sbCount">ファイル</span>
   </button>
-  <a class="ac-back" href="https://sirius.sirius256asteria.workers.dev/tool" id="btnBackLink" title="前の画面（ツール一覧）に戻る"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>戻る</a>
+  <a class="ac-back" href="https://sirius.sirius256asteria.workers.dev/tool/" id="btnBackLink" title="前の画面（ツール一覧）に戻る"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>戻る</a>
   <div class="brand"><span class="mark">∑x</span><span class="name">数式 HTML エディタ</span></div>
   <label class="inline" for="docMode">形式
     <select id="docMode">
@@ -418,6 +512,8 @@ body.site #docTitle{flex:0 1 210px}
       <option value="katex">KaTeX済</option>
       <option value="mathml">MathML</option>
     </select>
+    <button class="btn ghost" id="btnTheme" type="button" title="配色・α CMa新宇宙プレビューを切替">配色: 自動</button>
+    <button class="btn ghost" id="btnLint" type="button" title="KaTeXエラー・画像alt・リンク切れ・見出しを一括検査">公開前チェック</button>
     <button class="btn ghost" id="btnSettings" type="button">設定</button>
     <button class="btn" id="btnCopy" type="button">コピー</button>
     <button class="btn primary" id="btnSave" type="button">保存</button>
@@ -463,6 +559,9 @@ body.site #docTitle{flex:0 1 210px}
   <span class="sep"></span>
   <button class="tb math" data-act="math-inline" title="インライン数式 (Ctrl+M)"><span class="glyph">x²</span> 数式</button>
   <button class="tb math" data-act="math-display" title="ディスプレイ数式 (Ctrl+Shift+M)"><span class="glyph">∫</span> 別行立て</button>
+  <button class="tb math" data-act="eqref" id="btnEqRef" title="ラベル付き数式への相互参照 (1) を挿入"><span class="glyph">(1)</span> 式参照</button>
+  <span class="sep"></span>
+  <button class="tb" data-act="find" id="btnFind" title="検索と置換（数式内・正規表現対応）(Ctrl+F)" aria-label="検索と置換"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg></button>
 </div>
 
 <div class="shell" id="shell">
@@ -501,7 +600,7 @@ body.site #docTitle{flex:0 1 210px}
             <span class="acm-lbl">α CMa × GitHub直接編集</span>
             <input class="acm-path" id="acmGhPath" type="text" placeholder="例: blog/3/index.html や sci-oly/index.html" aria-label="GitHub上のファイルパス">
             <button class="btn sm" id="btnAcmPull" type="button" title="α Canis Majoris リポジトリからページHTMLを読み込む">ページを開く</button>
-            <button class="btn sm ok" id="btnAcmPush" type="button" title="編集中のHTMLをGitHubへ直接コミット＆Push">直接保存 (Push)</button>
+            <button class="btn sm ok" id="btnAcmPush" type="button" title="編集中のHTML（と同フォルダ画像）をGitHubへ直接コミット＆Push">直接保存 (Push)</button>
             <span class="badge" id="acmGhState">未連携</span>
           </div>
 
@@ -509,6 +608,8 @@ body.site #docTitle{flex:0 1 210px}
             <div class="site-switches">
               <label class="blog-switch"><input type="checkbox" id="blogOn"> ブログを作成する</label>
               <label class="blog-switch"><input type="checkbox" id="tocOn"> 目次サイドバーを表示</label>
+              <label class="blog-switch" title="オンにすると画像をHTML内(Data URL)ではなく index.html と同じフォルダの別ファイル（相対パス）として書き出し・Pushします"><input type="checkbox" id="imgSiblingOn"> 画像をindex.htmlと同じフォルダに保存</label>
+              <button class="btn sm ghost" id="btnAssets" type="button" hidden>画像管理</button>
             </div>
             <div class="blog-fields" id="blogFields" hidden>
               <label>記事の URL <input id="blogUrl" type="text" placeholder="/blog/3/" autocomplete="off" spellcheck="false"></label>
@@ -524,9 +625,25 @@ body.site #docTitle{flex:0 1 210px}
             </div>
           </div>
         </div>
+        <div id="tableBar" hidden role="toolbar" aria-label="表の編集">
+          <span class="tb-lbl">表:</span>
+          <button class="btn sm" type="button" data-tbl="row-above">＋上に行</button>
+          <button class="btn sm" type="button" data-tbl="row-below">＋下に行</button>
+          <button class="btn sm danger" type="button" data-tbl="row-del">－行</button>
+          <span class="sep"></span>
+          <button class="btn sm" type="button" data-tbl="col-left">＋左に列</button>
+          <button class="btn sm" type="button" data-tbl="col-right">＋右に列</button>
+          <button class="btn sm danger" type="button" data-tbl="col-del">－列</button>
+          <span class="sep"></span>
+          <button class="btn sm" type="button" data-tbl="align-left" title="この列を左揃え">左</button>
+          <button class="btn sm" type="button" data-tbl="align-center" title="この列を中央揃え">中</button>
+          <button class="btn sm" type="button" data-tbl="align-right" title="この列を右揃え">右</button>
+          <span class="sep"></span>
+          <button class="btn sm danger" type="button" data-tbl="tbl-del">表を削除</button>
+        </div>
         <div class="paper-grid">
           <aside class="toc" aria-label="目次">
-            <h3>目次</h3>
+            <h3 id="tocTitle">目次</h3>
             <ul id="tocList"></ul>
             <p class="toc-note">見出し 2 が自動で並びます。チェックを外すと目次から外れます。</p>
           </aside>
@@ -551,6 +668,7 @@ body.site #docTitle{flex:0 1 210px}
 <footer class="status">
   <span class="chip" id="stMath">数式 0</span>
   <span id="stChars">0 文字</span>
+  <span id="stAssets" class="chip clickable" hidden role="button" tabindex="0" title="画像ファイル一覧を開く"></span>
   <span id="stErr" class="chip bad" hidden role="button" tabindex="0"></span>
   <span id="stGh" class="chip" hidden></span>
   <span id="stSave"></span>
@@ -591,6 +709,8 @@ body.site #docTitle{flex:0 1 210px}
     <button class="pop-opt" type="button" data-blk="badges"><span>バッジ列（ピルタグ）</span><span style="font-size:11.5px;color:var(--muted)">タグ・属性ラベル</span></button>
     <button class="pop-opt" type="button" data-blk="cards"><span>表紙カード一覧（グリッド）</span><span style="font-size:11.5px;color:var(--muted)">画像＋巻タイトル</span></button>
     <button class="pop-opt" type="button" data-blk="pdfbtn"><span>PDF／資料ダウンロード行</span><span style="font-size:11.5px;color:var(--muted)">ボタン＋対象注記</span></button>
+    <button class="pop-opt" type="button" data-blk="callout"><span>定義・定理・証明・注意ボックス</span><span style="font-size:11.5px;color:var(--muted)">コールアウト枠</span></button>
+    <button class="pop-opt" type="button" data-blk="qa"><span>問題・折りたたみ解答ブロック</span><span style="font-size:11.5px;color:var(--muted)">演習＋details解答</span></button>
     <button class="pop-opt" type="button" data-blk="toc"><span>折りたたみ目次（アコーディオン）</span><span style="font-size:11.5px;color:var(--muted)">details＋章一覧</span></button>
     <button class="pop-opt" type="button" data-blk="template" style="border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft)"><span><strong>書籍・教材公開ページ雛形</strong></span><span style="font-size:11.5px;color:var(--accent)">一括作成</span></button>
   </div>
@@ -607,6 +727,11 @@ body.site #docTitle{flex:0 1 210px}
   </div>
   <div class="mp-tabs" id="mpTabs" role="tablist"></div>
   <div class="mp-pal" id="mpPal"></div>
+  <label class="mp-label-row" id="mpLabelWrap" hidden>
+    <span>式ラベル</span>
+    <input type="text" id="mpLabel" spellcheck="false" placeholder="例: eq:euler（設定すると自動で式番号が付きます）">
+    <span class="mp-eq-preview" id="mpEqNumPreview"></span>
+  </label>
   <div class="mp-body">
     <textarea id="mpTex" spellcheck="false" aria-label="LaTeX" placeholder="例: \frac{a}{b} + \sqrt{x^2+1}"></textarea>
     <div id="mpPrev" aria-live="polite"></div>
@@ -629,6 +754,28 @@ body.site #docTitle{flex:0 1 210px}
       <button class="btn" type="button" id="modalCancel">キャンセル</button>
       <button class="btn primary" type="button" id="modalOk">OK</button>
     </div>
+  </div>
+</div>
+
+<!-- 検索・置換パネル -->
+<div id="findBar" hidden role="dialog" aria-label="検索と置換">
+  <div class="find-row">
+    <input type="text" id="findQuery" placeholder="検索語（正規表現可）" aria-label="検索語">
+    <button class="btn sm" type="button" id="findPrev" title="前の候補">↑</button>
+    <button class="btn sm" type="button" id="findNext" title="次の候補">↓</button>
+    <button class="btn sm ghost" type="button" id="findClose" title="閉じる (Esc)">✕</button>
+  </div>
+  <div class="find-row">
+    <input type="text" id="findReplace" placeholder="置換後の文字列" aria-label="置換後の文字列">
+    <button class="btn sm" type="button" id="btnReplaceOne">置換</button>
+    <button class="btn sm primary" type="button" id="btnReplaceAll">全置換</button>
+  </div>
+  <div class="find-opts">
+    <label><input type="checkbox" id="findRegex"> 正規表現</label>
+    <label><input type="checkbox" id="findCase"> 大文字小文字</label>
+    <label><input type="checkbox" id="findText" checked> 本文</label>
+    <label><input type="checkbox" id="findMath" checked> 数式内</label>
+    <span class="find-count" id="findCount">0 件</span>
   </div>
 </div>
 
@@ -1498,6 +1645,11 @@ function b64DecodeUTF8(b64){
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new TextDecoder('utf-8').decode(bytes);
 }
+function formatBytes(n){
+  if (n < 1024) return `${n} B`;
+  if (n < 1048576) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1048576).toFixed(2)} MB`;
+}
 
 /* ---------- 戻るボタン ---------- */
 $('#btnBackLink').addEventListener('click', e => {
@@ -1509,7 +1661,7 @@ $('#btnBackLink').addEventListener('click', e => {
 
 /* ---------- ドキュメント生成・管理 ---------- */
 function makeDoc(partial = {}){
-  return Object.assign({
+  const doc = Object.assign({
     id: uid(),
     title: '',
     mode: 'plain',
@@ -1522,6 +1674,8 @@ function makeDoc(partial = {}){
     headExtra: '',
     metaDesc: '',
     showToc: false,
+    imgSaveMode: 'embed', // 'embed' | 'sibling'
+    assets: {},           // { [filename]: { dataUrl, mime, pushed, ghSha } }
     blog: false,
     blogUrl: '',
     blogDate: '',
@@ -1536,6 +1690,9 @@ function makeDoc(partial = {}){
     dirty: false,
     updatedAt: Date.now()
   }, partial);
+  if (!doc.assets || typeof doc.assets !== 'object') doc.assets = {};
+  if (doc.imgSaveMode !== 'sibling') doc.imgSaveMode = 'embed';
+  return doc;
 }
 
 function getActiveDoc(){
@@ -1554,6 +1711,7 @@ function switchDoc(id, skipSavePrev = false){
   if (!target) return;
   APP.activeId = target.id;
   S = target;
+  if (!S.assets) S.assets = {};
   applyMacros();
   $('#docTitle').value = S.title;
   $('#fmt').value = S.format;
@@ -1608,9 +1766,14 @@ function renderDocList(){
     item.querySelector('.dup').addEventListener('click', e => {
       e.stopPropagation();
       if (d.id === APP.activeId) syncCurrentDocState();
+      const assetsCopy = {};
+      Object.entries(d.assets || {}).forEach(([k, v]) => {
+        assetsCopy[k] = Object.assign({}, v, { pushed: false, ghSha: '' });
+      });
       const copy = makeDoc(Object.assign({}, d, {
         id: uid(),
         title: (d.title || '無題') + ' のコピー',
+        assets: assetsCopy,
         ghPath: '', ghSha: '', dirty: false, updatedAt: Date.now()
       }));
       APP.docs.unshift(copy);
@@ -1690,6 +1853,159 @@ function importBundleText(t){
   } catch (err) { toast('バックアップの読み込みに失敗しました: ' + err.message); }
 }
 
+/* ---------- 画像アセット管理（index.html 同フォルダ保存オプション） ---------- */
+function sanitizeAssetName(name, mime){
+  const extMap = { 'image/png':'png', 'image/jpeg':'jpg', 'image/gif':'gif', 'image/webp':'webp', 'image/svg+xml':'svg' };
+  const defExt = extMap[mime] || 'png';
+  let base = (name || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_');
+  if (!base || base === 'image.png' || base === 'blob') {
+    const ts = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+    base = `img_${ts}.${defExt}`;
+  }
+  if (!/\.[a-z0-9]+$/i.test(base)) base += '.' + defExt;
+  if (!S.assets) S.assets = {};
+  if (!S.assets[base]) return base;
+  const dot = base.lastIndexOf('.');
+  const stem = dot > 0 ? base.slice(0, dot) : base;
+  const ext = dot > 0 ? base.slice(dot) : '';
+  let k = 2;
+  while (S.assets[`${stem}_${k}${ext}`]) k++;
+  return `${stem}_${k}${ext}`;
+}
+function getReferencedAssetNames(root = ed){
+  const set = new Set();
+  if (!S || !S.assets) return set;
+  root.querySelectorAll('img').forEach(img => {
+    const a = img.getAttribute('data-asset');
+    if (a && S.assets[a]) set.add(a);
+    else {
+      const s = img.getAttribute('src') || '';
+      if (S.assets[s]) set.add(s);
+    }
+  });
+  return set;
+}
+function convertDataImagesToAssets(){
+  if (!S) return 0;
+  S.assets = S.assets || {};
+  let count = 0;
+  ed.querySelectorAll('img').forEach(img => {
+    if (img.getAttribute('data-asset')) return;
+    const srcVal = img.getAttribute('src') || '';
+    const m = srcVal.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+    if (!m) return;
+    const mime = m[1];
+    const alt = (img.getAttribute('alt') || '').trim();
+    const fname = sanitizeAssetName(alt || 'image', mime);
+    S.assets[fname] = { dataUrl: srcVal, mime, pushed: false, ghSha: '' };
+    img.setAttribute('data-asset', fname);
+    count++;
+  });
+  return count;
+}
+function hydrateAssets(root = ed){
+  if (!S || !S.assets) return;
+  root.querySelectorAll('img').forEach(img => {
+    const srcVal = img.getAttribute('src') || '';
+    const assetName = img.getAttribute('data-asset') || (S.assets[srcVal] ? srcVal : '');
+    if (assetName && S.assets[assetName] && S.assets[assetName].dataUrl) {
+      img.setAttribute('data-asset', assetName);
+      if (img.getAttribute('src') !== S.assets[assetName].dataUrl) {
+        img.setAttribute('src', S.assets[assetName].dataUrl);
+      }
+    }
+  });
+}
+function dataUrlToBase64(dataUrl){
+  const idx = (dataUrl || '').indexOf(',');
+  return idx >= 0 ? dataUrl.slice(idx + 1) : '';
+}
+function downloadDataUrl(dataUrl, filename){
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+function openAssetsModal(){
+  if (!S) return;
+  const assets = S.assets || {};
+  const names = Object.keys(assets);
+  const used = getReferencedAssetNames();
+  const modeLabel = S.imgSaveMode === 'sibling' ? 'index.htmlと同じフォルダに別ファイル保存（相対パス）' : 'HTMLファイル内に埋め込み（Data URL）';
+  const rowsHtml = names.length ? names.map(name => {
+    const item = assets[name];
+    const bytes = Math.round((dataUrlToBase64(item.dataUrl).length * 3) / 4);
+    const inUse = used.has(name);
+    return `
+      <div class="asset-row" data-aname="${escAttr(name)}">
+        <img src="${item.dataUrl}" alt="">
+        <div class="asset-info">
+          <div class="asset-name" title="${escAttr(name)}">${esc(name)}</div>
+          <div class="asset-meta">
+            <span>${formatBytes(bytes)}</span>
+            <span class="badge ${inUse ? 'site' : ''}">${inUse ? '本文で使用中' : '未使用'}</span>
+            ${S.imgSaveMode === 'sibling' ? `<span class="badge ${item.pushed ? 'gh' : 'dirty'}">${item.pushed ? 'GH済' : '未Push'}</span>` : ''}
+          </div>
+        </div>
+        <div class="asset-acts">
+          <button type="button" class="btn sm as-dl" title="この画像を保存">保存</button>
+          <button type="button" class="btn sm danger as-del" title="一覧から削除">削除</button>
+        </div>
+      </div>`;
+  }).join('') : '<div style="padding:14px;text-align:center;color:var(--muted);font-size:12.5px">登録済みの画像アセットはありません</div>';
+
+  openModal('画像ファイル管理', `
+    <div style="font-size:12.5px;color:var(--muted)">現在の保存モード: <strong>${esc(modeLabel)}</strong></div>
+    <div class="asset-list" id="assetListBox">${rowsHtml}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <button type="button" class="btn sm" id="btnConvertEmbed">本文の埋め込み画像を同フォルダ用に変換</button>
+      <button type="button" class="btn sm ghost" id="btnPruneAssets">未使用画像を整理</button>
+    </div>`, null, '閉じる');
+  $('#modalBack .modal').classList.add('wide');
+
+  const box = $('#assetListBox');
+  box.addEventListener('click', e => {
+    const row = e.target.closest('.asset-row');
+    if (!row) return;
+    const name = row.dataset.aname;
+    const item = S.assets && S.assets[name];
+    if (!item) return;
+    if (e.target.closest('.as-dl')) {
+      downloadDataUrl(item.dataUrl, name);
+      toast(`${name} をダウンロードしました`);
+    } else if (e.target.closest('.as-del')) {
+      delete S.assets[name];
+      ed.querySelectorAll(`img[data-asset="${CSS.escape(name)}"]`).forEach(img => img.removeAttribute('data-asset'));
+      row.remove();
+      saveStore(); updateStatus(); syncBackUI();
+      toast(`${name} を画像一覧から削除しました`);
+    }
+  });
+  $('#btnConvertEmbed').addEventListener('click', () => {
+    const n = convertDataImagesToAssets();
+    if (n) {
+      S.imgSaveMode = 'sibling';
+      syncBackUI(); updateStatus(); afterChange();
+      toast(`${n} 件の画像を同フォルダ保存用に変換しました`);
+      closeModal(); openAssetsModal();
+    } else {
+      toast('変換対象の埋め込み画像はありませんでした');
+    }
+  });
+  $('#btnPruneAssets').addEventListener('click', () => {
+    const curUsed = getReferencedAssetNames();
+    let removed = 0;
+    Object.keys(S.assets || {}).forEach(k => {
+      if (!curUsed.has(k)) { delete S.assets[k]; removed++; }
+    });
+    saveStore(); updateStatus(); syncBackUI();
+    toast(removed ? `未使用の画像 ${removed} 件を削除しました` : '未使用の画像はありませんでした');
+    if (removed) { closeModal(); openAssetsModal(); }
+  });
+}
+
 /* ---------- マクロ ---------- */
 function parseMacros(text){
   const k = {}, mj = {}, bad = [];
@@ -1738,6 +2054,9 @@ function makeMath(tex, display){
 }
 function hydrate(root = ed){
   root.querySelectorAll('.mx').forEach(m => { if (!m.querySelector('.katex')) renderMath(m); else m.contentEditable = 'false'; });
+  root.querySelectorAll('a.eq-ref').forEach(a => { a.contentEditable = 'false'; });
+  hydrateAssets(root);
+  if (root === ed) updateEqRefs();
 }
 function rerenderAll(){ ed.querySelectorAll('.mx').forEach(renderMath); }
 
@@ -1773,6 +2092,27 @@ function convertTextNode(node, doc){
   if (frag) { if (last < t.length) frag.append(t.slice(last)); node.replaceWith(frag); }
 }
 function normalizeMath(root, doc){
+  root.querySelectorAll('.eq-block').forEach(eb => {
+    const lbl = eb.getAttribute('data-label') || eb.id || '';
+    const body = eb.querySelector('.eq-body') || eb;
+    const eqNum = eb.querySelector('.eq-num');
+    if (eqNum) eqNum.remove();
+    const k = body.querySelector('.katex annotation[encoding="application/x-tex"]');
+    let tex = '';
+    if (k) tex = k.textContent;
+    else {
+      const raw = body.textContent.trim();
+      const m = raw.match(/^(?:\\\[|\$\$)([\s\S]+)(?:\\\]|\$\$)$/);
+      tex = m ? m[1].trim() : raw;
+    }
+    if (tex) {
+      const p = doc.createElement('p');
+      const sp = placeholder(doc, tex, true);
+      if (lbl) sp.setAttribute('data-label', lbl);
+      p.append(sp);
+      eb.replaceWith(p);
+    }
+  });
   root.querySelectorAll('.katex').forEach(k => {
     if (!k.isConnected) return;
     const ann = k.querySelector('annotation[encoding="application/x-tex"]');
@@ -1827,7 +2167,6 @@ function extractPreText(el){
   return out.replace(/\r\n?/g, '\n').replace(/\u00A0/g, ' ').replace(/\n$/, '');
 }
 function normalizeCodeBlocks(root, doc = document){
-  // ネストした <pre> を解除しつつ、各 <pre> を純粋テキストの <pre><code>...</code></pre> に正規化
   [...root.querySelectorAll('pre')].forEach(pre => {
     if (!pre.isConnected) return;
     if (pre.parentElement && pre.parentElement.closest('pre')) return;
@@ -1839,7 +2178,6 @@ function normalizeCodeBlocks(root, doc = document){
     code.textContent = txt;
     pre.replaceChildren(code);
   });
-  // インライン <code> 内に誤って数式ノード(.mx)が混入していたらテキストに戻す
   root.querySelectorAll('code .mx').forEach(m => {
     const tex = m.dataset.tex || m.getAttribute('data-tex') || m.textContent || '';
     m.replaceWith(doc.createTextNode(tex));
@@ -1925,8 +2263,24 @@ function exportBody(fmt){ return formatNodes(exportClone(fmt), ''); }
 function exportClone(fmt){
   const c = ed.cloneNode(true);
   const mOpts = (d, output) => ({ displayMode: d, output, throwOnError: false, strict: 'ignore', macros: Object.assign({}, macros) });
+  const eqMap = new Map();
+  let eqCounter = 0;
+  c.querySelectorAll('.mx.display[data-label]').forEach(m => {
+    const lbl = (m.getAttribute('data-label') || '').trim();
+    if (!lbl) return;
+    eqCounter++;
+    eqMap.set(lbl, eqCounter);
+  });
+  c.querySelectorAll('a.eq-ref[data-ref]').forEach(a => {
+    const ref = (a.getAttribute('data-ref') || '').trim();
+    const num = eqMap.get(ref);
+    a.setAttribute('href', '#' + ref);
+    a.textContent = num ? `(${num})` : '(??)';
+    a.classList.remove('broken');
+  });
   c.querySelectorAll('.mx').forEach(m => {
     const tex = m.dataset.tex || '', d = m.classList.contains('display');
+    const lbl = d ? (m.getAttribute('data-label') || '').trim() : '';
     let node;
     if (fmt === 'tex' || fmt === 'dollar') {
       let s;
@@ -1939,7 +2293,35 @@ function exportClone(fmt){
       t.innerHTML = katex.renderToString(tex, mOpts(d, fmt === 'mathml' ? 'mathml' : 'htmlAndMathml'));
       node = t.content;
     }
-    m.replaceWith(node);
+    if (lbl && eqMap.has(lbl)) {
+      const wrap = document.createElement('div');
+      wrap.className = 'eq-block';
+      wrap.id = lbl;
+      wrap.setAttribute('data-label', lbl);
+      const body = document.createElement('div');
+      body.className = 'eq-body';
+      body.append(node);
+      const numEl = document.createElement('span');
+      numEl.className = 'eq-num';
+      numEl.textContent = `(${eqMap.get(lbl)})`;
+      wrap.append(body, numEl);
+      const p = m.parentElement;
+      if (p && p.tagName === 'P' && p.childNodes.length === 1) p.replaceWith(wrap);
+      else m.replaceWith(wrap);
+    } else {
+      m.replaceWith(node);
+    }
+  });
+  c.querySelectorAll('img').forEach(img => {
+    const assetName = img.getAttribute('data-asset');
+    if (assetName) {
+      if (S && S.imgSaveMode === 'sibling') {
+        img.setAttribute('src', assetName);
+      } else if (S && S.assets && S.assets[assetName] && S.assets[assetName].dataUrl) {
+        img.setAttribute('src', S.assets[assetName].dataUrl);
+      }
+      img.removeAttribute('data-asset');
+    }
   });
   cleanClone(c);
   c.normalize();
@@ -1983,10 +2365,28 @@ const PAGE_BLOCK_CSS = `<style>
 .toc-list li:last-child{border-bottom:none}
 .toc-list li.toc-part{margin-top:.5em;padding:.35em .6em;border-radius:6px;border-bottom:none;background:rgba(180,155,255,.09);color:var(--nebula,#b49bff);font-size:.83rem;font-weight:700;letter-spacing:.04em}
 .toc-num{flex:0 0 4.2em;color:var(--muted,#8ea0c0);font-size:.83rem}
+.eq-block{display:flex;align-items:center;gap:12px;margin:1.1em 0}
+.eq-block .eq-body{flex:1;min-width:0;overflow-x:auto;text-align:center}
+.eq-block .eq-num{flex:none;color:var(--muted,#6a7385);font-size:.95em;white-space:nowrap}
+a.eq-ref{color:var(--sirius,#2a46c9);text-decoration:none}
+a.eq-ref:hover{text-decoration:underline}
+.callout-box{margin:1.2em 0;padding:.9em 1.15em;border-radius:10px;border:1px solid var(--line,rgba(143,211,255,.25));border-left:4px solid var(--sirius,#2a46c9);background:rgba(143,211,255,.06)}
+.callout-box .callout-title{font-weight:700;font-size:.93em;margin-bottom:.35em;color:var(--sirius,#2a46c9)}
+.callout-box .callout-body>:first-child{margin-top:0}.callout-box .callout-body>:last-child{margin-bottom:0}
+.callout-box.callout-def{border-left-color:#3fb950;background:rgba(63,185,80,.07)}.callout-box.callout-def .callout-title{color:#3fb950}
+.callout-box.callout-proof{border-left-color:var(--muted,#8ea0c0);background:rgba(255,255,255,.03)}.callout-box.callout-proof .callout-title{color:var(--muted,#8ea0c0);font-style:italic}
+.callout-box.callout-warn{border-left-color:var(--corona,#ffd27f);background:rgba(255,210,127,.09)}.callout-box.callout-warn .callout-title{color:var(--corona,#b27600)}
+.callout-box.callout-note,.callout-box.callout-ex{border-left-color:var(--nebula,#b49bff);background:rgba(180,155,255,.08)}.callout-box.callout-note .callout-title,.callout-box.callout-ex .callout-title{color:var(--nebula,#7c4dff)}
+.qa-block{margin:1.25em 0;padding:.95em 1.15em;border:1px solid var(--line,rgba(143,211,255,.25));border-radius:12px;background:rgba(7,11,26,.45)}
+.qa-q-title{font-weight:700;font-size:.94em;color:var(--sirius,#2a46c9);margin-bottom:.35em}
+.qa-details{margin-top:.75em;border-top:1px dashed var(--line,rgba(143,211,255,.25));padding-top:.55em}
+.qa-details>summary{cursor:pointer;font-size:.9em;font-weight:600;color:var(--sirius,#2a46c9);user-select:none}
+.qa-a-body{margin-top:.55em;padding:.65em .9em;border-radius:8px;background:rgba(143,211,255,.05);border:1px solid var(--line,rgba(143,211,255,.18))}
+.qa-a-body>:first-child{margin-top:0}.qa-a-body>:last-child{margin-bottom:0}
 @media (max-width:720px){.compass-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 </style>`;
 function hasPageBlockClasses(root){
-  return !!(root && root.querySelector('.compass-badges,.compass-grid,.vol-actions,.pdf-btn,.toc-details,.compass-lead'));
+  return !!(root && root.querySelector('.compass-badges,.compass-grid,.vol-actions,.pdf-btn,.toc-details,.compass-lead,.eq-block,.callout-box,.qa-block'));
 }
 function mathLib(fmt){
   if (!ed.querySelector('.mx')) return '';
@@ -2039,7 +2439,6 @@ function blogEntry(){
 async function loadBlogPosts(){
   if (BLOG.loading) return BLOG.loading;
   BLOG.loading = (async () => {
-    // GitHub サイトリポジトリが設定されていればそこから blog/posts.js を読む
     const cfg = getSiteGhConfig();
     if (cfg.token && cfg.repo) {
       try {
@@ -2111,13 +2510,21 @@ function syncBackUI(){
   const hasToc = site && (S.blog || S.showToc);
   $('#paper').classList.toggle('blog', site && S.blog);
   $('#paper').classList.toggle('has-toc', hasToc);
+  if ($('#tocTitle')) $('#tocTitle').textContent = S.blog ? '目次' : 'CONTENTS';
   if ($('#tocOn')) {
     $('#tocOn').checked = !!(S.blog || S.showToc);
     $('#tocOn').disabled = !!S.blog;
   }
+  if ($('#imgSiblingOn')) {
+    $('#imgSiblingOn').checked = S.imgSaveMode === 'sibling';
+  }
+  const assetCount = Object.keys(S.assets || {}).length;
+  if ($('#btnAssets')) {
+    $('#btnAssets').hidden = !(assetCount > 0 || S.imgSaveMode === 'sibling');
+    $('#btnAssets').textContent = assetCount ? `画像管理 (${assetCount})` : '画像管理';
+  }
   $('#homeChip').textContent = S.blog ? 'ホーム' : '≡ メニュー';
   $('#homeChip').title = S.blog ? 'ホームへのリンク' : 'ホーム・科学オリンピック・ブログ・ツール・ゲームのメニュー';
-  // α CMa GitHub直接編集バーの同期
   const pathInput = $('#acmGhPath');
   if (document.activeElement !== pathInput) {
     pathInput.value = S.ghPath || (S.blog && S.blogUrl ? blogNormUrl(S.blogUrl).replace(/^\//, '') + 'index.html' : '');
@@ -2310,7 +2717,6 @@ function applyBouten(styleVal){
 $$('#popBouten [data-bstyle]').forEach(b => b.addEventListener('click', () => applyBouten(b.dataset.bstyle)));
 $('#popBoutenClose').addEventListener('click', closePopovers);
 
-// 約物パレット構築
 const YAKU_PAIRS = [
   ['「','」'], ['『','』'], ['（','）'], ['【','】'], ['〔','〕'], ['〈','〉'],
   ['《','》'], ['［','］'], ['｛','｝'], ['“','”'], ['‘','’'], ['«','»']
@@ -2439,18 +2845,19 @@ const mo = new MutationObserver(() => {
   markDirty();
   afterChange();
 });
-mo.observe(ed, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-tex','data-toc','class','href','src','style'] });
+mo.observe(ed, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-tex','data-toc','data-asset','data-label','class','href','src','style'] });
 
 const syncSource = debounce(() => {
   if (APP.view === 'visual') return;
   if (document.activeElement !== src) src.value = exportBody('tex');
   if (APP.srcTab === 'out') out.value = exportDoc();
 }, 220);
-function afterChange(){ syncSource(); saveStore(); updateStatus(); updateToc(); }
+function afterChange(){ updateEqRefs(); syncSource(); saveStore(); updateStatus(); updateToc(); }
 
-/* ---------- 目次 ---------- */
+/* ---------- 目次（ブログ・非ブログのα CMaページ両対応） ---------- */
 const updateToc = debounce(() => {
-  if (!S || S.mode !== 'site' || !S.blog) return;
+  if (!S || S.mode !== 'site' || !(S.blog || S.showToc)) return;
+  if ($('#tocTitle')) $('#tocTitle').textContent = S.blog ? '目次' : 'CONTENTS';
   const list = $('#tocList');
   const hs = [...ed.querySelectorAll('h2')];
   list.replaceChildren();
@@ -2491,9 +2898,9 @@ function syncModeUI(){
   $('#docTitle').placeholder = site ? 'タイトル' : '文書タイトル';
   $('#h1Input').value = S.h1;
   $('#h1Input').placeholder = S.title.trim() || '大見出し';
-  if (site) updateToc();
   syncBlogUI();
   syncBackUI();
+  if (site && (S.blog || S.showToc)) updateToc();
   if (document.activeElement !== src) setSrcTab(APP.srcTab);
 }
 
@@ -2503,6 +2910,17 @@ function updateStatus(){
   $('#stMath').textContent = `数式 ${all.length}（インライン ${all.length - disp.length} · 別行立て ${disp.length}）` + (S.mode === 'site' && (S.blog || S.showToc) ? ` · 目次 ${ed.querySelectorAll('h2:not([data-toc="no"])').length}/${ed.querySelectorAll('h2').length}` : '');
   const c = ed.cloneNode(true); c.querySelectorAll('.mx').forEach(m => m.remove());
   $('#stChars').textContent = `${c.textContent.replace(/[\s]/g,'').length.toLocaleString()} 文字`;
+  const usedAssets = getReferencedAssetNames();
+  const stAssets = $('#stAssets');
+  if (S.imgSaveMode === 'sibling' || Object.keys(S.assets || {}).length) {
+    stAssets.hidden = false;
+    const unpushed = [...usedAssets].filter(k => S.assets[k] && !S.assets[k].pushed).length;
+    stAssets.textContent = S.imgSaveMode === 'sibling'
+      ? `画像: 同フォルダ (${usedAssets.size}件${unpushed ? ` · 未Push ${unpushed}` : ''})`
+      : `画像: HTML埋込 (管理 ${Object.keys(S.assets || {}).length}件)`;
+  } else {
+    stAssets.hidden = true;
+  }
   const e = $('#stErr');
   e.hidden = !errs.length;
   e.textContent = `⚠ 解釈できない数式 ${errs.length}`;
@@ -2531,11 +2949,11 @@ function saveStoreNow(){
     syncCurrentDocState();
     localStorage.setItem(LS_V2, JSON.stringify({
       v: 2, activeId: APP.activeId, sidebarOpen: APP.sidebarOpen,
-      view: APP.view, palt: APP.palt, docs: APP.docs
+      view: APP.view, palt: APP.palt, themeMode: APP.themeMode || 'auto', docs: APP.docs
     }));
     $('#stSave').textContent = `自動保存済 (${APP.docs.length}ファイル)`;
   } catch {
-    $('#stSave').textContent = '自動保存できません（保存ボタンを使ってください）';
+    $('#stSave').textContent = '自動保存できません（画像が大きい場合は保存またはGitHub Pushを使ってください）';
   }
 }
 const saveStore = debounce(saveStoreNow, 500);
@@ -2610,6 +3028,47 @@ async function ghPutContent(repo, branch, path, content, message, token, sha){
   return ghApi(url, token, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 }
 
+async function ghPutBinaryContent(repo, branch, path, base64Body, message, token, sha){
+  const clean = path.replace(/^\/+/, '');
+  const encPath = clean.split('/').map(encodeURIComponent).join('/');
+  const url = `https://api.github.com/repos/${repo}/contents/${encPath}`;
+  let currentSha = sha;
+  if (!currentSha) {
+    try {
+      const existing = await ghApi(url + `?ref=${encodeURIComponent(branch)}`, token);
+      if (existing && existing.sha) currentSha = existing.sha;
+    } catch (e) {
+      if (e.status !== 404) throw e;
+    }
+  }
+  const body = { message: message || `Add image ${clean}`, content: base64Body, branch };
+  if (currentSha) body.sha = currentSha;
+  return ghApi(url, token, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+async function pushSiblingAssetsToGitHub(cfg, htmlPath, onProgress){
+  if (!S || S.imgSaveMode !== 'sibling') return 0;
+  const used = [...getReferencedAssetNames()];
+  if (!used.length) return 0;
+  const cleanHtml = (htmlPath || '').replace(/^\/+/, '');
+  const slash = cleanHtml.lastIndexOf('/');
+  const dir = slash >= 0 ? cleanHtml.slice(0, slash + 1) : '';
+  let pushedCount = 0;
+  for (let i = 0; i < used.length; i++) {
+    const fname = used[i];
+    const item = S.assets[fname];
+    if (!item || !item.dataUrl) continue;
+    const imgPath = dir + fname;
+    if (onProgress) onProgress(`画像を Push 中 (${i + 1}/${used.length}): ${imgPath}`);
+    const b64 = dataUrlToBase64(item.dataUrl);
+    const res = await ghPutBinaryContent(cfg.repo, cfg.branch, imgPath, b64, `Upload image ${imgPath}`, cfg.token, item.ghSha || '');
+    item.pushed = true;
+    item.ghSha = res.content && res.content.sha ? res.content.sha : item.ghSha;
+    pushedCount++;
+  }
+  return pushedCount;
+}
+
 async function ghListTree(repo, branch, token){
   const url = `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`;
   const data = await ghApi(url, token);
@@ -2645,6 +3104,7 @@ function openGitHubModal(initialTab = 'sync', forceSiteRepo = false){
   const useSite = forceSiteRepo || (S && S.mode === 'site');
   const cfg = useSite ? getSiteGhConfig() : getActiveGhConfig();
   const defPath = suggestGhPath(S, cfg);
+  const siblingAssets = S.imgSaveMode === 'sibling' ? [...getReferencedAssetNames()] : [];
 
   openModal('GitHub 連携（ファイル共有・α CMa直接編集）', `
     <div class="gh-tabs" id="ghTabs">
@@ -2662,6 +3122,7 @@ function openGitHubModal(initialTab = 'sync', forceSiteRepo = false){
         <label class="field"><span>コミットメッセージ</span>
           <input type="text" id="ghCommitMsg" value="${escAttr('Update ' + (S.title || defPath))}">
         </label>
+        ${siblingAssets.length ? `<div style="font-size:12px;color:var(--accent)">同フォルダ保存の画像 ${siblingAssets.length} 件（${esc(siblingAssets.join(', '))}）も一緒に Push されます。</div>` : ''}
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           <button type="button" class="btn ok" id="btnDoPushOne">このHTMLを Push</button>
           <button type="button" class="btn" id="btnDoPushAll">保存済み全ファイル (${APP.docs.length}件) を一括 Push</button>
@@ -2760,6 +3221,8 @@ function openGitHubModal(initialTab = 'sync', forceSiteRepo = false){
     const btn = $('#btnDoPushOne'); btn.disabled = true;
     st.hidden = false; st.className = 'gh-status'; st.textContent = 'GitHub へ Push 中…';
     try {
+      const imgCount = await pushSiblingAssetsToGitHub(cfg, path, t => { st.textContent = t; });
+      st.textContent = `HTML を Push 中: ${path}`;
       const html = exportDoc();
       const sha = (S.ghPath === path && S.ghRepo === cfg.repo) ? S.ghSha : '';
       const res = await ghPutContent(cfg.repo, cfg.branch, path, html, msg, cfg.token, sha);
@@ -2768,10 +3231,10 @@ function openGitHubModal(initialTab = 'sync', forceSiteRepo = false){
       S.ghRepo = cfg.repo;
       S.ghBranch = cfg.branch;
       S.dirty = false;
-      saveStore(); renderDocList(); syncBackUI(); updateGhBadge(); renderShareLinks();
+      saveStore(); renderDocList(); syncBackUI(); updateStatus(); updateGhBadge(); renderShareLinks();
       st.className = 'gh-status ok';
-      st.textContent = `Push 完了: ${cfg.repo}/${path}`;
-      toast(`GitHub へ Push しました (${path})`);
+      st.textContent = `Push 完了: ${cfg.repo}/${path}` + (imgCount ? `（同フォルダ画像 ${imgCount} 件も Push 済）` : '');
+      toast(`GitHub へ Push しました (${path}${imgCount ? ` + 画像${imgCount}件` : ''})`);
     } catch (e) {
       st.className = 'gh-status err';
       st.textContent = 'Push 失敗: ' + e.message;
@@ -2793,8 +3256,8 @@ function openGitHubModal(initialTab = 'sync', forceSiteRepo = false){
       const p = suggestGhPath(d, dCfg);
       st.textContent = `Push 中 (${ok + fail + 1}/${APP.docs.length}): ${p}`;
       try {
-        // 一時切替して exportDoc を生成
         switchDoc(d.id, true);
+        await pushSiblingAssetsToGitHub(dCfg, p);
         const html = exportDoc();
         const res = await ghPutContent(dCfg.repo, dCfg.branch, p, html, `Sync ${p}`, dCfg.token, d.ghRepo === dCfg.repo && d.ghPath === p ? d.ghSha : '');
         d.ghPath = p; d.ghRepo = dCfg.repo; d.ghBranch = dCfg.branch;
@@ -2804,7 +3267,7 @@ function openGitHubModal(initialTab = 'sync', forceSiteRepo = false){
       } catch { fail++; }
     }
     switchDoc(origId, true);
-    saveStore(); renderDocList(); syncBackUI(); updateGhBadge();
+    saveStore(); renderDocList(); syncBackUI(); updateStatus(); updateGhBadge();
     st.className = 'gh-status ' + (fail ? 'err' : 'ok');
     st.textContent = `一括 Push 完了: 成功 ${ok} 件` + (fail ? ` / 失敗 ${fail} 件` : '');
     btn.disabled = false;
@@ -2896,7 +3359,6 @@ function openGitHubModal(initialTab = 'sync', forceSiteRepo = false){
 }
 
 function openFromGitHubFile(file, cfg){
-  // 既に同じ repo+path が一覧にあればそれを更新して開く、なければ新規追加
   let existing = APP.docs.find(d => d.ghRepo === cfg.repo && d.ghPath === file.path);
   if (!existing) {
     existing = makeDoc({ ghRepo: cfg.repo, ghBranch: cfg.branch, ghPath: file.path, ghSha: file.sha });
@@ -2926,14 +3388,16 @@ $('#btnAcmPush').addEventListener('click', async () => {
   if (!path) { toast('保存先パス（例: blog/3/index.html）を入力してください'); $('#acmGhPath').focus(); return; }
   const btn = $('#btnAcmPush'); btn.disabled = true; btn.textContent = 'Push 中…';
   try {
+    const imgCount = await pushSiblingAssetsToGitHub(cfg, path, t => { btn.textContent = '画像 Push 中…'; });
+    btn.textContent = 'HTML Push 中…';
     const html = exportDoc();
     const sha = (S.ghRepo === cfg.repo && S.ghPath === path) ? S.ghSha : '';
     const res = await ghPutContent(cfg.repo, cfg.branch, path, html, `Update α CMa page: ${S.title || path}`, cfg.token, sha);
     S.ghPath = path; S.ghRepo = cfg.repo; S.ghBranch = cfg.branch;
     S.ghSha = res.content && res.content.sha ? res.content.sha : '';
     S.dirty = false;
-    saveStore(); renderDocList(); syncBackUI(); updateGhBadge();
-    toast(`α Canis Majoris ページを GitHub へ直接保存しました (${path})`);
+    saveStore(); renderDocList(); syncBackUI(); updateStatus(); updateGhBadge();
+    toast(`α Canis Majoris ページを GitHub へ直接保存しました (${path}${imgCount ? ` + 同フォルダ画像 ${imgCount}件` : ''})`);
   } catch (e) {
     toast('GitHub 直接保存に失敗しました: ' + e.message);
   } finally {
@@ -3273,6 +3737,8 @@ function insertSnippet(snip){
 }
 function setMode(d){
   mpDisp = d;
+  const lw = $('#mpLabelWrap');
+  if (lw) lw.hidden = !mpDisp;
   $('#mpInline').setAttribute('aria-pressed', d ? 'false' : 'true');
   $('#mpDisplay').setAttribute('aria-pressed', d ? 'true' : 'false');
   preview();
@@ -3317,6 +3783,12 @@ function openMath(target, opts = {}){
     if (!mpRange.collapsed) tex = mpRange.toString();
   }
   mpTex.value = tex;
+  const lblInput = $('#mpLabel');
+  if (lblInput) {
+    lblInput.value = target ? (target.dataset.label || '') : '';
+    const eqPrev = $('#mpEqNumPreview');
+    if (eqPrev) eqPrev.textContent = (target && target.dataset.eqnum) ? `現在 (${target.dataset.eqnum})` : '';
+  }
   $('#mpDel').hidden = !target;
   $('#mpOk').textContent = target ? '更新' : '挿入';
   mp.hidden = false;
@@ -3334,17 +3806,24 @@ function closeMath(restore){
 }
 function confirmMath(){
   const tex = mpTex.value.trim();
+  const lblRaw = ($('#mpLabel') ? $('#mpLabel').value : '').trim().replace(/\s+/g, '-');
   const target = mpTarget, r = mpRange;
   mp.hidden = true; mpTarget = null; mpRange = null;
   $$('.mx.active').forEach(x => x.classList.remove('active'));
   if (target) {
-    if (!tex) { const nx = target.nextSibling; target.remove(); if (nx) { const rr = document.createRange(); rr.setStartBefore(nx); restoreRange(rr); } return; }
+    if (!tex) { const nx = target.nextSibling; target.remove(); if (nx) { const rr = document.createRange(); rr.setStartBefore(nx); restoreRange(rr); } updateEqRefs(); return; }
     target.dataset.tex = tex;
     target.classList.toggle('display', mpDisp);
+    if (mpDisp && lblRaw) target.dataset.label = lblRaw;
+    else { delete target.dataset.label; delete target.dataset.eqnum; }
     renderMath(target);
+    updateEqRefs();
     caretAfter(target);
   } else if (tex) {
-    insertNode(makeMath(tex, mpDisp), r);
+    const node = makeMath(tex, mpDisp);
+    if (mpDisp && lblRaw) node.dataset.label = lblRaw;
+    insertNode(node, r);
+    updateEqRefs();
   } else if (r) restoreRange(r);
 }
 mpTex.addEventListener('input', preview);
@@ -3410,20 +3889,92 @@ function linkDialog(){
     else { const t = ($('#lnText') && $('#lnText').value.trim()) || url; document.execCommand('insertHTML', false, `<a href="${escAttr(url)}">${esc(t)}</a>`); }
   });
 }
+function parseDelimitedTable(raw, mode){
+  const lines = raw.replace(/\r\n?/g, '\n').trim().split('\n').filter(l => l.trim().length > 0);
+  if (!lines.length) return [];
+  let delim = '\t';
+  if (mode === 'csv') delim = ',';
+  else if (mode === 'auto') {
+    const tabCount = (lines[0].match(/\t/g) || []).length;
+    const commaCount = (lines[0].match(/,/g) || []).length;
+    delim = tabCount >= commaCount && tabCount > 0 ? '\t' : ',';
+  }
+  return lines.map(line => {
+    if (delim === '\t') return line.split('\t').map(s => s.trim());
+    const out = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inQ) {
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else cur += ch;
+      } else {
+        if (ch === '"') inQ = true;
+        else if (ch === ',') { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+    }
+    out.push(cur.trim());
+    return out;
+  });
+}
 function tableDialog(){
   const r = currentRange();
-  openModal('表を挿入', `
-    <div class="row2">
-      <label class="field"><span>行</span><input type="number" id="tbR" value="3" min="1" max="50"></label>
-      <label class="field"><span>列</span><input type="number" id="tbC" value="3" min="1" max="20"></label>
+  openModal('表を挿入・CSV/TSV変換', `
+    <div class="gh-tabs" id="tbTabs">
+      <button type="button" class="on" data-tbtab="blank">空の表を作成</button>
+      <button type="button" data-tbtab="csv">CSV / TSV 貼り付け</button>
+    </div>
+    <div id="tbPaneBlank" style="display:grid;gap:10px">
+      <div class="row2">
+        <label class="field"><span>行</span><input type="number" id="tbR" value="3" min="1" max="50"></label>
+        <label class="field"><span>列</span><input type="number" id="tbC" value="3" min="1" max="20"></label>
+      </div>
+    </div>
+    <div id="tbPaneCsv" hidden style="display:grid;gap:8px">
+      <label class="field"><span>CSV / TSV データ（PhysSheet や Excel からそのまま貼り付け可）</span>
+        <textarea id="tbCsv" spellcheck="false" style="min-height:120px;font-family:var(--mono);font-size:12px" placeholder="項目&#9;測定値&#9;誤差&#10;試行1&#9;9.81&#9;0.02&#10;試行2&#9;9.79&#9;0.03"></textarea>
+      </label>
+      <label class="field"><span>区切り文字</span>
+        <select id="tbDelim">
+          <option value="auto">自動判定（タブ / カンマ）</option>
+          <option value="tsv">タブ区切り (TSV)</option>
+          <option value="csv">カンマ区切り (CSV)</option>
+        </select>
+      </label>
     </div>
     <label class="check"><input type="checkbox" id="tbH" checked> 1 行目を見出しにする</label>`, () => {
-    const R = Math.max(1, Math.min(50, +$('#tbR').value || 3)), C = Math.max(1, Math.min(20, +$('#tbC').value || 3)), hd = $('#tbH').checked;
+    const isCsv = !$('#tbPaneCsv').hidden;
+    const hd = $('#tbH').checked;
     let h = '<table>';
-    if (hd) h += '<thead><tr>' + '<th><br></th>'.repeat(C) + '</tr></thead>';
-    h += '<tbody>' + ('<tr>' + '<td><br></td>'.repeat(C) + '</tr>').repeat(hd ? Math.max(1, R - 1) : R) + '</tbody></table><p><br></p>';
+    if (isCsv) {
+      const rows = parseDelimitedTable($('#tbCsv').value, $('#tbDelim').value);
+      if (!rows.length) { toast('CSV/TSV データを入力してください'); return false; }
+      const cols = Math.max(...rows.map(row => row.length));
+      const pad = row => Array.from({ length: cols }, (_, i) => esc(row[i] ?? ''));
+      if (hd && rows.length) {
+        h += '<thead><tr>' + pad(rows[0]).map(v => `<th>${v || '<br>'}</th>`).join('') + '</tr></thead>';
+        const bodyRows = rows.slice(1);
+        h += '<tbody>' + (bodyRows.length ? bodyRows.map(row => '<tr>' + pad(row).map(v => `<td>${v || '<br>'}</td>`).join('') + '</tr>').join('') : '<tr>' + '<td><br></td>'.repeat(cols) + '</tr>') + '</tbody>';
+      } else {
+        h += '<tbody>' + rows.map(row => '<tr>' + pad(row).map(v => `<td>${v || '<br>'}</td>`).join('') + '</tr>').join('') + '</tbody>';
+      }
+      h += '</table><p><br></p>';
+    } else {
+      const R = Math.max(1, Math.min(50, +$('#tbR').value || 3)), C = Math.max(1, Math.min(20, +$('#tbC').value || 3));
+      if (hd) h += '<thead><tr>' + '<th><br></th>'.repeat(C) + '</tr></thead>';
+      h += '<tbody>' + ('<tr>' + '<td><br></td>'.repeat(C) + '</tr>').repeat(hd ? Math.max(1, R - 1) : R) + '</tbody></table><p><br></p>';
+    }
     insertHTMLAtCaret(h, r);
   }, '挿入');
+  $$('#tbTabs button').forEach(b => b.addEventListener('click', () => {
+    $$('#tbTabs button').forEach(x => x.classList.toggle('on', x === b));
+    const tab = b.dataset.tbtab;
+    $('#tbPaneBlank').hidden = tab !== 'blank';
+    $('#tbPaneCsv').hidden = tab !== 'csv';
+    if (tab === 'csv') setTimeout(() => $('#tbCsv').focus(), 0);
+  }));
 }
 let imgRange = null;
 $('#fileImg').addEventListener('change', e => {
@@ -3432,14 +3983,35 @@ $('#fileImg').addEventListener('change', e => {
 });
 function insertImageFile(f, r){
   const fr = new FileReader();
-  fr.onload = () => insertHTMLAtCaret(`<img src="${fr.result}" alt="${escAttr(f.name.replace(/\.[^.]+$/, ''))}">`, r);
+  fr.onload = () => {
+    const dataUrl = fr.result;
+    const alt = escAttr((f.name || '').replace(/\.[^.]+$/, ''));
+    if (S && S.imgSaveMode === 'sibling') {
+      const fname = sanitizeAssetName(f.name, f.type);
+      S.assets = S.assets || {};
+      S.assets[fname] = { dataUrl, mime: f.type || 'image/png', pushed: false, ghSha: '' };
+      insertHTMLAtCaret(`<img src="${dataUrl}" data-asset="${escAttr(fname)}" alt="${alt}">`, r);
+      markDirty(); saveStore(); syncBackUI(); updateStatus();
+      toast(`画像「${fname}」を同フォルダ保存用として挿入しました`);
+    } else {
+      insertHTMLAtCaret(`<img src="${dataUrl}" alt="${alt}">`, r);
+    }
+  };
   fr.readAsDataURL(f);
 }
 
 function settingsDialog(){
   const fm = S.format;
+  const im = S.imgSaveMode || 'embed';
   const opt = (v, t, d) => `<label><input type="radio" name="sfmt" value="${v}" ${fm === v ? 'checked' : ''}><span>${t}</span><small>${d}</small></label>`;
+  const iopt = (v, t, d) => `<label><input type="radio" name="simg" value="${v}" ${im === v ? 'checked' : ''}><span>${t}</span><small>${d}</small></label>`;
   openModal('書き出しと編集の設定', `
+    <div class="field"><span>画像の保存方法</span>
+      <div class="radio">
+        ${iopt('embed', 'HTML ファイル内に埋め込む（Data URL）', '1つのHTMLファイルだけで完結します。')}
+        ${iopt('sibling', 'index.html と同じフォルダに別ファイルとして保存（相対パス）', 'HTML内は src="画像名.png" で書き出し、GitHub Pushやローカル保存時に画像を同じフォルダへ出力します。')}
+      </div>
+    </div>
     <div class="field"><span>数式の書き出し形式</span>
       <div class="radio">
         ${opt('tex', 'TeX 記法 \\( … \\)・\\[ … \\]', 'MathJax を読み込む文書として書き出します。後から手で直しやすい形式です。')}
@@ -3460,12 +4032,20 @@ function settingsDialog(){
     const pm = parseMacros(mt);
     if (pm.bad.length) { toast(`マクロ ${pm.bad.join(', ')} 行目を読み取れません。\\newcommand{\\名前}{定義} の形にしてください`); return false; }
     S.format = document.querySelector('input[name="sfmt"]:checked').value;
+    const nextImgMode = document.querySelector('input[name="simg"]:checked').value;
+    S.imgSaveMode = nextImgMode;
+    if (nextImgMode === 'sibling') {
+      const converted = convertDataImagesToAssets();
+      if (converted) toast(`既存の埋め込み画像 ${converted} 件を同フォルダ保存用に変換しました`);
+    }
     S.full = $('#sFull').checked; S.auto = $('#sAuto').checked;
     if ($('#sDropHead') && $('#sDropHead').checked) S.headExtra = '';
     const changed = mt !== S.macroText;
     S.macroText = mt; applyMacros();
     if (changed) rerenderAll();
     $('#fmt').value = S.format;
+    syncBackUI();
+    src.value = exportBody('tex');
     out.value = exportDoc();
     saveStore(); updateStatus();
   }, '適用');
@@ -3486,6 +4066,8 @@ $$('.tb[data-act]').forEach(b => b.addEventListener('click', () => {
   else if (a === 'redo') redo();
   else if (a === 'math-inline') openMath(null, { display: false });
   else if (a === 'math-display') openMath(null, { display: true });
+  else if (a === 'eqref') openEqRefModal();
+  else if (a === 'find') openFindBar();
   else if (a === 'bouten') {
     popRange = currentRange();
     const open = popBouten.hidden;
@@ -3550,12 +4132,25 @@ function updateToolbar(){
   let v = ''; try { v = (document.queryCommandValue('formatBlock') || '').toLowerCase().replace(/[<>]/g, ''); } catch {}
   const sel = $('#blk');
   if ([...sel.options].some(o => o.value === v)) sel.value = v; else if (v === '' || v === 'div') sel.value = 'p';
+  syncTableBar();
 }
 
 /* ---------- 本文のイベント ---------- */
 ed.addEventListener('click', e => {
   const m = e.target.closest('.mx');
-  if (m && ed.contains(m)) { e.preventDefault(); openMath(m); }
+  if (m && ed.contains(m)) { e.preventDefault(); openMath(m); return; }
+  const ref = e.target.closest('a.eq-ref');
+  if (ref && ed.contains(ref)) {
+    e.preventDefault();
+    const key = ref.getAttribute('data-ref');
+    const target = [...ed.querySelectorAll('.mx.display[data-label]')].find(x => x.dataset.label === key);
+    if (target) {
+      target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      flashElement(target);
+    } else {
+      toast(`参照先の数式ラベル「${key || ''}」が見つかりません`);
+    }
+  }
 });
 ed.addEventListener('dblclick', e => {
   const pre = e.target.closest('pre');
@@ -3664,6 +4259,7 @@ document.addEventListener('keydown', e => {
   const inEd = ed.contains(document.activeElement) || document.activeElement === ed;
   if (k === 's') { e.preventDefault(); saveFile(); return; }
   if (k === 'o') { e.preventDefault(); $('#fileOpen').click(); return; }
+  if (k === 'f' || k === 'h') { e.preventDefault(); openFindBar(k === 'h'); return; }
   if (!inEd) return;
   if (k === 'm') { e.preventDefault(); openMath(null, { display: e.shiftKey }); }
   else if (k === 'x' && e.shiftKey) { e.preventDefault(); document.execCommand('strikeThrough'); updateToolbar(); }
@@ -3672,6 +4268,8 @@ document.addEventListener('keydown', e => {
   else if (k === 'k') { e.preventDefault(); linkDialog(); }
 });
 $('#stErr').addEventListener('click', () => { const m = ed.querySelector('.mx.err'); if (m) { m.scrollIntoView({ block: 'center' }); openMath(m); } });
+$('#stAssets').addEventListener('click', openAssetsModal);
+$('#btnAssets').addEventListener('click', openAssetsModal);
 
 /* ---------- ソース ---------- */
 const applySource = debounce(() => {
@@ -3717,7 +4315,6 @@ $('#fileOpen').addEventListener('change', e => {
   if (!f) return;
   f.text().then(t => {
     if (/\.json$/i.test(f.name)) { importBundleText(t); return; }
-    // 新規スロットを作って読み込む
     const doc = makeDoc({ title: f.name.replace(/\.[^.]+$/, '') });
     APP.docs.unshift(doc);
     switchDoc(doc.id);
@@ -3752,6 +4349,16 @@ $('#tocOn').addEventListener('change', e => {
   S.showToc = e.target.checked;
   syncBackUI(); updateToc(); updateStatus(); blogChanged();
   toast(S.showToc ? '目次サイドバーを表示します' : '目次サイドバーを非表示にしました');
+});
+$('#imgSiblingOn').addEventListener('change', e => {
+  S.imgSaveMode = e.target.checked ? 'sibling' : 'embed';
+  if (S.imgSaveMode === 'sibling') {
+    const n = convertDataImagesToAssets();
+    toast(n ? `画像をindex.htmlと同フォルダ保存に切り替えました（既存画像 ${n} 件も変換）` : '画像をindex.htmlと同フォルダに保存する設定にしました');
+  } else {
+    toast('画像をHTMLファイル内（Data URL）へ埋め込む設定にしました');
+  }
+  syncBackUI(); updateStatus(); src.value = exportBody('tex'); blogChanged();
 });
 
 /* ---------- ページ部品・書籍公開ページ雛形の挿入 ---------- */
@@ -3953,6 +4560,8 @@ $$('#popBlocks [data-blk]').forEach(btn => btn.addEventListener('click', () => {
   if (kind === 'badges') openBadgesModal();
   else if (kind === 'cards') openCardsModal();
   else if (kind === 'pdfbtn') openPdfBtnModal();
+  else if (kind === 'callout') openCalloutModal();
+  else if (kind === 'qa') openQaBlockModal();
   else if (kind === 'toc') openTocDetailsModal();
   else if (kind === 'template') openBookTemplateModal();
 }));
@@ -3977,15 +4586,27 @@ $('#btnPostEntry').addEventListener('click', async () => {
 $('#fmt').addEventListener('change', e => { S.format = e.target.value; setSrcTab(APP.srcTab); saveStore(); });
 $('#btnSettings').addEventListener('click', settingsDialog);
 
-function fileName(){ return ((S.title || (S.mode === 'site' ? 'index' : '無題の文書')).replace(/[\\/:*?"<>|]+/g, '_').trim() || 'document') + '.html'; }
+function fileName(){
+  if (S.mode === 'site') return 'index.html';
+  return ((S.title || '無題の文書').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'document') + '.html';
+}
 async function saveFile(){
   const html = exportDoc();
+  const fn = fileName();
+  const siblingImgs = S.imgSaveMode === 'sibling' ? [...getReferencedAssetNames()].filter(k => S.assets[k] && S.assets[k].dataUrl) : [];
   try {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    a.download = fileName(); document.body.append(a); a.click(); a.remove();
+    a.download = fn; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast(`${fileName()} のダウンロードを開始しました`);
+    if (siblingImgs.length) {
+      siblingImgs.forEach((name, idx) => {
+        setTimeout(() => downloadDataUrl(S.assets[name].dataUrl, name), (idx + 1) * 220);
+      });
+      toast(`${fn} と同フォルダ用画像 ${siblingImgs.length} 件のダウンロードを開始しました`);
+    } else {
+      toast(`${fn} のダウンロードを開始しました`);
+    }
   } catch { copyHTML(); }
 }
 async function copyHTML(){
@@ -4018,6 +4639,542 @@ addEventListener('drop', e => {
 });
 addEventListener('resize', () => {
   if (!mp.hidden) placePanel(mpTarget ? mpTarget.getBoundingClientRect() : (mpRange ? rectForRange(mpRange) : ed.getBoundingClientRect()));
+});
+
+/* =====================================================================
+   追加機能群: 数式ラベル参照 / コールアウト・演習部品 / 表編集 / 検索置換 / 公開前チェッカー / 配色プレビュー
+   ===================================================================== */
+function flashElement(el){
+  if (!el) return;
+  el.classList.remove('lint-flash');
+  void el.offsetWidth;
+  el.classList.add('lint-flash');
+  setTimeout(() => el.classList.remove('lint-flash'), 1600);
+}
+
+/* ---------- 2. 数式ラベル・自動採番・相互参照 ---------- */
+if ($('#mpLabel')) {
+  $('#mpLabel').addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter') { e.preventDefault(); confirmMath(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeMath(true); }
+  });
+}
+function updateEqRefs(){
+  const eqs = [...ed.querySelectorAll('.mx.display[data-label]')];
+  const map = new Map();
+  let n = 0;
+  eqs.forEach(m => {
+    const lbl = (m.dataset.label || '').trim();
+    if (!lbl) { if (m.dataset.eqnum) delete m.dataset.eqnum; return; }
+    n++;
+    if (m.dataset.eqnum !== String(n)) m.dataset.eqnum = String(n);
+    if (!map.has(lbl)) map.set(lbl, n);
+  });
+  ed.querySelectorAll('.mx:not(.display)[data-eqnum], .mx.display:not([data-label])[data-eqnum]').forEach(m => delete m.dataset.eqnum);
+  ed.querySelectorAll('a.eq-ref[data-ref]').forEach(a => {
+    const ref = (a.getAttribute('data-ref') || '').trim();
+    const num = map.get(ref);
+    const nextText = num ? `(${num})` : '(??)';
+    const nextHref = '#' + ref;
+    if (a.textContent !== nextText) a.textContent = nextText;
+    if (a.getAttribute('href') !== nextHref) a.setAttribute('href', nextHref);
+    a.classList.toggle('broken', !num);
+    a.contentEditable = 'false';
+  });
+}
+
+function openEqRefModal(){
+  updateEqRefs();
+  const r = currentRange();
+  const eqs = [...ed.querySelectorAll('.mx.display[data-label]')].filter(m => (m.dataset.label || '').trim());
+  if (!eqs.length) {
+    openModal('数式参照を挿入', `
+      <p style="margin:0;line-height:1.65;color:var(--muted)">ラベルが付いた別行立て数式がまだありません。<br>別行立て数式をクリックして開き、上部の「<strong>式ラベル</strong>」欄（例: <code>eq:euler</code>）を入力すると自動で式番号 <code>(1)</code> が付き、ここから本文へ参照を挿入できます。</p>
+    `, null, '閉じる');
+    return;
+  }
+  const rows = eqs.map(m => {
+    const lbl = m.dataset.label;
+    const num = m.dataset.eqnum || '?';
+    const tex = (m.dataset.tex || '').slice(0, 80);
+    return `<button type="button" class="pop-opt" data-ins-ref="${escAttr(lbl)}" style="width:100%;text-align:left">
+      <span><strong>(${esc(num)})</strong> <code>${esc(lbl)}</code></span>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--muted);max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tex)}</span>
+    </button>`;
+  }).join('');
+  openModal('数式参照を挿入', `
+    <p style="margin:0 0 8px;font-size:12.5px;color:var(--muted)">参照する数式を選ぶと、現在のカーソル位置に自動追従する式番号リンクを挿入します。</p>
+    <div class="pop-list" id="eqRefPickList">${rows}</div>
+  `, null, '閉じる');
+  $$('#eqRefPickList [data-ins-ref]').forEach(btn => btn.addEventListener('click', () => {
+    const lbl = btn.dataset.insRef;
+    closeModal();
+    const a = document.createElement('a');
+    a.className = 'eq-ref';
+    a.setAttribute('data-ref', lbl);
+    a.setAttribute('href', '#' + lbl);
+    a.contentEditable = 'false';
+    a.textContent = '(?)';
+    insertNode(a, r);
+    updateEqRefs();
+    toast(`式参照 ${a.textContent} [${lbl}] を挿入しました`);
+  }));
+}
+
+/* ---------- 3. 定義・定理・証明・注意ボックス & 問題・折りたたみ解答 ---------- */
+const CALLOUT_KINDS = [
+  { id: 'def', label: '定義', defaultTitle: '定義' },
+  { id: 'thm', label: '定理', defaultTitle: '定理' },
+  { id: 'prop', label: '命題', defaultTitle: '命題' },
+  { id: 'lem', label: '補題', defaultTitle: '補題' },
+  { id: 'cor', label: '系', defaultTitle: '系' },
+  { id: 'ex', label: '例題', defaultTitle: '例題' },
+  { id: 'proof', label: '証明', defaultTitle: '証明' },
+  { id: 'warn', label: '注意', defaultTitle: '注意' },
+  { id: 'note', label: '補足', defaultTitle: '補足' }
+];
+function openCalloutModal(){
+  const r = popRange || currentRange();
+  const opts = CALLOUT_KINDS.map(k => `<option value="${k.id}">${k.label}</option>`).join('');
+  openModal('定義・定理・証明・注意ボックス', `
+    <div class="row2">
+      <label class="field"><span>種類</span><select id="coKind">${opts}</select></label>
+      <label class="field"><span>見出しタイトル</span><input type="text" id="coTitle" value="定義" placeholder="例: 定理 1.1（Gaussの法則）"></label>
+    </div>
+    <label class="field"><span>本文（$…$ や \[…\] の数式も入力できます）</span>
+      <textarea id="coBody" style="min-height:110px" placeholder="ここに内容を入力します。空行で段落が分かれます。"></textarea>
+    </label>`, () => {
+    const kind = $('#coKind').value;
+    const title = $('#coTitle').value.trim() || (CALLOUT_KINDS.find(k => k.id === kind)?.defaultTitle || '注');
+    const bodyRaw = $('#coBody').value.trim();
+    const bodyHtml = bodyRaw ? importHTML(textToHTML(bodyRaw), false).body : '<p>ここに内容を記述します。</p>';
+    const html = `<div class="callout-box callout-${escAttr(kind)}"><div class="callout-title">${esc(title)}</div><div class="callout-body">${bodyHtml}</div></div><p><br></p>`;
+    insertHTMLAtCaret(html, r);
+    toast(`「${title}」ボックスを挿入しました`);
+  }, '挿入');
+  let titleEdited = false;
+  $('#coTitle').addEventListener('input', () => { titleEdited = true; });
+  $('#coKind').addEventListener('change', e => {
+    if (!titleEdited) {
+      const k = CALLOUT_KINDS.find(x => x.id === e.target.value);
+      if (k) $('#coTitle').value = k.defaultTitle;
+    }
+  });
+}
+
+function openQaBlockModal(){
+  const r = popRange || currentRange();
+  openModal('問題・折りたたみ解答ブロック', `
+    <div class="row2">
+      <label class="field"><span>問題タイトル</span><input type="text" id="qaTitle" value="演習問題" placeholder="例: 演習問題 1（単振動）"></label>
+      <label class="field"><span>解答トグルの表示名</span><input type="text" id="qaSummary" value="解答・解説を表示"></label>
+    </div>
+    <label class="field"><span>問題文（数式可）</span>
+      <textarea id="qaQ" style="min-height:85px" placeholder="問題文を入力します。"></textarea>
+    </label>
+    <label class="field"><span>解答・解説（数式可）</span>
+      <textarea id="qaA" style="min-height:95px" placeholder="解答・解説を入力します。"></textarea>
+    </label>`, () => {
+    const title = $('#qaTitle').value.trim() || '演習問題';
+    const summary = $('#qaSummary').value.trim() || '解答・解説を表示';
+    const qRaw = $('#qaQ').value.trim();
+    const aRaw = $('#qaA').value.trim();
+    const qHtml = qRaw ? importHTML(textToHTML(qRaw), false).body : '<p>問題文を記述します。</p>';
+    const aHtml = aRaw ? importHTML(textToHTML(aRaw), false).body : '<p>解答・解説を記述します。</p>';
+    const html = `<div class="qa-block"><div class="qa-q-title">${esc(title)}</div><div class="qa-q-body">${qHtml}</div><details class="qa-details"><summary>${esc(summary)}</summary><div class="qa-a-body">${aHtml}</div></details></div><p><br></p>`;
+    insertHTMLAtCaret(html, r);
+    toast(`「${title}」ブロックを挿入しました`);
+  }, '挿入');
+}
+
+/* ---------- 4. 表のコンテキスト編集バー ---------- */
+let activeTableCell = null;
+function getCaretTableCell(){
+  const s = getSelection();
+  let node = (s && s.rangeCount && ed.contains(s.anchorNode)) ? s.anchorNode : (lastRange && ed.contains(lastRange.startContainer) ? lastRange.startContainer : null);
+  if (!node) return null;
+  const el = node.nodeType === 1 ? node : node.parentElement;
+  const cell = el && el.closest ? el.closest('td,th') : null;
+  return (cell && ed.contains(cell)) ? cell : null;
+}
+function syncTableBar(){
+  const bar = $('#tableBar');
+  if (!bar) return;
+  const cell = getCaretTableCell();
+  activeTableCell = cell;
+  bar.hidden = !cell;
+}
+function handleTableAction(act){
+  const cell = getCaretTableCell() || activeTableCell;
+  if (!cell || !cell.isConnected) { syncTableBar(); return; }
+  const tr = cell.closest('tr');
+  const tbl = cell.closest('table');
+  if (!tr || !tbl) return;
+  const colIdx = [...tr.children].indexOf(cell);
+  const colCount = Math.max(1, ...[...tbl.rows].map(r => r.cells.length));
+  commit();
+  if (act === 'row-above' || act === 'row-below') {
+    const nr = document.createElement('tr');
+    const inHead = !!tr.closest('thead');
+    const tag = (inHead && act === 'row-above') ? 'th' : 'td';
+    for (let i = 0; i < colCount; i++) {
+      const c = document.createElement(tag);
+      c.innerHTML = '<br>';
+      nr.append(c);
+    }
+    if (act === 'row-above') tr.before(nr);
+    else if (inHead) {
+      const tb = tbl.querySelector('tbody') || tbl.appendChild(document.createElement('tbody'));
+      tb.prepend(nr);
+    } else tr.after(nr);
+    const rr = document.createRange(); rr.setStart(nr.cells[Math.min(colIdx, nr.cells.length - 1)], 0); rr.collapse(true); restoreRange(rr);
+  } else if (act === 'row-del') {
+    if (tbl.rows.length <= 1) { tbl.remove(); syncTableBar(); toast('表を削除しました'); return; }
+    const nextRow = tr.nextElementSibling || tr.previousElementSibling;
+    tr.remove();
+    if (nextRow && nextRow.cells[0]) { const rr = document.createRange(); rr.setStart(nextRow.cells[0], 0); rr.collapse(true); restoreRange(rr); }
+  } else if (act === 'col-left' || act === 'col-right') {
+    const insertAt = act === 'col-left' ? colIdx : colIdx + 1;
+    [...tbl.rows].forEach(row => {
+      const isHead = !!row.closest('thead') || (row.cells[0] && row.cells[0].tagName === 'TH' && [...row.cells].every(c => c.tagName === 'TH'));
+      const nc = document.createElement(isHead ? 'th' : 'td');
+      nc.innerHTML = '<br>';
+      const ref = row.cells[insertAt] || null;
+      row.insertBefore(nc, ref);
+    });
+    const focusCell = tr.cells[Math.min(insertAt, tr.cells.length - 1)];
+    if (focusCell) { const rr = document.createRange(); rr.setStart(focusCell, 0); rr.collapse(true); restoreRange(rr); }
+  } else if (act === 'col-del') {
+    if (colCount <= 1) { tbl.remove(); syncTableBar(); toast('表を削除しました'); return; }
+    [...tbl.rows].forEach(row => { if (row.cells[colIdx]) row.cells[colIdx].remove(); });
+    const nextCell = tr.cells[Math.max(0, colIdx - 1)];
+    if (nextCell) { const rr = document.createRange(); rr.setStart(nextCell, 0); rr.collapse(true); restoreRange(rr); }
+  } else if (act === 'align-left' || act === 'align-center' || act === 'align-right') {
+    const align = act.replace('align-', '');
+    [...tbl.rows].forEach(row => {
+      const c = row.cells[colIdx];
+      if (c) c.style.textAlign = align;
+    });
+    toast(`列 ${colIdx + 1} を${align === 'left' ? '左' : align === 'center' ? '中央' : '右'}揃えにしました`);
+  } else if (act === 'tbl-del') {
+    tbl.remove();
+    syncTableBar();
+    toast('表を削除しました');
+  }
+  afterChange();
+}
+$$('#tableBar [data-tbl]').forEach(b => {
+  b.addEventListener('mousedown', e => e.preventDefault());
+  b.addEventListener('click', () => handleTableAction(b.dataset.tbl));
+});
+
+/* ---------- 5. 検索と置換（本文・数式内・正規表現対応） ---------- */
+const FIND = { matches: [], idx: -1 };
+function buildFindRegex(){
+  const q = $('#findQuery').value;
+  if (!q) return null;
+  const isRe = $('#findRegex').checked;
+  const flags = $('#findCase').checked ? 'g' : 'gi';
+  try {
+    return new RegExp(isRe ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+  } catch {
+    return 'INVALID';
+  }
+}
+function clearFindHighlight(){
+  ed.querySelectorAll('.mx.find-hit').forEach(m => m.classList.remove('find-hit'));
+}
+function collectFindMatches(){
+  clearFindHighlight();
+  FIND.matches = [];
+  const re = buildFindRegex();
+  if (!re) { $('#findCount').textContent = '0 件'; FIND.idx = -1; return; }
+  if (re === 'INVALID') { $('#findCount').textContent = '正規表現エラー'; FIND.idx = -1; return; }
+  const inText = $('#findText').checked;
+  const inMath = $('#findMath').checked;
+  if (inText) {
+    const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT, {
+      acceptNode(n){
+        for (let p = n.parentNode; p && p !== ed; p = p.parentNode) {
+          if (p.classList && (p.classList.contains('mx') || p.classList.contains('eq-ref'))) return NodeFilter.FILTER_REJECT;
+        }
+        return n.nodeValue ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+    });
+    let n;
+    while ((n = w.nextNode())) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(n.nodeValue))) {
+        if (!m[0].length) { re.lastIndex++; continue; }
+        FIND.matches.push({ kind: 'text', node: n, start: m.index, end: m.index + m[0].length });
+      }
+    }
+  }
+  if (inMath) {
+    ed.querySelectorAll('.mx').forEach(mx => {
+      const tex = mx.dataset.tex || '';
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(tex))) {
+        if (!m[0].length) { re.lastIndex++; continue; }
+        FIND.matches.push({ kind: 'math', node: mx, start: m.index, end: m.index + m[0].length });
+      }
+    });
+  }
+  FIND.idx = FIND.matches.length ? 0 : -1;
+  updateFindCount();
+}
+function updateFindCount(){
+  const n = FIND.matches.length;
+  $('#findCount').textContent = n ? `${FIND.idx + 1} / ${n} 件` : '0 件';
+}
+function focusFindMatch(index){
+  if (!FIND.matches.length) { updateFindCount(); return; }
+  clearFindHighlight();
+  FIND.idx = (index + FIND.matches.length) % FIND.matches.length;
+  const hit = FIND.matches[FIND.idx];
+  if (hit.kind === 'text' && hit.node.isConnected) {
+    const r = document.createRange();
+    r.setStart(hit.node, Math.min(hit.start, hit.node.nodeValue.length));
+    r.setEnd(hit.node, Math.min(hit.end, hit.node.nodeValue.length));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    const el = hit.node.parentElement;
+    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } else if (hit.kind === 'math' && hit.node.isConnected) {
+    hit.node.classList.add('find-hit');
+    hit.node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  updateFindCount();
+}
+function openFindBar(focusReplace = false){
+  closePopovers();
+  $('#findBar').hidden = false;
+  const s = getSelection();
+  if (s && !s.isCollapsed && ed.contains(s.anchorNode)) {
+    const selTxt = s.toString().trim();
+    if (selTxt && !selTxt.includes('\n') && selTxt.length < 120) $('#findQuery').value = selTxt;
+  }
+  collectFindMatches();
+  if (FIND.matches.length) focusFindMatch(0);
+  const inp = focusReplace ? $('#findReplace') : $('#findQuery');
+  inp.focus(); inp.select();
+}
+function closeFindBar(){
+  $('#findBar').hidden = true;
+  clearFindHighlight();
+}
+function replaceCurrentMatch(){
+  const re = buildFindRegex();
+  if (!re || re === 'INVALID') return;
+  if (FIND.idx < 0 || !FIND.matches[FIND.idx]) { collectFindMatches(); if (FIND.idx < 0) return; }
+  const hit = FIND.matches[FIND.idx];
+  const rep = $('#findReplace').value;
+  commit();
+  if (hit.kind === 'text' && hit.node.isConnected) {
+    const v = hit.node.nodeValue;
+    const seg = v.slice(hit.start, hit.end);
+    const singleRe = new RegExp(re.source, re.flags.replace('g', ''));
+    const replaced = seg.replace(singleRe, rep);
+    hit.node.nodeValue = v.slice(0, hit.start) + replaced + v.slice(hit.end);
+  } else if (hit.kind === 'math' && hit.node.isConnected) {
+    const tex = hit.node.dataset.tex || '';
+    const seg = tex.slice(hit.start, hit.end);
+    const singleRe = new RegExp(re.source, re.flags.replace('g', ''));
+    const replaced = seg.replace(singleRe, rep);
+    hit.node.dataset.tex = tex.slice(0, hit.start) + replaced + tex.slice(hit.end);
+    renderMath(hit.node);
+  }
+  afterChange();
+  const prevIdx = FIND.idx;
+  collectFindMatches();
+  if (FIND.matches.length) focusFindMatch(Math.min(prevIdx, FIND.matches.length - 1));
+}
+function replaceAllMatches(){
+  const re = buildFindRegex();
+  if (!re || re === 'INVALID') { toast('有効な検索語を入力してください'); return; }
+  const rep = $('#findReplace').value;
+  const inText = $('#findText').checked;
+  const inMath = $('#findMath').checked;
+  let count = 0;
+  commit();
+  if (inText) {
+    const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT, {
+      acceptNode(n){
+        for (let p = n.parentNode; p && p !== ed; p = p.parentNode) {
+          if (p.classList && (p.classList.contains('mx') || p.classList.contains('eq-ref'))) return NodeFilter.FILTER_REJECT;
+        }
+        return n.nodeValue ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+    });
+    const nodes = [];
+    while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => {
+      const m = n.nodeValue.match(re);
+      if (m && m.length) {
+        count += m.length;
+        n.nodeValue = n.nodeValue.replace(re, rep);
+      }
+    });
+  }
+  if (inMath) {
+    ed.querySelectorAll('.mx').forEach(mx => {
+      const tex = mx.dataset.tex || '';
+      const m = tex.match(re);
+      if (m && m.length) {
+        count += m.length;
+        mx.dataset.tex = tex.replace(re, rep);
+        renderMath(mx);
+      }
+    });
+  }
+  afterChange();
+  collectFindMatches();
+  toast(count ? `${count} 件を一括置換しました` : '一致する箇所がありませんでした');
+}
+['#findQuery', '#findRegex', '#findCase', '#findText', '#findMath'].forEach(sel => {
+  $(sel).addEventListener('input', () => { collectFindMatches(); if (FIND.matches.length) focusFindMatch(0); });
+  $(sel).addEventListener('change', () => { collectFindMatches(); if (FIND.matches.length) focusFindMatch(0); });
+});
+$('#findQuery').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); focusFindMatch(FIND.idx + (e.shiftKey ? -1 : 1)); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeFindBar(); }
+});
+$('#findReplace').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); replaceCurrentMatch(); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeFindBar(); }
+});
+$('#findPrev').addEventListener('click', () => focusFindMatch(FIND.idx - 1));
+$('#findNext').addEventListener('click', () => focusFindMatch(FIND.idx + 1));
+$('#btnReplaceOne').addEventListener('click', replaceCurrentMatch);
+$('#btnReplaceAll').addEventListener('click', replaceAllMatches);
+$('#findClose').addEventListener('click', closeFindBar);
+
+/* ---------- 6. 公開前チェッカー & ダーク／α CMa新宇宙配色プレビュー ---------- */
+function runPrePublishCheck(){
+  updateEqRefs();
+  const issues = [];
+  ed.querySelectorAll('.mx.err').forEach(m => {
+    issues.push({ level: 'err', cat: '数式エラー', msg: m.title || 'KaTeXで解釈できない数式', detail: m.dataset.tex || '', el: m, act: 'math' });
+  });
+  const seenLabels = new Map();
+  ed.querySelectorAll('.mx.display[data-label]').forEach(m => {
+    const lbl = (m.dataset.label || '').trim();
+    if (!lbl) return;
+    if (seenLabels.has(lbl)) {
+      issues.push({ level: 'err', cat: '式ラベル重複', msg: `ラベル「${lbl}」が複数回使われています`, detail: m.dataset.tex || '', el: m, act: 'math' });
+    } else seenLabels.set(lbl, m);
+  });
+  ed.querySelectorAll('a.eq-ref.broken').forEach(a => {
+    issues.push({ level: 'err', cat: '式参照切れ', msg: `参照先の数式ラベル「${a.getAttribute('data-ref') || ''}」が見つかりません`, detail: a.textContent, el: a, act: 'scroll' });
+  });
+  ed.querySelectorAll('img').forEach(img => {
+    const alt = (img.getAttribute('alt') || '').trim();
+    const assetName = img.getAttribute('data-asset');
+    const srcAttr = img.getAttribute('src') || '';
+    if (!alt) {
+      issues.push({ level: 'warn', cat: 'alt未設定', msg: '画像に代替テキスト（alt属性）が設定されていません', detail: assetName || srcAttr.slice(0, 60), el: img, act: 'scroll' });
+    }
+    if (assetName && (!S.assets || !S.assets[assetName] || !S.assets[assetName].dataUrl)) {
+      issues.push({ level: 'err', cat: '画像データ欠損', msg: `同フォルダ画像「${assetName}」のデータが見つかりません`, detail: assetName, el: img, act: 'scroll' });
+    }
+    if (!assetName && S.imgSaveMode === 'sibling' && srcAttr.startsWith('data:image/')) {
+      issues.push({ level: 'warn', cat: '未変換の埋込画像', msg: '同フォルダ保存モードですが、Data URLのままの画像があります（「画像管理」で一括変換可）', detail: alt || '埋め込み画像', el: img, act: 'scroll' });
+    }
+  });
+  const anchorIds = new Set();
+  ed.querySelectorAll('[id]').forEach(el => { if (el.id) anchorIds.add(el.id); });
+  ed.querySelectorAll('h2').forEach((h, i) => {
+    const cid = (h.getAttribute('data-h2-id') || h.id || '').trim();
+    anchorIds.add(cid || String(i + 1));
+  });
+  seenLabels.forEach((_, lbl) => anchorIds.add(lbl));
+  ed.querySelectorAll('a:not(.eq-ref)').forEach(a => {
+    const href = (a.getAttribute('href') || '').trim();
+    if (!href || href === '#') {
+      issues.push({ level: 'warn', cat: 'リンク未設定', msg: 'リンク先が空または「#」のままです', detail: a.textContent.trim() || '(空リンク)', el: a, act: 'scroll' });
+    } else if (href.startsWith('#')) {
+      const targetId = href.slice(1);
+      if (targetId && !anchorIds.has(targetId)) {
+        issues.push({ level: 'warn', cat: 'アンカー切れ', msg: `ページ内リンク「${href}」の遷移先IDが見つかりません`, detail: a.textContent.trim(), el: a, act: 'scroll' });
+      }
+    }
+  });
+  ed.querySelectorAll('h1,h2,h3').forEach(h => {
+    if (!h.textContent.replace(/\u200B/g, '').trim() && !h.querySelector('.mx')) {
+      issues.push({ level: 'warn', cat: '空の見出し', msg: `${h.tagName} 見出しが空です`, detail: '', el: h, act: 'scroll' });
+    }
+  });
+  if (S.mode === 'site' && S.blog) {
+    if (!(S.blogUrl || '').trim()) issues.push({ level: 'warn', cat: 'ブログ設定', msg: 'ブログ記事のURL（例: /blog/3/）が未入力です', detail: '', el: $('#blogUrl'), act: 'focus' });
+    if (!(S.blogDate || '').trim()) issues.push({ level: 'warn', cat: 'ブログ設定', msg: 'ブログの公開日が未入力です', detail: '', el: $('#blogDate'), act: 'focus' });
+  }
+  return issues;
+}
+
+function openLintModal(){
+  const issues = runPrePublishCheck();
+  const errs = issues.filter(i => i.level === 'err').length;
+  const warns = issues.filter(i => i.level === 'warn').length;
+  const summaryHtml = `<div class="lint-summary">
+    <span class="chip ${errs ? 'bad' : 'ok'}">エラー ${errs} 件</span>
+    <span class="chip">${warns ? `警告 ${warns} 件` : '警告 0 件'}</span>
+  </div>`;
+  const listHtml = issues.length ? `<div class="lint-list" id="lintList">${issues.map((it, idx) => `
+    <div class="lint-item ${it.level}">
+      <span class="lint-tag">${esc(it.cat)}</span>
+      <div class="lint-msg">${esc(it.msg)}${it.detail ? `<small>${esc(it.detail)}</small>` : ''}</div>
+      <button class="btn sm" type="button" data-lint-go="${idx}">移動</button>
+    </div>`).join('')}</div>`
+    : `<div class="gh-status ok">問題は見つかりませんでした。そのまま公開・Push できる状態です。</div>`;
+  openModal('公開前チェッカー', summaryHtml + listHtml, null, '閉じる');
+  $('#modalBack .modal').classList.add('wide');
+  $$('#lintList [data-lint-go]').forEach(btn => btn.addEventListener('click', () => {
+    const it = issues[+btn.dataset.lintGo];
+    closeModal();
+    if (!it || !it.el) return;
+    if (it.act === 'focus') { it.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); it.el.focus(); return; }
+    it.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    flashElement(it.el);
+    if (it.act === 'math') openMath(it.el);
+  }));
+}
+$('#btnLint').addEventListener('click', openLintModal);
+
+const THEME_MODES = [
+  { id: 'auto', label: '配色: 自動' },
+  { id: 'light', label: '配色: ライト' },
+  { id: 'dark', label: '配色: ダーク' },
+  { id: 'sirius', label: '配色: 新宇宙' }
+];
+function applyThemeMode(mode, persist = true){
+  const valid = THEME_MODES.some(t => t.id === mode) ? mode : 'auto';
+  APP.themeMode = valid;
+  const root = document.documentElement;
+  const paperEl = $('#paper');
+  if (valid === 'light') {
+    root.setAttribute('data-theme', 'light');
+    paperEl.removeAttribute('data-paper-theme');
+  } else if (valid === 'dark') {
+    root.setAttribute('data-theme', 'dark');
+    paperEl.removeAttribute('data-paper-theme');
+  } else if (valid === 'sirius') {
+    root.setAttribute('data-theme', 'dark');
+    paperEl.setAttribute('data-paper-theme', 'sirius');
+  } else {
+    root.removeAttribute('data-theme');
+    paperEl.removeAttribute('data-paper-theme');
+  }
+  const info = THEME_MODES.find(t => t.id === valid);
+  if ($('#btnTheme') && info) $('#btnTheme').textContent = info.label;
+  if (persist) saveStore();
+}
+$('#btnTheme').addEventListener('click', () => {
+  const curIdx = THEME_MODES.findIndex(t => t.id === (APP.themeMode || 'auto'));
+  const next = THEME_MODES[(curIdx + 1) % THEME_MODES.length];
+  applyThemeMode(next.id, true);
+  toast(`${next.label} に切り替えました`);
 });
 
 /* ---------- 初期サンプル ---------- */
@@ -4063,8 +5220,8 @@ function init(){
     APP.sidebarOpen = innerWidth >= 960 ? (loaded.sidebarOpen !== false) : false;
     APP.view = innerWidth < 820 ? 'visual' : (loaded.view || APP.view);
     APP.palt = !!loaded.palt;
+    APP.themeMode = loaded.themeMode || 'auto';
   } else {
-    // 既存の v1 データがあれば引き継ぐ
     let v1 = null;
     try { v1 = JSON.parse(localStorage.getItem(LS_V1) || 'null'); } catch {}
     if (v1 && v1.v === 1) {
@@ -4100,6 +5257,8 @@ function init(){
   switchDoc(APP.activeId, true);
   setView(APP.view);
   setSrcTab('edit');
+  applyThemeMode(APP.themeMode || 'auto', false);
+  updateEqRefs();
   updateGhBadge();
   $('#stSave').textContent = (window.katex._fallback ? 'KaTeX未読込(オフライン表示) · ' : '') + (loaded ? `前回の内容を復元 (${APP.docs.length}ファイル)` : `見本を表示中 (${APP.docs.length}ファイル)`);
 }
