@@ -1,0 +1,2753 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>LaTeX Book PDF Splitter — α Canis Majoris</title>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    :root {
+      --void: #060914;
+      --deep: #0c1226;
+      --panel: rgba(13, 19, 40, 0.86);
+      --line: rgba(143, 211, 255, 0.16);
+      --line-strong: rgba(143, 211, 255, 0.42);
+      --text: #c8d0e2;
+      --bright: #eef3ff;
+      --muted: #8490ad;
+      --sirius: #8fd3ff;
+      --nebula: #b49bff;
+      --corona: #ffd27f;
+      --ok: #6ee7b7;
+      --danger: #fca5a5;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--void);
+      color: var(--text);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Hiragino Sans", "Noto Sans JP", "Inter", system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      background:
+        radial-gradient(ellipse 65% 50% at 92% -10%, rgba(180, 155, 255, 0.14), transparent 60%),
+        radial-gradient(ellipse 55% 45% at -5% 105%, rgba(143, 211, 255, 0.10), transparent 60%),
+        var(--void);
+      padding: 20px 16px 64px;
+    }
+
+    a {
+      color: var(--sirius);
+    }
+
+    a:hover {
+      color: var(--corona);
+    }
+
+    .app-wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .back-tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      margin-bottom: 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(8, 12, 28, 0.72);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .back-tool-btn:hover {
+      border-color: var(--sirius);
+      color: var(--bright);
+      background: rgba(143, 211, 255, 0.12);
+    }
+
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px 20px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: clamp(1.35rem, 3.2vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: linear-gradient(100deg, #8fe0ff 0%, #b49bff 58%, #ffd27f 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .app-sub {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 24px 60px -36px rgba(0, 0, 0, 0.9);
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--bright);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      padding: 28px 18px;
+      border: 1.5px dashed var(--line-strong);
+      border-radius: 14px;
+      background: rgba(8, 13, 30, 0.65);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.is-dragover {
+      border-color: var(--sirius);
+      background: rgba(143, 211, 255, 0.09);
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .dropzone-main {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--bright);
+    }
+
+    .dropzone-hint {
+      font-size: 0.84rem;
+      color: var(--muted);
+      max-width: 600px;
+    }
+
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      background: rgba(110, 231, 183, 0.1);
+      color: var(--ok);
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(8, 12, 28, 0.72);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .conn-pill.is-connected {
+      border-color: rgba(110, 231, 183, 0.4);
+      background: rgba(110, 231, 183, 0.1);
+      color: var(--ok);
+    }
+
+    .conn-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--corona);
+    }
+
+    .conn-pill.is-connected .conn-dot {
+      background: var(--ok);
+    }
+
+    /* Controls grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .controls-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .field input[type="text"],
+    .field input[type="password"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(6, 10, 24, 0.9);
+      color: var(--bright);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .field input.mono,
+    .field select.mono,
+    .field textarea.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: 2px solid var(--sirius);
+      outline-offset: 1px;
+    }
+
+    .input-with-btn {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .input-with-btn > input,
+    .input-with-btn > select {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .toggle-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-item input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--sirius);
+    }
+
+    /* Segmented switches */
+    .mode-switch {
+      display: inline-flex;
+      flex-wrap: wrap;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(6, 10, 24, 0.85);
+      gap: 4px;
+    }
+
+    .mode-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .mode-btn.is-active {
+      background: rgba(143, 211, 255, 0.22);
+      color: #fff;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: rgba(143, 211, 255, 0.12);
+      color: var(--bright);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 42px;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(143, 211, 255, 0.22);
+      border-color: var(--sirius);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(120deg, rgba(143, 211, 255, 0.28), rgba(180, 155, 255, 0.28));
+      border-color: var(--sirius);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(120deg, rgba(143, 211, 255, 0.42), rgba(180, 155, 255, 0.42));
+    }
+
+    .btn-gh {
+      background: linear-gradient(120deg, rgba(110, 231, 183, 0.22), rgba(143, 211, 255, 0.26));
+      border-color: rgba(110, 231, 183, 0.55);
+      color: #fff;
+    }
+
+    .btn-gh:hover:not(:disabled) {
+      background: linear-gradient(120deg, rgba(110, 231, 183, 0.35), rgba(143, 211, 255, 0.38));
+    }
+
+    .btn-ghost {
+      background: rgba(8, 12, 28, 0.65);
+      border-color: var(--line);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      min-height: 34px;
+      font-size: 0.8rem;
+    }
+
+    .btn-danger-sm {
+      background: rgba(252, 165, 165, 0.08);
+      border-color: rgba(252, 165, 165, 0.28);
+      color: var(--danger);
+    }
+
+    /* Status & Progress */
+    .status-bar {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(8, 12, 28, 0.82);
+      font-size: 0.88rem;
+    }
+
+    .status-bar.is-visible {
+      display: block;
+    }
+
+    .status-bar.is-error {
+      border-color: rgba(252, 165, 165, 0.45);
+      color: var(--danger);
+    }
+
+    .status-bar.is-ok {
+      border-color: rgba(110, 231, 183, 0.4);
+      color: var(--ok);
+    }
+
+    .progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(143, 211, 255, 0.14);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--sirius), var(--nebula));
+      transition: width 0.15s ease;
+    }
+
+    /* Outline preview box */
+    .outline-preview {
+      width: 100%;
+      min-height: 190px;
+      max-height: 320px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(4, 7, 18, 0.92);
+      color: #dbe8ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      resize: vertical;
+      margin-top: 10px;
+    }
+
+    .gh-log-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(4, 7, 18, 0.92);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--text);
+    }
+
+    .gh-log-box.is-visible {
+      display: block;
+    }
+
+    .gh-log-lines {
+      max-height: 160px;
+      overflow-y: auto;
+      margin-top: 8px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .gh-result-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(110, 231, 183, 0.45);
+      background: rgba(110, 231, 183, 0.08);
+      color: var(--ok);
+      font-size: 0.9rem;
+    }
+
+    .gh-result-box.is-visible {
+      display: block;
+    }
+
+    .gh-guide {
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+      background: rgba(6, 10, 24, 0.55);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .gh-guide summary {
+      cursor: pointer;
+      color: var(--sirius);
+      font-weight: 500;
+      user-select: none;
+    }
+
+    .gh-guide ul {
+      margin: 8px 0 4px;
+      padding-left: 18px;
+    }
+
+    .gh-path-preview {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(6, 10, 24, 0.65);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--sirius);
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    /* PDF Page Viewer */
+    .viewer-panel {
+      margin-bottom: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(6, 10, 24, 0.78);
+      overflow: hidden;
+    }
+
+    .viewer-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 10px 14px;
+      background: rgba(143, 211, 255, 0.06);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .viewer-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .viewer-page-input {
+      width: 62px;
+      padding: 5px 7px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(6, 10, 24, 0.92);
+      color: var(--bright);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      text-align: right;
+    }
+
+    .viewer-total {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .viewer-select {
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(6, 10, 24, 0.92);
+      color: var(--bright);
+      font-family: inherit;
+      font-size: 0.82rem;
+      max-width: 240px;
+    }
+
+    .viewer-assign-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 10px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(180, 155, 255, 0.05);
+      font-size: 0.82rem;
+    }
+
+    .viewer-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      min-height: 220px;
+      max-height: 70vh;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      background: rgba(3, 6, 15, 0.85);
+    }
+
+    .viewer-stage canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+      background: #fff;
+      box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.95);
+    }
+
+    .viewer-empty {
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+      padding: 28px 12px;
+    }
+
+    tr.is-active-row {
+      background: rgba(143, 211, 255, 0.09);
+    }
+
+    /* Chapter Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(7, 11, 26, 0.65);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th {
+      padding: 10px 10px;
+      text-align: left;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--sirius);
+      background: rgba(143, 211, 255, 0.07);
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(143, 211, 255, 0.08);
+      vertical-align: middle;
+      font-size: 0.88rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.is-disabled {
+      opacity: 0.45;
+    }
+
+    .cell-input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid rgba(143, 211, 255, 0.15);
+      border-radius: 8px;
+      background: rgba(6, 10, 24, 0.85);
+      color: var(--bright);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+
+    .cell-input:focus {
+      outline: 2px solid var(--sirius);
+      outline-offset: 1px;
+    }
+
+    .num-input {
+      width: 64px;
+      text-align: right;
+    }
+
+    .part-tag {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(180, 155, 255, 0.14);
+      color: var(--nebula);
+      font-size: 0.72rem;
+    }
+
+    .fname-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .page-count-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(143, 211, 255, 0.1);
+      color: var(--sirius);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .empty-note {
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(16px);
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(12, 18, 38, 0.95);
+      border: 1px solid var(--sirius);
+      color: var(--bright);
+      font-size: 0.86rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.is-shown {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .card {
+        padding: 15px;
+      }
+      .btn {
+        width: 100%;
+      }
+      .btn-sm {
+        width: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <header class="app-header">
+      <div>
+        <a class="back-tool-btn" href="https://sirius.sirius256asteria.workers.dev/tool/">← ツール一覧</a>
+        <h1 class="app-title">LaTeX Book PDF Splitter</h1>
+        <p class="app-sub">任意のLaTeX書籍PDFを章別に自動分割・アウトライン抽出・GitHubへ一括PR／Push（iPadブラウザ完結）</p>
+      </div>
+      <div class="btn-row">
+        <span class="conn-pill" id="ghConnPill">
+          <span class="conn-dot"></span>
+          <span id="ghConnText">GitHub未接続</span>
+        </span>
+        <button type="button" class="btn btn-ghost btn-sm" id="loadSampleBtn">サンプルで試す</button>
+      </div>
+    </header>
+
+    <!-- 1. PDF選択と解析設定 -->
+    <section class="card">
+      <div class="card-title">
+        <span>1．LaTeX書籍PDFを選択</span>
+        <span id="loadedFileBadge"></span>
+      </div>
+
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="pdfInput" accept="application/pdf,.pdf">
+        <span class="dropzone-main">ここをタップしてPDFを選択（またはドロップ）</span>
+        <span class="dropzone-hint">
+          <code>hyperref</code> / <code>pxjahyper</code> 付きでビルドした任意のLaTeX書籍PDF（jsbook・jlreq・book等）からしおり階層を自動解析します．
+        </span>
+      </label>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label for="prefixInput">出力ファイル名の接頭辞</label>
+          <input type="text" id="prefixInput" class="mono" value="book" placeholder="例: mybook, vol1">
+        </div>
+        <div class="field">
+          <label for="levelSelect">章のしおり階層</label>
+          <select id="levelSelect">
+            <option value="auto" selected>自動判別（\part有無を自動検出）</option>
+            <option value="0">最上位を章とする（\partなし書籍）</option>
+            <option value="1">第○部配下を章とする（\partあり書籍）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tailSelect">巻末除外（裏表紙・奥付）</label>
+          <select id="tailSelect">
+            <option value="auto" selected>自動検出（奥付・裏表紙を除外）</option>
+            <option value="0">0ページ（除外しない）</option>
+            <option value="1">末尾1ページ</option>
+            <option value="2">末尾2ページ</option>
+            <option value="3">末尾3ページ</option>
+            <option value="4">末尾4ページ</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toggles-row">
+        <label class="toggle-item">
+          <input type="checkbox" id="trimBlankCheck" checked>
+          <span>章末の完全白紙ページ（改丁用）を自動除去</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="includeTocCheck">
+          <span>「目次」もPDFとして切り出す</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="jpNameCheck">
+          <span>ファイル名に章タイトルを含める</span>
+        </label>
+      </div>
+
+      <div class="btn-row" style="margin-top: 14px;">
+        <button type="button" class="btn btn-ghost" id="reparseBtn" disabled>設定を反映して再解析</button>
+      </div>
+
+      <div class="status-bar" id="statusBar">
+        <div id="statusText"></div>
+        <div class="progress-track" id="progressTrack" style="display:none;">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 検出された章一覧の編集とローカル書き出し -->
+    <section class="card">
+      <div class="card-title">
+        <span>2．章の区切りを確認・ローカル書き出し</span>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost btn-sm" id="toggleViewerBtn">PDFビューアを隠す</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="addRowBtn" disabled>＋ 章を手動追加</button>
+          <button type="button" class="btn btn-primary" id="exportZipBtn" disabled>ZIPでまとめて書き出し</button>
+        </div>
+      </div>
+
+      <!-- PDFページプレビュー -->
+      <div class="viewer-panel" id="viewerPanel">
+        <div class="viewer-toolbar">
+          <div class="viewer-nav">
+            <button type="button" class="btn btn-ghost btn-sm" id="viewerPrevBtn" disabled>◀ 前</button>
+            <input type="number" id="viewerPageInput" class="viewer-page-input" min="1" value="1" aria-label="表示ページ番号" disabled>
+            <span class="viewer-total" id="viewerTotalLabel">/ 0</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="viewerNextBtn" disabled>次 ▶</button>
+          </div>
+          <div class="viewer-nav">
+            <select id="viewerZoomSelect" class="viewer-select" aria-label="表示倍率">
+              <option value="fit" selected>幅に合わせる</option>
+              <option value="0.75">75%</option>
+              <option value="1.0">100%</option>
+              <option value="1.25">125%</option>
+              <option value="1.5">150%</option>
+            </select>
+            <button type="button" class="btn btn-ghost btn-sm" id="viewerJumpStartBtn" disabled>章の先頭へ</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="viewerJumpEndBtn" disabled>章の末尾へ</button>
+          </div>
+        </div>
+        <div class="viewer-assign-bar">
+          <div class="viewer-nav">
+            <span style="color:var(--muted);">対象章:</span>
+            <select id="viewerChapterSelect" class="viewer-select" aria-label="ページ設定の対象章" disabled>
+              <option value="">（PDF未読込）</option>
+            </select>
+          </div>
+          <div class="viewer-nav">
+            <button type="button" class="btn btn-ghost btn-sm" id="viewerSetStartBtn" disabled>このページを開始pに設定</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="viewerSetEndBtn" disabled>このページを終了pに設定</button>
+            <button type="button" class="btn btn-primary btn-sm" id="viewerAddChapterBtn" disabled>＋ このページから章を追加</button>
+          </div>
+        </div>
+        <div class="viewer-stage" id="viewerStage">
+          <div class="viewer-empty" id="viewerEmpty">PDFを読み込むと，ここにページプレビューが表示されます．各章の「表示」ボタンから開始・終了ページを直接確認できます．</div>
+          <canvas id="viewerCanvas" style="display:none;"></canvas>
+        </div>
+      </div>
+
+      <div class="summary-strip" id="summaryStrip">
+        <span>PDFを読み込むと，ここに各章のページ範囲と出力ファイル名が表示されます．</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:42px; text-align:center;">出力</th>
+              <th style="width:52px;">番号</th>
+              <th>章タイトル（編集可）</th>
+              <th style="width:82px;">開始p</th>
+              <th style="width:82px;">終了p</th>
+              <th style="width:74px;">頁数</th>
+              <th>出力ファイル名</th>
+              <th style="width:170px; text-align:right;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="chapterTbody">
+            <tr>
+              <td colspan="8" class="empty-note">
+                まだPDFが読み込まれていません．上の枠からPDFを選ぶか，「サンプルで試す」を押してください．
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. アウトライン抽出・コピー -->
+    <section class="card">
+      <div class="card-title">
+        <span>3．アウトラインをコピー</span>
+        <div class="mode-switch" role="group" aria-label="アウトライン形式">
+          <button type="button" class="mode-btn is-active" data-outline-fmt="markdown">Markdown</button>
+          <button type="button" class="mode-btn" data-outline-fmt="html">HTMLテーブル</button>
+          <button type="button" class="mode-btn" data-outline-fmt="tree">階層テキスト</button>
+          <button type="button" class="mode-btn" data-outline-fmt="json">manifest.json</button>
+        </div>
+      </div>
+
+      <div class="toggles-row" style="margin-top: 0; padding-top: 0; border-top: none;">
+        <label class="toggle-item">
+          <input type="checkbox" id="outlineIncludeLinksCheck" checked>
+          <span>PDFへの相対リンクを付ける</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="outlineIncludePagesCheck" checked>
+          <span>ページ範囲を含める</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="outlineIncludeSectionsCheck" checked>
+          <span>配下の節（\section）も出力</span>
+        </label>
+      </div>
+
+      <div class="field" style="margin-top: 10px;">
+        <label for="outlineBaseUrlInput">リンク用ベースパス（Markdown / HTMLリンクの先頭に付与，空欄ならファイル名のみ）</label>
+        <input type="text" id="outlineBaseUrlInput" class="mono" value="chapters/book" placeholder="例: chapters/book または ./pdfs">
+      </div>
+
+      <textarea id="outlinePreviewArea" class="outline-preview" readonly placeholder="PDFを読み込むと，選択した形式のアウトラインがここに生成されます．"></textarea>
+
+      <div class="btn-row" style="margin-top: 10px; justify-content: flex-end;">
+        <button type="button" class="btn btn-ghost btn-sm" id="copyManifestBtn" disabled>manifest.jsonをコピー</button>
+        <button type="button" class="btn btn-primary btn-sm" id="copyOutlineBtn" disabled>表示中のアウトラインをコピー</button>
+      </div>
+    </section>
+
+    <!-- 4. GitHubへPR作成・直接Push（Git Data API 原子コミット） -->
+    <section class="card">
+      <div class="card-title">
+        <span>4．GitHubの指定パスへ一括PR／直接Push（Git Data API原子コミット）</span>
+        <div class="mode-switch" role="group" aria-label="送信モード">
+          <button type="button" class="mode-btn is-active" id="ghModePrBtn">PRを作成</button>
+          <button type="button" class="mode-btn" id="ghModePushBtn">直接Push</button>
+        </div>
+      </div>
+
+      <div class="controls-grid-2">
+        <div class="field">
+          <label for="ghTokenInput">GitHub Personal Access Token（PAT）</label>
+          <div class="input-with-btn">
+            <input type="password" id="ghTokenInput" class="mono" autocomplete="off" placeholder="github_pat_... または ghp_...">
+            <button type="button" class="btn btn-ghost btn-sm" id="ghToggleTokenBtn">表示</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ghRepoInput">リポジトリ（owner/repo）</label>
+          <div class="input-with-btn">
+            <input type="text" id="ghRepoInput" class="mono" list="ghRepoDatalist" placeholder="例: username/repository">
+            <datalist id="ghRepoDatalist"></datalist>
+            <button type="button" class="btn btn-ghost btn-sm" id="ghVerifyBtn">認証・取得</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toggles-row" style="margin-top: 10px; padding-top: 10px;">
+        <label class="toggle-item">
+          <input type="checkbox" id="ghRememberCheck" checked>
+          <span>PATとリポジトリ設定をこのブラウザに保存</span>
+        </label>
+        <button type="button" class="btn btn-danger-sm btn-sm" id="ghForgetBtn">保存を消去</button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label for="ghBaseBranchSelect">ベースブランチ</label>
+          <div class="input-with-btn">
+            <select id="ghBaseBranchSelect" class="mono">
+              <option value="main">main</option>
+            </select>
+            <button type="button" class="btn btn-ghost btn-sm" id="ghFetchBranchesBtn">更新</button>
+          </div>
+        </div>
+        <div class="field" id="ghHeadBranchField">
+          <label for="ghHeadBranchInput">新規ブランチ名（PR元）</label>
+          <div class="input-with-btn">
+            <input type="text" id="ghHeadBranchInput" class="mono" placeholder="pdf-split/book-20261218">
+            <button type="button" class="btn btn-ghost btn-sm" id="ghGenBranchBtn">自動</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ghChaptersDirInput">章別PDFの配置先ディレクトリ（空欄で直下）</label>
+          <input type="text" id="ghChaptersDirInput" class="mono" value="chapters" placeholder="例: sci-oly/pho/compass/chapters">
+        </div>
+        <div class="field">
+          <label for="ghFullPdfDirInput">フル版PDFの配置先ディレクトリ（空欄で直下）</label>
+          <input type="text" id="ghFullPdfDirInput" class="mono" value="pdf" placeholder="例: sci-oly/pho/compass/pdf">
+        </div>
+      </div>
+
+      <div class="toggles-row">
+        <label class="toggle-item">
+          <input type="checkbox" id="ghSubfolderByPrefixCheck" checked>
+          <span>章別フォルダ内に接頭辞のサブフォルダを作る（<code>dir/prefix/</code>）</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="ghIncludeFullCheck" checked>
+          <span>元のフル版PDFも同時にアップロードする</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="ghIncludeManifestCheck" checked>
+          <span><code>manifest.json</code>も同時に配置する</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="ghMirrorCheck">
+          <span>配置先フォルダ内の古いファイルを自動削除（ミラー同期）</span>
+        </label>
+        <label class="toggle-item" id="ghDraftWrap">
+          <input type="checkbox" id="ghDraftCheck">
+          <span>Draft PRとして作成</span>
+        </label>
+      </div>
+
+      <div class="gh-path-preview" id="ghPathPreview"></div>
+
+      <div class="controls-grid-2">
+        <div class="field">
+          <label for="ghCommitMsgInput">コミットメッセージ</label>
+          <input type="text" id="ghCommitMsgInput" placeholder="Upload split PDFs and manifest.json">
+        </div>
+        <div class="field" id="ghPrTitleField">
+          <label for="ghPrTitleInput">Pull Requestタイトル</label>
+          <input type="text" id="ghPrTitleInput" placeholder="書籍PDFの章別ファイルを更新">
+        </div>
+      </div>
+
+      <div class="field" id="ghPrBodyField" style="margin-top: 10px;">
+        <label for="ghPrBodyInput">Pull Request説明（任意・空欄なら変更一覧とアウトラインを自動生成）</label>
+        <textarea id="ghPrBodyInput" rows="3" placeholder="空欄のままで送信すると，アップロードしたファイル一覧と目次を自動で記載します．"></textarea>
+      </div>
+
+      <div class="btn-row" style="margin-top: 14px; justify-content: space-between;">
+        <span id="ghModeHint" style="font-size: 0.82rem; color: var(--muted);">
+          新しいブランチに1コミットでアップロードし，Pull Requestを作成します．
+        </span>
+        <button type="button" class="btn btn-gh" id="ghSubmitBtn" disabled>切り出してGitHubへPRを作成</button>
+      </div>
+
+      <div class="gh-log-box" id="ghLogBox">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span id="ghLogTitle" style="color:var(--sirius); font-weight:700;">GitHub送信中…</span>
+          <span id="ghLogPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="ghProgressFill"></div>
+        </div>
+        <div class="gh-log-lines" id="ghLogLines"></div>
+      </div>
+
+      <div class="gh-result-box" id="ghResultBox"></div>
+
+      <details class="gh-guide">
+        <summary>PATの権限について（GitTree PR Studio / Visual LaTeXと同じトークンが使えます）</summary>
+        <ul>
+          <li>Fine-grained PATの場合：対象リポジトリに対し<strong>Contents: Read and write</strong>と<strong>Pull requests: Read and write</strong>を許可してください．</li>
+          <li>Classic PATの場合：<strong>repo</strong>スコープを許可してください．</li>
+          <li>トークンはこのブラウザからGitHub API（<code>api.github.com</code>）へのみ直接送信され，他のサーバーへは送信されません．</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      }
+
+      const PART_RE = /^(?:第\s*[0-9０-９一二三四五六七八九十]+\s*部|PART\s+[0-9IVX]+|Part\s+[0-9IVX]+)/i;
+      const TOC_RE = /^(?:目\s*次|Contents|Table\s+of\s+Contents)$/i;
+      const COLOPHON_RE = /(?:奥\s*付|発\s*行\s*日|初\s*版\s*発\s*行|発\s*行\s*所)/;
+      const STORAGE_KEY = 'latex_book_splitter_gh_v1';
+
+      const state = {
+        fileName: '',
+        pdfBytes: null,
+        pdfJsDoc: null,
+        totalPages: 0,
+        isSample: false,
+        chapters: [],
+        outlineFmt: 'markdown', // 'markdown' | 'html' | 'tree' | 'json'
+        ghMode: 'pr', // 'pr' | 'push'
+        ghUser: '',
+        viewerOpen: true,
+        viewerPage: 1,
+        viewerChapterId: null,
+        viewerRenderTask: null
+      };
+
+      let nextRowId = 1;
+
+      const el = {
+        dropzone: document.getElementById('dropzone'),
+        pdfInput: document.getElementById('pdfInput'),
+        loadedFileBadge: document.getElementById('loadedFileBadge'),
+        prefixInput: document.getElementById('prefixInput'),
+        levelSelect: document.getElementById('levelSelect'),
+        tailSelect: document.getElementById('tailSelect'),
+        trimBlankCheck: document.getElementById('trimBlankCheck'),
+        includeTocCheck: document.getElementById('includeTocCheck'),
+        jpNameCheck: document.getElementById('jpNameCheck'),
+        reparseBtn: document.getElementById('reparseBtn'),
+        loadSampleBtn: document.getElementById('loadSampleBtn'),
+        addRowBtn: document.getElementById('addRowBtn'),
+        exportZipBtn: document.getElementById('exportZipBtn'),
+        statusBar: document.getElementById('statusBar'),
+        statusText: document.getElementById('statusText'),
+        progressTrack: document.getElementById('progressTrack'),
+        progressFill: document.getElementById('progressFill'),
+        summaryStrip: document.getElementById('summaryStrip'),
+        chapterTbody: document.getElementById('chapterTbody'),
+        toast: document.getElementById('toast'),
+        toggleViewerBtn: document.getElementById('toggleViewerBtn'),
+        viewerPanel: document.getElementById('viewerPanel'),
+        viewerPrevBtn: document.getElementById('viewerPrevBtn'),
+        viewerNextBtn: document.getElementById('viewerNextBtn'),
+        viewerPageInput: document.getElementById('viewerPageInput'),
+        viewerTotalLabel: document.getElementById('viewerTotalLabel'),
+        viewerZoomSelect: document.getElementById('viewerZoomSelect'),
+        viewerJumpStartBtn: document.getElementById('viewerJumpStartBtn'),
+        viewerJumpEndBtn: document.getElementById('viewerJumpEndBtn'),
+        viewerChapterSelect: document.getElementById('viewerChapterSelect'),
+        viewerSetStartBtn: document.getElementById('viewerSetStartBtn'),
+        viewerSetEndBtn: document.getElementById('viewerSetEndBtn'),
+        viewerAddChapterBtn: document.getElementById('viewerAddChapterBtn'),
+        viewerStage: document.getElementById('viewerStage'),
+        viewerEmpty: document.getElementById('viewerEmpty'),
+        viewerCanvas: document.getElementById('viewerCanvas'),
+        // Outline elements
+        outlineFmtBtns: Array.from(document.querySelectorAll('[data-outline-fmt]')),
+        outlineIncludeLinksCheck: document.getElementById('outlineIncludeLinksCheck'),
+        outlineIncludePagesCheck: document.getElementById('outlineIncludePagesCheck'),
+        outlineIncludeSectionsCheck: document.getElementById('outlineIncludeSectionsCheck'),
+        outlineBaseUrlInput: document.getElementById('outlineBaseUrlInput'),
+        outlinePreviewArea: document.getElementById('outlinePreviewArea'),
+        copyOutlineBtn: document.getElementById('copyOutlineBtn'),
+        copyManifestBtn: document.getElementById('copyManifestBtn'),
+        // GitHub elements
+        ghConnPill: document.getElementById('ghConnPill'),
+        ghConnText: document.getElementById('ghConnText'),
+        ghModePrBtn: document.getElementById('ghModePrBtn'),
+        ghModePushBtn: document.getElementById('ghModePushBtn'),
+        ghTokenInput: document.getElementById('ghTokenInput'),
+        ghToggleTokenBtn: document.getElementById('ghToggleTokenBtn'),
+        ghRepoInput: document.getElementById('ghRepoInput'),
+        ghRepoDatalist: document.getElementById('ghRepoDatalist'),
+        ghVerifyBtn: document.getElementById('ghVerifyBtn'),
+        ghRememberCheck: document.getElementById('ghRememberCheck'),
+        ghForgetBtn: document.getElementById('ghForgetBtn'),
+        ghBaseBranchSelect: document.getElementById('ghBaseBranchSelect'),
+        ghFetchBranchesBtn: document.getElementById('ghFetchBranchesBtn'),
+        ghHeadBranchField: document.getElementById('ghHeadBranchField'),
+        ghHeadBranchInput: document.getElementById('ghHeadBranchInput'),
+        ghGenBranchBtn: document.getElementById('ghGenBranchBtn'),
+        ghChaptersDirInput: document.getElementById('ghChaptersDirInput'),
+        ghFullPdfDirInput: document.getElementById('ghFullPdfDirInput'),
+        ghSubfolderByPrefixCheck: document.getElementById('ghSubfolderByPrefixCheck'),
+        ghIncludeFullCheck: document.getElementById('ghIncludeFullCheck'),
+        ghIncludeManifestCheck: document.getElementById('ghIncludeManifestCheck'),
+        ghMirrorCheck: document.getElementById('ghMirrorCheck'),
+        ghDraftWrap: document.getElementById('ghDraftWrap'),
+        ghDraftCheck: document.getElementById('ghDraftCheck'),
+        ghPathPreview: document.getElementById('ghPathPreview'),
+        ghCommitMsgInput: document.getElementById('ghCommitMsgInput'),
+        ghPrTitleField: document.getElementById('ghPrTitleField'),
+        ghPrTitleInput: document.getElementById('ghPrTitleInput'),
+        ghPrBodyField: document.getElementById('ghPrBodyField'),
+        ghPrBodyInput: document.getElementById('ghPrBodyInput'),
+        ghModeHint: document.getElementById('ghModeHint'),
+        ghSubmitBtn: document.getElementById('ghSubmitBtn'),
+        ghLogBox: document.getElementById('ghLogBox'),
+        ghLogTitle: document.getElementById('ghLogTitle'),
+        ghLogPct: document.getElementById('ghLogPct'),
+        ghProgressFill: document.getElementById('ghProgressFill'),
+        ghLogLines: document.getElementById('ghLogLines'),
+        ghResultBox: document.getElementById('ghResultBox')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('is-shown');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove('is-shown'), 2600);
+      }
+
+      function setStatus(text, type = 'info', progress = null) {
+        el.statusBar.className = 'status-bar is-visible';
+        if (type === 'error') el.statusBar.classList.add('is-error');
+        if (type === 'ok') el.statusBar.classList.add('is-ok');
+        el.statusText.textContent = text;
+        if (progress === null) {
+          el.progressTrack.style.display = 'none';
+        } else {
+          el.progressTrack.style.display = 'block';
+          el.progressFill.style.width = `${Math.max(0, Math.min(100, progress))}%`;
+        }
+      }
+
+      function clearStatus() {
+        el.statusBar.className = 'status-bar';
+        el.progressTrack.style.display = 'none';
+      }
+
+      function cleanTitle(s) {
+        return String(s || '').replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+      }
+
+      function sanitizeName(s, maxLen = 44) {
+        const cleaned = String(s || '')
+          .replace(/[\\/:*?"<>|\s]+/g, '_')
+          .replace(/^_+|_+$/g, '');
+        return cleaned.slice(0, maxLen) || 'chapter';
+      }
+
+      function normalizeDir(dir) {
+        return String(dir || '').trim().replace(/^\/+|\/+$/g, '');
+      }
+
+      function inferPrefix(filename) {
+        const stem = filename.replace(/\.pdf$/i, '');
+        return sanitizeName(stem, 32) || 'book';
+      }
+
+      function getPrefix() {
+        return sanitizeName(el.prefixInput.value.trim(), 32) || 'book';
+      }
+
+      function getChapterFolderPath() {
+        const base = normalizeDir(el.ghChaptersDirInput.value);
+        const prefix = getPrefix();
+        if (el.ghSubfolderByPrefixCheck.checked) {
+          return base ? `${base}/${prefix}` : prefix;
+        }
+        return base;
+      }
+
+      function getFullPdfPath() {
+        const base = normalizeDir(el.ghFullPdfDirInput.value);
+        const fname = `${getPrefix()}.pdf`;
+        return base ? `${base}/${fname}` : fname;
+      }
+
+      function buildChapterFilename(activeIndex, title) {
+        const prefix = getPrefix();
+        const num = String(activeIndex).padStart(2, '0');
+        if (el.jpNameCheck.checked) {
+          return `${prefix}_ch${num}_${sanitizeName(title, 36)}.pdf`;
+        }
+        return `${prefix}_ch${num}.pdf`;
+      }
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function bytesToBase64(bytes) {
+        const chunkSize = 0x8000;
+        const parts = [];
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+        }
+        return btoa(parts.join(''));
+      }
+
+      async function copyTextToClipboard(text, okMsg) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast(okMsg);
+        } catch (_) {
+          showToast('コピーに失敗しました');
+        }
+      }
+
+      // ---------- PDF Page Viewer ----------
+      function syncViewerControls() {
+        const hasPdf = Boolean(state.pdfJsDoc && state.totalPages > 0 && !state.isSample);
+        el.viewerTotalLabel.textContent = `/ ${state.totalPages || 0}`;
+        el.viewerPageInput.max = String(state.totalPages || 1);
+        el.viewerPageInput.value = String(state.viewerPage);
+        el.viewerPageInput.disabled = !hasPdf;
+        el.viewerPrevBtn.disabled = !hasPdf || state.viewerPage <= 1;
+        el.viewerNextBtn.disabled = !hasPdf || state.viewerPage >= state.totalPages;
+
+        // Sync chapter selector
+        const chapters = state.chapters;
+        if (!chapters.length) {
+          el.viewerChapterSelect.innerHTML = '<option value="">（章なし）</option>';
+          el.viewerChapterSelect.disabled = true;
+          state.viewerChapterId = null;
+        } else {
+          if (!chapters.some(c => c.id === state.viewerChapterId)) {
+            state.viewerChapterId = chapters[0].id;
+          }
+          el.viewerChapterSelect.innerHTML = chapters.map((c, idx) =>
+            `<option value="${c.id}"${c.id === state.viewerChapterId ? ' selected' : ''}>${String(idx + 1).padStart(2, '0')}: ${escapeHtml(c.title)} (p.${c.startPage}–${c.endPage})</option>`
+          ).join('');
+          el.viewerChapterSelect.disabled = !hasPdf;
+        }
+
+        const hasTarget = hasPdf && state.viewerChapterId !== null;
+        el.viewerJumpStartBtn.disabled = !hasTarget;
+        el.viewerJumpEndBtn.disabled = !hasTarget;
+        el.viewerSetStartBtn.disabled = !hasTarget;
+        el.viewerSetEndBtn.disabled = !hasTarget;
+        el.viewerAddChapterBtn.disabled = !hasPdf;
+      }
+
+      async function renderViewerPage(pageNum) {
+        if (!state.pdfJsDoc || state.isSample) {
+          el.viewerCanvas.style.display = 'none';
+          el.viewerEmpty.style.display = 'block';
+          el.viewerEmpty.textContent = state.isSample
+            ? 'サンプル表示中です．実際のPDFを読み込むと，ここに各ページがプレビュー表示されます．'
+            : 'PDFを読み込むと，ここにページプレビューが表示されます．各章の「表示」ボタンから開始・終了ページを直接確認できます．';
+          syncViewerControls();
+          return;
+        }
+
+        const clamped = Math.max(1, Math.min(state.totalPages, Number(pageNum) || 1));
+        state.viewerPage = clamped;
+        syncViewerControls();
+
+        try {
+          if (state.viewerRenderTask && typeof state.viewerRenderTask.cancel === 'function') {
+            try { state.viewerRenderTask.cancel(); } catch (_) {}
+          }
+          const page = await state.pdfJsDoc.getPage(clamped);
+          const baseViewport = page.getViewport({ scale: 1 });
+          const zoomMode = el.viewerZoomSelect.value;
+          let cssScale = 1.0;
+          if (zoomMode === 'fit') {
+            const availW = Math.max(260, (el.viewerStage.clientWidth || 640) - 36);
+            cssScale = Math.min(1.8, availW / baseViewport.width);
+          } else {
+            cssScale = parseFloat(zoomMode) || 1.0;
+          }
+
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const viewport = page.getViewport({ scale: cssScale * dpr });
+          const canvas = el.viewerCanvas;
+          const ctx = canvas.getContext('2d');
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          canvas.style.width = `${Math.floor(viewport.width / dpr)}px`;
+          canvas.style.height = `${Math.floor(viewport.height / dpr)}px`;
+
+          el.viewerEmpty.style.display = 'none';
+          canvas.style.display = 'block';
+
+          const task = page.render({ canvasContext: ctx, viewport });
+          state.viewerRenderTask = task;
+          await task.promise;
+        } catch (err) {
+          if (err && err.name === 'RenderingCancelledException') return;
+        }
+      }
+
+      function previewChapter(chapterId, which = 'start') {
+        const ch = state.chapters.find(c => c.id === chapterId);
+        if (!ch) return;
+        state.viewerChapterId = ch.id;
+        if (!state.viewerOpen) {
+          state.viewerOpen = true;
+          el.viewerPanel.style.display = '';
+          el.toggleViewerBtn.textContent = 'PDFビューアを隠す';
+        }
+        const targetPage = which === 'end' ? ch.endPage : ch.startPage;
+        renderTable();
+        renderViewerPage(targetPage);
+        el.viewerPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      // ---------- Outline Formatter ----------
+      function buildOutlineText(fmt) {
+        const active = state.chapters.filter(c => c.enabled);
+        if (!active.length) return '';
+
+        const withLinks = el.outlineIncludeLinksCheck.checked;
+        const withPages = el.outlineIncludePagesCheck.checked;
+        const withSections = el.outlineIncludeSectionsCheck.checked;
+        const baseUrl = normalizeDir(el.outlineBaseUrlInput.value);
+
+        const makeLink = fname => (baseUrl ? `${baseUrl}/${fname}` : fname);
+
+        if (fmt === 'json') {
+          return JSON.stringify(buildManifestObject(), null, 2);
+        }
+
+        if (fmt === 'markdown') {
+          const lines = [];
+          let lastPart = null;
+          active.forEach((ch, idx) => {
+            const num = idx + 1;
+            const fname = buildChapterFilename(num, ch.title);
+            if (ch.part && ch.part !== lastPart) {
+              if (lines.length) lines.push('');
+              lines.push(`### ${ch.part}`);
+              lastPart = ch.part;
+            }
+            const label = withLinks ? `[${ch.title}](${makeLink(fname)})` : ch.title;
+            const pages = withPages ? `（p.${ch.startPage}–${ch.endPage}）` : '';
+            lines.push(`- ${label}${pages}`);
+            if (withSections && ch.sections && ch.sections.length) {
+              for (const sec of ch.sections) {
+                lines.push(`  - ${sec}`);
+              }
+            }
+          });
+          return lines.join('\n');
+        }
+
+        if (fmt === 'html') {
+          const rows = [];
+          let lastPart = null;
+          active.forEach((ch, idx) => {
+            const num = String(idx + 1).padStart(2, '0');
+            const fname = buildChapterFilename(idx + 1, ch.title);
+            if (ch.part && ch.part !== lastPart) {
+              rows.push(`    <tr class="part-row"><td colspan="3">${escapeHtml(ch.part)}</td></tr>`);
+              lastPart = ch.part;
+            }
+            const cellTitle = withLinks
+              ? `<a href="${escapeHtml(makeLink(fname))}">${escapeHtml(ch.title)}</a>`
+              : escapeHtml(ch.title);
+            const pageCount = Math.max(0, ch.endPage - ch.startPage + 1);
+            const pageCell = withPages ? `p.${ch.startPage}–${ch.endPage}（${pageCount}p）` : '';
+            rows.push(`    <tr><td>${num}</td><td>${cellTitle}</td><td>${escapeHtml(pageCell)}</td></tr>`);
+          });
+          return [
+            '<table>',
+            '  <thead>',
+            '    <tr><th>番号</th><th>章タイトル</th><th>ページ</th></tr>',
+            '  </thead>',
+            '  <tbody>',
+            ...rows,
+            '  </tbody>',
+            '</table>'
+          ].join('\n');
+        }
+
+        // 'tree' (plain text hierarchical outline)
+        const lines = [];
+        let lastPart = null;
+        active.forEach(ch => {
+          if (ch.part && ch.part !== lastPart) {
+            if (lines.length) lines.push('');
+            lines.push(ch.part);
+            lastPart = ch.part;
+          }
+          const indent = ch.part ? '  ' : '';
+          const pages = withPages ? `  [p.${ch.startPage}–${ch.endPage}]` : '';
+          lines.push(`${indent}${ch.title}${pages}`);
+          if (withSections && ch.sections && ch.sections.length) {
+            for (const sec of ch.sections) {
+              lines.push(`${indent}  - ${sec}`);
+            }
+          }
+        });
+        return lines.join('\n');
+      }
+
+      function renderOutlinePreview() {
+        const activeCount = state.chapters.filter(c => c.enabled).length;
+        el.copyOutlineBtn.disabled = activeCount === 0;
+        el.copyManifestBtn.disabled = activeCount === 0;
+        el.outlinePreviewArea.value = buildOutlineText(state.outlineFmt);
+      }
+
+      // ---------- GitHub Persistence & UI ----------
+      function saveGhPrefs() {
+        try {
+          if (!el.ghRememberCheck.checked) {
+            localStorage.removeItem(STORAGE_KEY);
+            return;
+          }
+          const payload = {
+            token: el.ghTokenInput.value.trim(),
+            repo: el.ghRepoInput.value.trim(),
+            baseBranch: el.ghBaseBranchSelect.value || 'main',
+            chaptersDir: el.ghChaptersDirInput.value.trim(),
+            fullPdfDir: el.ghFullPdfDirInput.value.trim(),
+            subfolderByPrefix: el.ghSubfolderByPrefixCheck.checked
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      function loadGhPrefs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (data.token) el.ghTokenInput.value = data.token;
+          if (data.repo) el.ghRepoInput.value = data.repo;
+          if (typeof data.chaptersDir === 'string') el.ghChaptersDirInput.value = data.chaptersDir;
+          if (typeof data.fullPdfDir === 'string') el.ghFullPdfDirInput.value = data.fullPdfDir;
+          if (typeof data.subfolderByPrefix === 'boolean') el.ghSubfolderByPrefixCheck.checked = data.subfolderByPrefix;
+          if (data.baseBranch) {
+            setBranchOptions([data.baseBranch], data.baseBranch);
+          }
+        } catch (_) {}
+      }
+
+      function setBranchOptions(branches, selected) {
+        const list = branches && branches.length ? branches : ['main'];
+        el.ghBaseBranchSelect.innerHTML = list
+          .map(b => `<option value="${escapeHtml(b)}"${b === selected ? ' selected' : ''}>${escapeHtml(b)}</option>`)
+          .join('');
+      }
+
+      function generateBranchName() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+        el.ghHeadBranchInput.value = `pdf-split/${getPrefix()}-${stamp}`;
+      }
+
+      function updateGhDefaults() {
+        const prefix = getPrefix();
+        if (!el.ghCommitMsgInput.dataset.touched) {
+          el.ghCommitMsgInput.value = `Update ${prefix} split PDFs`;
+        }
+        if (!el.ghPrTitleInput.dataset.touched) {
+          el.ghPrTitleInput.value = `${prefix} の章別PDFを更新`;
+        }
+        if (!el.outlineBaseUrlInput.dataset.touched) {
+          const folder = getChapterFolderPath();
+          el.outlineBaseUrlInput.value = folder || prefix;
+        }
+        if (!el.ghHeadBranchInput.value.trim()) {
+          generateBranchName();
+        }
+        updateGhPathPreview();
+      }
+
+      function updateGhPathPreview() {
+        const prefix = getPrefix();
+        const chapFolder = getChapterFolderPath();
+        const fullPath = getFullPdfPath();
+        const activeCount = state.chapters.filter(c => c.enabled).length;
+        const chapPrefix = chapFolder ? `${chapFolder}/` : '';
+        const lines = [];
+        lines.push(`章別PDF (${activeCount}件): ${chapPrefix}${prefix}_ch01.pdf …`);
+        if (el.ghIncludeManifestCheck.checked) {
+          lines.push(`目次JSON (1件): ${chapPrefix}manifest.json`);
+        }
+        if (el.ghIncludeFullCheck.checked) {
+          lines.push(`フル版PDF (1件): ${fullPath}`);
+        }
+        el.ghPathPreview.textContent = lines.join('\n');
+        updateGhSubmitButton();
+      }
+
+      function updateGhModeUI() {
+        const isPr = state.ghMode === 'pr';
+        el.ghModePrBtn.classList.toggle('is-active', isPr);
+        el.ghModePushBtn.classList.toggle('is-active', !isPr);
+        el.ghHeadBranchField.style.display = isPr ? '' : 'none';
+        el.ghPrTitleField.style.display = isPr ? '' : 'none';
+        el.ghPrBodyField.style.display = isPr ? '' : 'none';
+        el.ghDraftWrap.style.display = isPr ? '' : 'none';
+        el.ghModeHint.textContent = isPr
+          ? '新しいブランチに1コミットでアップロードし，Pull Requestを作成します．'
+          : `注意：ベースブランチ（${el.ghBaseBranchSelect.value || 'main'}）へ直接1コミットでPushします．`;
+        el.ghSubmitBtn.textContent = isPr ? '切り出してGitHubへPRを作成' : '切り出してGitHubへ直接Push';
+      }
+
+      function updateGhSubmitButton() {
+        const activeCount = state.chapters.filter(c => c.enabled).length;
+        const hasPdf = Boolean(state.pdfBytes && !state.isSample && activeCount > 0);
+        const hasCreds = Boolean(el.ghTokenInput.value.trim() && el.ghRepoInput.value.trim().includes('/'));
+        el.ghSubmitBtn.disabled = !(hasPdf && hasCreds);
+      }
+
+      async function ghApi(endpoint, options = {}) {
+        const token = el.ghTokenInput.value.trim();
+        if (!token) throw new Error('Personal Access Token（PAT）を入力してください．');
+        const res = await fetch(`https://api.github.com${endpoint}`, {
+          ...options,
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${token}`,
+            'X-GitHub-Api-Version': '2022-11-28',
+            ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+            ...(options.headers || {})
+          }
+        });
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (_) {}
+        if (!res.ok) {
+          const msg = (data && data.message) ? data.message : `HTTP ${res.status}`;
+          throw new Error(`GitHub APIエラー (${res.status}): ${msg}`);
+        }
+        return data;
+      }
+
+      function parseRepoInput() {
+        const raw = el.ghRepoInput.value.trim()
+          .replace(/^https?:\/\/github\.com\//i, '')
+          .replace(/\.git$/i, '')
+          .replace(/^\/+|\/+$/g, '');
+        const parts = raw.split('/');
+        if (parts.length !== 2 || !parts[0] || !parts[1]) {
+          throw new Error('リポジトリは owner/repo の形式で入力してください．');
+        }
+        return { owner: parts[0], repo: parts[1], full: `${parts[0]}/${parts[1]}` };
+      }
+
+      async function verifyGitHubAndLoadRepos() {
+        el.ghVerifyBtn.disabled = true;
+        try {
+          const user = await ghApi('/user');
+          state.ghUser = user.login || '';
+          el.ghConnPill.classList.add('is-connected');
+          el.ghConnText.textContent = `@${state.ghUser}`;
+
+          const repos = await ghApi('/user/repos?per_page=100&sort=updated');
+          el.ghRepoDatalist.innerHTML = (repos || [])
+            .map(r => `<option value="${escapeHtml(r.full_name)}"></option>`)
+            .join('');
+
+          if (!el.ghRepoInput.value.trim() && repos && repos.length) {
+            el.ghRepoInput.value = repos[0].full_name;
+          }
+          saveGhPrefs();
+          if (el.ghRepoInput.value.trim().includes('/')) {
+            await fetchBranches(true);
+          }
+          updateGhSubmitButton();
+          showToast(`GitHub認証完了（@${state.ghUser}）`);
+        } catch (err) {
+          el.ghConnPill.classList.remove('is-connected');
+          el.ghConnText.textContent = '認証失敗';
+          showToast(err.message || 'GitHub認証に失敗しました');
+        } finally {
+          el.ghVerifyBtn.disabled = false;
+        }
+      }
+
+      async function fetchBranches(silent = false) {
+        el.ghFetchBranchesBtn.disabled = true;
+        try {
+          const { owner, repo } = parseRepoInput();
+          const repoInfo = await ghApi(`/repos/${owner}/${repo}`);
+          const branches = await ghApi(`/repos/${owner}/${repo}/branches?per_page=100`);
+          const names = (branches || []).map(b => b.name);
+          const def = repoInfo && repoInfo.default_branch ? repoInfo.default_branch : (names[0] || 'main');
+          setBranchOptions(names, def);
+          updateGhModeUI();
+          saveGhPrefs();
+          if (!silent) showToast(`ブランチを${names.length}件取得しました`);
+        } catch (err) {
+          if (!silent) showToast(err.message || 'ブランチ取得に失敗しました');
+        } finally {
+          el.ghFetchBranchesBtn.disabled = false;
+        }
+      }
+
+      function appendGhLog(msg, pct = null) {
+        el.ghLogBox.classList.add('is-visible');
+        const line = document.createElement('div');
+        line.textContent = `> ${msg}`;
+        el.ghLogLines.appendChild(line);
+        el.ghLogLines.scrollTop = el.ghLogLines.scrollHeight;
+        if (pct !== null) {
+          const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+          el.ghLogPct.textContent = `${clamped}%`;
+          el.ghProgressFill.style.width = `${clamped}%`;
+        }
+      }
+
+      async function submitToGitHub() {
+        if (!state.pdfBytes || state.isSample) return;
+        const active = state.chapters.filter(c => c.enabled);
+        if (!active.length) return;
+        for (const ch of active) {
+          if (ch.startPage < 1 || ch.endPage > state.totalPages || ch.startPage > ch.endPage) {
+            showToast(`「${ch.title}」のページ範囲が不正です．`);
+            return;
+          }
+        }
+
+        let repoObj;
+        try {
+          repoObj = parseRepoInput();
+        } catch (err) {
+          showToast(err.message);
+          return;
+        }
+
+        const baseBranch = el.ghBaseBranchSelect.value || 'main';
+        const isPr = state.ghMode === 'pr';
+        const headBranch = el.ghHeadBranchInput.value.trim() || `pdf-split/${getPrefix()}-${Date.now()}`;
+        const commitMsg = el.ghCommitMsgInput.value.trim() || `Update ${getPrefix()} PDFs`;
+        const prTitle = el.ghPrTitleInput.value.trim() || commitMsg;
+
+        el.ghSubmitBtn.disabled = true;
+        el.ghLogLines.innerHTML = '';
+        el.ghResultBox.classList.remove('is-visible');
+        el.ghLogTitle.textContent = isPr ? 'GitHubへPRを作成中…' : `GitHub (${baseBranch}) へ直接Push中…`;
+
+        try {
+          saveGhPrefs();
+          const chapFolderPath = getChapterFolderPath();
+          const chapPrefix = chapFolderPath ? `${chapFolderPath}/` : '';
+          const fullPdfPath = getFullPdfPath();
+
+          appendGhLog('PDFを読み込み，各章を切り出しています…', 5);
+          const srcDoc = await window.PDFLib.PDFDocument.load(state.pdfBytes);
+          const filesToUpload = [];
+          const sizeMap = {};
+
+          for (let i = 0; i < active.length; i++) {
+            const ch = active[i];
+            const fname = buildChapterFilename(i + 1, ch.title);
+            const bytes = await sliceChapterBytes(srcDoc, ch.startPage, ch.endPage, ch.title);
+            sizeMap[fname] = bytes.byteLength;
+            filesToUpload.push({
+              path: `${chapPrefix}${fname}`,
+              content: bytesToBase64(bytes),
+              encoding: 'base64'
+            });
+            appendGhLog(`切り出し完了 (${i + 1}/${active.length}): ${fname}`, 5 + ((i + 1) / active.length) * 25);
+            await new Promise(r => setTimeout(r, 0));
+          }
+
+          if (el.ghIncludeManifestCheck.checked) {
+            const manifestObj = buildManifestObject(sizeMap);
+            filesToUpload.push({
+              path: `${chapPrefix}manifest.json`,
+              content: JSON.stringify(manifestObj, null, 2) + '\n',
+              encoding: 'utf-8'
+            });
+          }
+
+          if (el.ghIncludeFullCheck.checked) {
+            filesToUpload.push({
+              path: fullPdfPath,
+              content: bytesToBase64(state.pdfBytes),
+              encoding: 'base64'
+            });
+            appendGhLog(`フル版PDFを同梱: ${fullPdfPath}`, 33);
+          }
+
+          appendGhLog(`ベースブランチ ${baseBranch} の最新コミットを取得中…`, 36);
+          const refData = await ghApi(`/repos/${repoObj.owner}/${repoObj.repo}/git/ref/heads/${encodeURIComponent(baseBranch)}`);
+          const baseCommitSha = refData.object.sha;
+          const baseCommit = await ghApi(`/repos/${repoObj.owner}/${repoObj.repo}/git/commits/${baseCommitSha}`);
+          const baseTreeSha = baseCommit.tree.sha;
+
+          const treeItems = [];
+          if (el.ghMirrorCheck.checked && chapFolderPath) {
+            appendGhLog(`既存ファイルを検査中（ミラー同期）: ${chapPrefix}`, 40);
+            const fullTree = await ghApi(`/repos/${repoObj.owner}/${repoObj.repo}/git/trees/${baseTreeSha}?recursive=1`);
+            const uploadSet = new Set(filesToUpload.map(f => f.path));
+            for (const entry of (fullTree.tree || [])) {
+              if (entry.type === 'blob' && entry.path.startsWith(chapPrefix) && !uploadSet.has(entry.path)) {
+                treeItems.push({ path: entry.path, mode: '100644', type: 'blob', sha: null });
+                appendGhLog(`旧ファイルを削除対象に追加: ${entry.path}`);
+              }
+            }
+          }
+
+          for (let i = 0; i < filesToUpload.length; i++) {
+            const f = filesToUpload[i];
+            const blob = await ghApi(`/repos/${repoObj.owner}/${repoObj.repo}/git/blobs`, {
+              method: 'POST',
+              body: JSON.stringify({ content: f.content, encoding: f.encoding })
+            });
+            treeItems.push({
+              path: f.path,
+              mode: '100644',
+              type: 'blob',
+              sha: blob.sha
+            });
+            const pct = 42 + ((i + 1) / filesToUpload.length) * 40;
+            appendGhLog(`Blob送信 (${i + 1}/${filesToUpload.length}): ${f.path}`, pct);
+          }
+
+          appendGhLog('新しいGitツリーを作成中…', 85);
+          const newTree = await ghApi(`/repos/${repoObj.owner}/${repoObj.repo}/git/trees`, {
+            method: 'POST',
+            body: JSON.stringify({ base_tree: baseTreeSha, tree: treeItems })
+          });
+
+          appendGhLog('原子コミットを作成中…', 90);
+          const newCommit = await ghApi(`/repos/${repoObj.owner}/${repoObj.repo}/git/commits`, {
+            method: 'POST',
+            body: JSON.stringify({
+              message: commitMsg,
+              tree: newTree.sha,
+              parents: [baseCommitSha]
+            })
+          });
+
+          if (isPr) {
+            appendGhLog(`ブランチ ${headBranch} を作成中…`, 94);
+            await ghApi(`/repos/${repoObj.owner}/${repoObj.repo}/git/refs`, {
+              method: 'POST',
+              body: JSON.stringify({ ref: `refs/heads/${headBranch}`, sha: newCommit.sha })
+            });
+
+            const autoBody = [
+              `LaTeX Book PDF Splitter から自動送信しました．`,
+              '',
+              `- 元PDF: \`${state.fileName}\`（全${state.totalPages}ページ）`,
+              `- 章別PDF: ${active.length}件（\`${chapPrefix || './'}\`）`,
+              el.ghIncludeFullCheck.checked ? `- フル版PDF: \`${fullPdfPath}\`` : '',
+              el.ghIncludeManifestCheck.checked ? `- \`${chapPrefix}manifest.json\` を同時更新` : '',
+              '',
+              '## アウトライン',
+              buildOutlineText('markdown')
+            ].filter(Boolean).join('\n');
+
+            appendGhLog('Pull Requestを作成中…', 97);
+            const pr = await ghApi(`/repos/${repoObj.owner}/${repoObj.repo}/pulls`, {
+              method: 'POST',
+              body: JSON.stringify({
+                title: prTitle,
+                head: headBranch,
+                base: baseBranch,
+                body: el.ghPrBodyInput.value.trim() || autoBody,
+                draft: el.ghDraftCheck.checked
+              })
+            });
+
+            appendGhLog(`完了！ PR #${pr.number} を作成しました．`, 100);
+            el.ghLogTitle.textContent = '送信完了';
+            el.ghResultBox.innerHTML =
+              `<strong>Pull Request #${pr.number} を作成しました！</strong><br>` +
+              `<a href="${escapeHtml(pr.html_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(pr.html_url)}</a>`;
+            el.ghResultBox.classList.add('is-visible');
+            generateBranchName();
+            showToast(`PR #${pr.number} を作成しました`);
+          } else {
+            appendGhLog(`ブランチ ${baseBranch} を更新中…`, 96);
+            await ghApi(`/repos/${repoObj.owner}/${repoObj.repo}/git/refs/heads/${encodeURIComponent(baseBranch)}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ sha: newCommit.sha, force: false })
+            });
+
+            const commitUrl = `https://github.com/${repoObj.owner}/${repoObj.repo}/commit/${newCommit.sha}`;
+            appendGhLog(`完了！ ${baseBranch} へ直接Pushしました．`, 100);
+            el.ghLogTitle.textContent = 'Push完了';
+            el.ghResultBox.innerHTML =
+              `<strong>${escapeHtml(baseBranch)} へ直接Pushしました！</strong><br>` +
+              `<a href="${escapeHtml(commitUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(commitUrl)}</a>`;
+            el.ghResultBox.classList.add('is-visible');
+            showToast(`${baseBranch} へ直接Pushしました`);
+          }
+        } catch (err) {
+          el.ghLogTitle.textContent = 'エラーで中断しました';
+          appendGhLog(`エラー: ${err && err.message ? err.message : err}`);
+          showToast(err && err.message ? err.message : 'GitHub送信に失敗しました');
+        } finally {
+          updateGhSubmitButton();
+        }
+      }
+
+      // ---------- PDF Outline Parsing & Slicing ----------
+      async function resolveDestPage(pdfDoc, dest) {
+        if (!dest) return -1;
+        let explicit = dest;
+        if (typeof dest === 'string') {
+          explicit = await pdfDoc.getDestination(dest);
+        }
+        if (!Array.isArray(explicit) || !explicit[0]) return -1;
+        const ref = explicit[0];
+        if (typeof ref === 'number') return ref;
+        try {
+          return await pdfDoc.getPageIndex(ref);
+        } catch (_) {
+          return -1;
+        }
+      }
+
+      async function parseOutlineTree(pdfDoc, items, depth = 0) {
+        const nodes = [];
+        for (const item of items || []) {
+          const pageIdx = await resolveDestPage(pdfDoc, item.dest);
+          const children = item.items && item.items.length
+            ? await parseOutlineTree(pdfDoc, item.items, depth + 1)
+            : [];
+          if (pageIdx >= 0) {
+            nodes.push({
+              title: cleanTitle(item.title),
+              page: pageIdx,
+              depth,
+              children
+            });
+          } else if (children.length) {
+            nodes.push(...children);
+          }
+        }
+        return nodes;
+      }
+
+      function isPartNode(node, mode) {
+        if (mode === '0') return false;
+        if (mode === '1') return node.children.length > 0;
+        if (PART_RE.test(node.title)) return true;
+        if (node.children.length > 0 && node.children.some(c => c.children.length > 0)) return true;
+        return false;
+      }
+
+      async function getPageText(pdfDoc, pageIdx0) {
+        const page = await pdfDoc.getPage(pageIdx0 + 1);
+        const content = await page.getTextContent();
+        return content.items.map(it => it.str || '').join('').trim();
+      }
+
+      async function isBlankPage(pdfDoc, pageIdx0) {
+        const page = await pdfDoc.getPage(pageIdx0 + 1);
+        const content = await page.getTextContent();
+        const text = content.items.map(it => it.str || '').join('').trim();
+        if (text.length > 0) return false;
+        const ops = await page.getOperatorList();
+        return ops.fnArray.length < 18;
+      }
+
+      async function detectTailExclude(pdfDoc, mode, lastChapterStart0) {
+        const total = pdfDoc.numPages;
+        if (mode !== 'auto') {
+          return Math.max(0, Math.min(parseInt(mode, 10) || 0, total));
+        }
+        let excluded = 0;
+        if (total - 1 > lastChapterStart0) {
+          excluded = 1;
+          for (const offset of [2, 3]) {
+            const idx = total - offset;
+            if (idx <= lastChapterStart0) break;
+            const txt = await getPageText(pdfDoc, idx);
+            if (txt && COLOPHON_RE.test(txt) && txt.length < 600) {
+              excluded = offset;
+            } else {
+              break;
+            }
+          }
+        }
+        return excluded;
+      }
+
+      function applyManualFallback(total, message) {
+        const firstRow = {
+          id: nextRowId++,
+          enabled: true,
+          title: '第1章',
+          part: null,
+          startPage: 1,
+          endPage: Math.max(1, total),
+          sections: []
+        };
+        state.chapters = [firstRow];
+        state.viewerChapterId = firstRow.id;
+        setStatus(message, 'info');
+        updateGhDefaults();
+        renderTable();
+        renderViewerPage(1);
+      }
+
+      async function analyzeLoadedPdf() {
+        const total = state.totalPages || (state.pdfJsDoc ? state.pdfJsDoc.numPages : 0);
+        if (!total) return;
+        if (!state.pdfJsDoc) {
+          applyManualFallback(
+            total,
+            `PDFを追加しました（全${total}ページ）．プレビュー非対応のため，「＋ 章を手動追加」でページ範囲を指定して分割・PR／Pushできます．`
+          );
+          return;
+        }
+
+        const pdfDoc = state.pdfJsDoc;
+        setStatus('しおりとページ境界を解析しています…', 'info', 25);
+
+        let rawOutline = null;
+        let outlineFailed = false;
+        try {
+          rawOutline = await pdfDoc.getOutline();
+        } catch (_) {
+          outlineFailed = true;
+        }
+
+        if (!rawOutline || rawOutline.length === 0) {
+          const reason = outlineFailed
+            ? 'しおり（Outline）の読み込みに失敗しましたが，PDFは正常に追加されました．'
+            : 'このPDFにはしおり（Outline）がありませんが，PDFは正常に追加されました．';
+          applyManualFallback(
+            total,
+            `${reason}PDFビューアを見ながら「＋ このページから章を追加」や「＋ 章を手動追加」で分割範囲を設定できます．`
+          );
+          return;
+        }
+
+        let tree = [];
+        try {
+          tree = await parseOutlineTree(pdfDoc, rawOutline, 0);
+        } catch (_) {
+          tree = [];
+        }
+
+        if (!tree.length) {
+          applyManualFallback(
+            total,
+            'しおり（Outline）のページ先を解決できませんでしたが，PDFは正常に追加されました．PDFビューアから手動で章・ファイルを追加できます．'
+          );
+          return;
+        }
+
+        const mode = el.levelSelect.value;
+        const includeToc = el.includeTocCheck.checked;
+        const trimBlank = el.trimBlankCheck.checked;
+
+        const events = [];
+        for (const node of tree) {
+          if (isPartNode(node, mode)) {
+            events.push({ page: node.page, kind: 'boundary', title: node.title, part: null, sections: [] });
+            for (const ch of node.children) {
+              events.push({
+                page: ch.page,
+                kind: 'chapter',
+                title: ch.title,
+                part: node.title,
+                sections: ch.children.map(s => s.title)
+              });
+            }
+          } else {
+            if (!includeToc && TOC_RE.test(node.title)) {
+              events.push({ page: node.page, kind: 'boundary', title: node.title, part: null, sections: [] });
+              continue;
+            }
+            events.push({
+              page: node.page,
+              kind: 'chapter',
+              title: node.title,
+              part: null,
+              sections: node.children.map(s => s.title)
+            });
+          }
+        }
+
+        events.sort((a, b) => (a.page - b.page) || ((a.kind === 'boundary' ? 0 : 1) - (b.kind === 'boundary' ? 0 : 1)));
+
+        const chapStarts = events.filter(e => e.kind === 'chapter').map(e => e.page);
+        if (chapStarts.length === 0) {
+          applyManualFallback(
+            total,
+            'しおりから章を自動検出できませんでしたが，PDFは正常に追加されました．「章のしおり階層」を変えて再解析するか，手動で章・ファイルを追加できます．'
+          );
+          return;
+        }
+
+        let tailCut = 0;
+        try {
+          tailCut = await detectTailExclude(pdfDoc, el.tailSelect.value, Math.max(...chapStarts));
+        } catch (_) {
+          tailCut = 0;
+        }
+        const contentEnd0 = total - tailCut;
+
+        const detected = [];
+        for (let i = 0; i < events.length; i++) {
+          const ev = events[i];
+          if (ev.kind !== 'chapter' || ev.page >= contentEnd0) continue;
+          let end0 = contentEnd0;
+          for (let j = i + 1; j < events.length; j++) {
+            if (events[j].page > ev.page) {
+              end0 = Math.min(events[j].page, contentEnd0);
+              break;
+            }
+          }
+          if (trimBlank) {
+            while (end0 - 1 > ev.page) {
+              let blank = false;
+              try {
+                blank = await isBlankPage(pdfDoc, end0 - 1);
+              } catch (_) {
+                blank = false;
+              }
+              if (!blank) break;
+              end0 -= 1;
+            }
+          }
+          if (end0 <= ev.page) continue;
+          detected.push({
+            id: nextRowId++,
+            enabled: true,
+            title: ev.title,
+            part: ev.part,
+            startPage: ev.page + 1,
+            endPage: end0,
+            sections: ev.sections
+          });
+        }
+
+        if (!detected.length) {
+          applyManualFallback(
+            total,
+            '有効な章範囲を自動検出できませんでしたが，PDFは正常に追加されました．PDFビューアを見ながら手動で章・ファイルを追加できます．'
+          );
+          return;
+        }
+
+        state.chapters = detected;
+        setStatus(
+          `解析完了：全${total}ページから${detected.length}章を検出しました（巻末${tailCut}ページを除外）．アウトラインのコピーやGitHubへのPR／Pushが行えます．`,
+          'ok'
+        );
+        state.viewerChapterId = detected[0].id;
+        updateGhDefaults();
+        renderTable();
+        renderViewerPage(detected[0].startPage);
+      }
+
+      async function handlePdfFile(file) {
+        if (!file) return;
+        if (!window.pdfjsLib || !window.PDFLib || !window.JSZip) {
+          setStatus('PDF処理ライブラリの読み込みに失敗しました．通信環境を確認して再読み込みしてください．', 'error');
+          return;
+        }
+        try {
+          setStatus(`「${file.name}」を読み込んでいます…`, 'info', 10);
+          const buf = await file.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+
+          let pdfDoc = null;
+          let totalPages = 0;
+          try {
+            const loadingTask = window.pdfjsLib.getDocument({ data: bytes.slice() });
+            pdfDoc = await loadingTask.promise;
+            totalPages = pdfDoc.numPages;
+          } catch (_) {
+            const fallbackDoc = await window.PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+            totalPages = fallbackDoc.getPageCount();
+            pdfDoc = null;
+          }
+
+          state.fileName = file.name;
+          state.pdfBytes = bytes;
+          state.pdfJsDoc = pdfDoc;
+          state.totalPages = totalPages;
+          state.isSample = false;
+
+          el.prefixInput.value = inferPrefix(file.name);
+          el.loadedFileBadge.innerHTML =
+            `<span class="file-pill">${escapeHtml(file.name)}（全${totalPages}p）</span>`;
+          el.reparseBtn.disabled = !pdfDoc;
+          el.addRowBtn.disabled = false;
+          generateBranchName();
+          await analyzeLoadedPdf();
+        } catch (err) {
+          setStatus(`PDFの読み込みに失敗しました：${err && err.message ? err.message : err}`, 'error');
+        }
+      }
+
+      function buildManifestObject(sizeMap = {}) {
+        const active = state.chapters.filter(c => c.enabled);
+        return {
+          source_pdf: state.fileName || `${getPrefix()}.pdf`,
+          total_source_pages: state.totalPages,
+          chapters: active.map((c, idx) => {
+            const index = idx + 1;
+            const filename = buildChapterFilename(index, c.title);
+            const pageCount = Math.max(0, c.endPage - c.startPage + 1);
+            return {
+              index,
+              title: c.title,
+              part: c.part || null,
+              filename,
+              start_page: c.startPage,
+              end_page: c.endPage,
+              page_count: pageCount,
+              size_bytes: sizeMap[filename] || 0,
+              sections: c.sections || []
+            };
+          })
+        };
+      }
+
+      function renderTable() {
+        const chapters = state.chapters;
+        const activeCount = chapters.filter(c => c.enabled).length;
+        const canExport = Boolean(state.pdfBytes && activeCount > 0 && !state.isSample);
+
+        el.exportZipBtn.disabled = !canExport;
+        updateGhPathPreview();
+        renderOutlinePreview();
+        syncViewerControls();
+
+        if (!chapters.length) {
+          el.summaryStrip.textContent = '表示できる章がありません．';
+          el.chapterTbody.innerHTML =
+            '<tr><td colspan="8" class="empty-note">章が検出されませんでした．「＋ 章を手動追加」から追加できます．</td></tr>';
+          return;
+        }
+
+        const modeNote = state.isSample ? '【動作プレビュー（サンプル）】 ' : '';
+        const folder = getChapterFolderPath();
+        el.summaryStrip.textContent =
+          `${modeNote}出力対象：${activeCount} / ${chapters.length}章（配置先：${folder ? folder + '/' : './'}）`;
+
+        let activeIdx = 0;
+        el.chapterTbody.innerHTML = chapters.map(ch => {
+          const numLabel = ch.enabled ? String(++activeIdx).padStart(2, '0') : '—';
+          const fname = ch.enabled ? buildChapterFilename(activeIdx, ch.title) : '（出力対象外）';
+          const pageCount = Math.max(0, ch.endPage - ch.startPage + 1);
+          const partHtml = ch.part ? `<div class="part-tag">${escapeHtml(ch.part)}</div>` : '';
+          const dlDisabled = (!state.pdfBytes || state.isSample || !ch.enabled || pageCount <= 0) ? 'disabled' : '';
+          const viewDisabled = (!state.pdfJsDoc || state.isSample) ? 'disabled' : '';
+          const rowClasses = [
+            ch.enabled ? '' : 'is-disabled',
+            ch.id === state.viewerChapterId ? 'is-active-row' : ''
+          ].filter(Boolean).join(' ');
+          return `
+            <tr data-id="${ch.id}" class="${rowClasses}">
+              <td style="text-align:center;">
+                <input type="checkbox" class="row-enable" ${ch.enabled ? 'checked' : ''} aria-label="出力対象">
+              </td>
+              <td style="font-weight:600; color:var(--muted);">${numLabel}</td>
+              <td>
+                <input type="text" class="cell-input row-title" value="${escapeHtml(ch.title)}" aria-label="章タイトル">
+                ${partHtml}
+              </td>
+              <td>
+                <input type="number" class="cell-input num-input row-start" min="1" max="${state.totalPages || 9999}" value="${ch.startPage}" aria-label="開始ページ">
+              </td>
+              <td>
+                <input type="number" class="cell-input num-input row-end" min="1" max="${state.totalPages || 9999}" value="${ch.endPage}" aria-label="終了ページ">
+              </td>
+              <td><span class="page-count-badge">${pageCount}p</span></td>
+              <td><span class="fname-code">${escapeHtml(fname)}</span></td>
+              <td style="text-align:right; white-space:nowrap;">
+                <button type="button" class="btn btn-ghost btn-sm row-view" ${viewDisabled}>表示</button>
+                <button type="button" class="btn btn-ghost btn-sm row-dl" ${dlDisabled}>単体DL</button>
+                <button type="button" class="btn btn-danger-sm btn-sm row-del" aria-label="削除">削除</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function sliceChapterBytes(srcPdfDoc, startPage1, endPage1, title) {
+        const outDoc = await window.PDFLib.PDFDocument.create();
+        const indices = [];
+        for (let p = startPage1 - 1; p <= endPage1 - 1; p++) {
+          if (p >= 0 && p < srcPdfDoc.getPageCount()) indices.push(p);
+        }
+        const copied = await outDoc.copyPages(srcPdfDoc, indices);
+        copied.forEach(pg => outDoc.addPage(pg));
+        outDoc.setTitle(title);
+        outDoc.setCreator('LaTeX Book PDF Splitter');
+        return await outDoc.save();
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+
+      async function exportSingleChapter(rowId) {
+        if (!state.pdfBytes || state.isSample) return;
+        const activeList = state.chapters.filter(c => c.enabled);
+        const activeIdx = activeList.findIndex(c => c.id === rowId);
+        if (activeIdx < 0) return;
+        const ch = activeList[activeIdx];
+        if (ch.startPage > ch.endPage) {
+          showToast('開始ページが終了ページを超えています．');
+          return;
+        }
+        try {
+          setStatus(`「${ch.title}」を切り出しています…`, 'info', 40);
+          const srcDoc = await window.PDFLib.PDFDocument.load(state.pdfBytes);
+          const bytes = await sliceChapterBytes(srcDoc, ch.startPage, ch.endPage, ch.title);
+          const fname = buildChapterFilename(activeIdx + 1, ch.title);
+          triggerDownload(new Blob([bytes], { type: 'application/pdf' }), fname);
+          setStatus(`「${fname}」を書き出しました．`, 'ok');
+        } catch (err) {
+          setStatus(`単体書き出しに失敗しました：${err && err.message ? err.message : err}`, 'error');
+        }
+      }
+
+      async function exportAllZip() {
+        if (!state.pdfBytes || state.isSample) return;
+        const active = state.chapters.filter(c => c.enabled);
+        if (!active.length) return;
+        for (const ch of active) {
+          if (ch.startPage < 1 || ch.endPage > state.totalPages || ch.startPage > ch.endPage) {
+            setStatus(`「${ch.title}」のページ範囲（${ch.startPage}〜${ch.endPage}）が不正です．`, 'error');
+            return;
+          }
+        }
+
+        el.exportZipBtn.disabled = true;
+        try {
+          setStatus('PDFを読み込んで分割を開始します…', 'info', 5);
+          const srcDoc = await window.PDFLib.PDFDocument.load(state.pdfBytes);
+          const zip = new window.JSZip();
+          const prefix = getPrefix();
+          const folder = zip.folder(prefix);
+          const sizeMap = {};
+
+          for (let i = 0; i < active.length; i++) {
+            const ch = active[i];
+            const fname = buildChapterFilename(i + 1, ch.title);
+            const pct = Math.round(((i + 1) / (active.length + 1)) * 85) + 5;
+            setStatus(`切り出し中 (${i + 1}/${active.length})：${ch.title}`, 'info', pct);
+            const bytes = await sliceChapterBytes(srcDoc, ch.startPage, ch.endPage, ch.title);
+            folder.file(fname, bytes);
+            sizeMap[fname] = bytes.byteLength;
+            await new Promise(r => setTimeout(r, 0));
+          }
+
+          const manifest = buildManifestObject(sizeMap);
+          folder.file('manifest.json', JSON.stringify(manifest, null, 2));
+
+          setStatus('ZIPアーカイブを生成しています…', 'info', 94);
+          const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+          const zipName = `${prefix}_chapters.zip`;
+          triggerDownload(zipBlob, zipName);
+          setStatus(
+            `完了：${zipName}（${active.length}章＋manifest.json）を書き出しました．`,
+            'ok',
+            100
+          );
+          showToast(`${zipName} を保存しました`);
+        } catch (err) {
+          setStatus(`ZIP書き出し中にエラーが発生しました：${err && err.message ? err.message : err}`, 'error');
+        } finally {
+          el.exportZipBtn.disabled = false;
+        }
+      }
+
+      function loadSamplePreview() {
+        state.fileName = 'sample_book.pdf';
+        state.pdfBytes = null;
+        state.pdfJsDoc = null;
+        state.totalPages = 142;
+        state.isSample = true;
+        el.prefixInput.value = 'sample_book';
+        el.loadedFileBadge.innerHTML = '<span class="file-pill">サンプル書籍（全142p）</span>';
+        el.reparseBtn.disabled = true;
+        el.addRowBtn.disabled = false;
+        state.chapters = [
+          { id: nextRowId++, enabled: true, title: 'はじめに', part: null, startPage: 3, endPage: 4, sections: [] },
+          { id: nextRowId++, enabled: true, title: '第1章 力学の基礎', part: '第1部 基礎編', startPage: 7, endPage: 32, sections: ['1.1 運動の法則', '1.2 保存則'] },
+          { id: nextRowId++, enabled: true, title: '第2章 振動と波動', part: '第1部 基礎編', startPage: 33, endPage: 60, sections: ['2.1 単振動', '2.2 波動方程式'] },
+          { id: nextRowId++, enabled: true, title: '第3章 解析力学入門', part: '第2部 発展編', startPage: 63, endPage: 98, sections: ['3.1 変分原理', '3.2 Lagrange方程式'] },
+          { id: nextRowId++, enabled: true, title: '付録A 演習問題詳解', part: null, startPage: 99, endPage: 138, sections: [] }
+        ];
+        setStatus('サンプル書籍のアウトラインを表示中です．Markdown／HTML／階層テキスト／JSONの各形式を確認できます．', 'info');
+        state.viewerChapterId = state.chapters[0].id;
+        updateGhDefaults();
+        renderTable();
+        renderViewerPage(1);
+      }
+
+      // Event Listeners
+      el.pdfInput.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handlePdfFile(file);
+      });
+
+      ['dragenter', 'dragover'].forEach(evName => {
+        el.dropzone.addEventListener(evName, e => {
+          e.preventDefault();
+          el.dropzone.classList.add('is-dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evName => {
+        el.dropzone.addEventListener(evName, e => {
+          e.preventDefault();
+          el.dropzone.classList.remove('is-dragover');
+        });
+      });
+
+      el.dropzone.addEventListener('drop', e => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handlePdfFile(file);
+      });
+
+      el.prefixInput.addEventListener('input', () => {
+        updateGhDefaults();
+        renderTable();
+      });
+      el.jpNameCheck.addEventListener('change', renderTable);
+      el.reparseBtn.addEventListener('click', analyzeLoadedPdf);
+      el.loadSampleBtn.addEventListener('click', loadSamplePreview);
+      el.exportZipBtn.addEventListener('click', exportAllZip);
+
+      el.addRowBtn.addEventListener('click', () => {
+        const last = state.chapters[state.chapters.length - 1];
+        const nextStart = last ? Math.min(state.totalPages || 999, last.endPage + 1) : 1;
+        const nextEnd = state.totalPages ? Math.max(nextStart, state.totalPages) : nextStart;
+        const newRow = {
+          id: nextRowId++,
+          enabled: true,
+          title: `新しい章 ${state.chapters.length + 1}`,
+          part: null,
+          startPage: nextStart,
+          endPage: nextEnd,
+          sections: []
+        };
+        state.chapters.push(newRow);
+        state.viewerChapterId = newRow.id;
+        renderTable();
+      });
+
+      el.chapterTbody.addEventListener('input', e => {
+        const tr = e.target.closest('tr[data-id]');
+        if (!tr) return;
+        const id = Number(tr.dataset.id);
+        const ch = state.chapters.find(c => c.id === id);
+        if (!ch) return;
+
+        if (e.target.classList.contains('row-title')) {
+          ch.title = e.target.value;
+          const activeList = state.chapters.filter(c => c.enabled);
+          const activeIdx = activeList.findIndex(c => c.id === id);
+          const codeEl = tr.querySelector('.fname-code');
+          if (codeEl && activeIdx >= 0) {
+            codeEl.textContent = buildChapterFilename(activeIdx + 1, ch.title);
+          }
+          renderOutlinePreview();
+        } else if (e.target.classList.contains('row-start')) {
+          ch.startPage = Math.max(1, parseInt(e.target.value, 10) || 1);
+          const badge = tr.querySelector('.page-count-badge');
+          if (badge) badge.textContent = `${Math.max(0, ch.endPage - ch.startPage + 1)}p`;
+          renderOutlinePreview();
+        } else if (e.target.classList.contains('row-end')) {
+          ch.endPage = Math.max(1, parseInt(e.target.value, 10) || 1);
+          const badge = tr.querySelector('.page-count-badge');
+          if (badge) badge.textContent = `${Math.max(0, ch.endPage - ch.startPage + 1)}p`;
+          renderOutlinePreview();
+        }
+      });
+
+      el.chapterTbody.addEventListener('change', e => {
+        const tr = e.target.closest('tr[data-id]');
+        if (!tr) return;
+        const id = Number(tr.dataset.id);
+        const ch = state.chapters.find(c => c.id === id);
+        if (!ch) return;
+        if (e.target.classList.contains('row-enable')) {
+          ch.enabled = e.target.checked;
+          renderTable();
+        }
+      });
+
+      el.chapterTbody.addEventListener('click', e => {
+        const tr = e.target.closest('tr[data-id]');
+        if (!tr) return;
+        const id = Number(tr.dataset.id);
+        if (e.target.classList.contains('row-del')) {
+          state.chapters = state.chapters.filter(c => c.id !== id);
+          renderTable();
+        } else if (e.target.classList.contains('row-view')) {
+          previewChapter(id, 'start');
+        } else if (e.target.classList.contains('row-dl')) {
+          exportSingleChapter(id);
+        }
+      });
+
+      // Outline Listeners
+      el.outlineFmtBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.outlineFmt = btn.dataset.outlineFmt;
+          el.outlineFmtBtns.forEach(b => b.classList.toggle('is-active', b === btn));
+          renderOutlinePreview();
+        });
+      });
+      el.outlineIncludeLinksCheck.addEventListener('change', renderOutlinePreview);
+      el.outlineIncludePagesCheck.addEventListener('change', renderOutlinePreview);
+      el.outlineIncludeSectionsCheck.addEventListener('change', renderOutlinePreview);
+      el.outlineBaseUrlInput.addEventListener('input', () => {
+        el.outlineBaseUrlInput.dataset.touched = '1';
+        renderOutlinePreview();
+      });
+      el.copyOutlineBtn.addEventListener('click', () => {
+        copyTextToClipboard(el.outlinePreviewArea.value, `アウトライン（${state.outlineFmt}）をコピーしました`);
+      });
+      el.copyManifestBtn.addEventListener('click', () => {
+        copyTextToClipboard(JSON.stringify(buildManifestObject(), null, 2), 'manifest.json をコピーしました');
+      });
+
+      // GitHub Listeners
+      el.ghModePrBtn.addEventListener('click', () => {
+        state.ghMode = 'pr';
+        updateGhModeUI();
+      });
+      el.ghModePushBtn.addEventListener('click', () => {
+        state.ghMode = 'push';
+        updateGhModeUI();
+      });
+      el.ghToggleTokenBtn.addEventListener('click', () => {
+        const isPw = el.ghTokenInput.type === 'password';
+        el.ghTokenInput.type = isPw ? 'text' : 'password';
+        el.ghToggleTokenBtn.textContent = isPw ? '隠す' : '表示';
+      });
+      el.ghTokenInput.addEventListener('input', () => {
+        saveGhPrefs();
+        updateGhSubmitButton();
+      });
+      el.ghRepoInput.addEventListener('input', () => {
+        saveGhPrefs();
+        updateGhSubmitButton();
+      });
+      el.ghBaseBranchSelect.addEventListener('change', () => {
+        updateGhModeUI();
+        saveGhPrefs();
+      });
+      el.ghChaptersDirInput.addEventListener('input', () => {
+        updateGhDefaults();
+        renderOutlinePreview();
+        saveGhPrefs();
+      });
+      el.ghFullPdfDirInput.addEventListener('input', () => {
+        updateGhPathPreview();
+        saveGhPrefs();
+      });
+      el.ghSubfolderByPrefixCheck.addEventListener('change', () => {
+        updateGhDefaults();
+        renderOutlinePreview();
+        saveGhPrefs();
+      });
+      el.ghIncludeFullCheck.addEventListener('change', updateGhPathPreview);
+      el.ghIncludeManifestCheck.addEventListener('change', updateGhPathPreview);
+      el.ghCommitMsgInput.addEventListener('input', () => { el.ghCommitMsgInput.dataset.touched = '1'; });
+      el.ghPrTitleInput.addEventListener('input', () => { el.ghPrTitleInput.dataset.touched = '1'; });
+      el.ghGenBranchBtn.addEventListener('click', generateBranchName);
+      el.ghRememberCheck.addEventListener('change', saveGhPrefs);
+      el.ghForgetBtn.addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        el.ghTokenInput.value = '';
+        el.ghConnPill.classList.remove('is-connected');
+        el.ghConnText.textContent = 'GitHub未接続';
+        updateGhSubmitButton();
+        showToast('保存していたPATと設定を消去しました');
+      });
+      el.ghVerifyBtn.addEventListener('click', verifyGitHubAndLoadRepos);
+      el.ghFetchBranchesBtn.addEventListener('click', () => fetchBranches(false));
+      el.ghSubmitBtn.addEventListener('click', submitToGitHub);
+
+      // Viewer Listeners
+      el.toggleViewerBtn.addEventListener('click', () => {
+        state.viewerOpen = !state.viewerOpen;
+        el.viewerPanel.style.display = state.viewerOpen ? '' : 'none';
+        el.toggleViewerBtn.textContent = state.viewerOpen ? 'PDFビューアを隠す' : 'PDFビューアを表示';
+        if (state.viewerOpen && state.pdfJsDoc && !state.isSample) {
+          renderViewerPage(state.viewerPage);
+        }
+      });
+
+      el.viewerPrevBtn.addEventListener('click', () => renderViewerPage(state.viewerPage - 1));
+      el.viewerNextBtn.addEventListener('click', () => renderViewerPage(state.viewerPage + 1));
+      el.viewerPageInput.addEventListener('change', () => renderViewerPage(el.viewerPageInput.value));
+      el.viewerZoomSelect.addEventListener('change', () => renderViewerPage(state.viewerPage));
+
+      el.viewerChapterSelect.addEventListener('change', () => {
+        const id = Number(el.viewerChapterSelect.value);
+        if (id) previewChapter(id, 'start');
+      });
+
+      el.viewerJumpStartBtn.addEventListener('click', () => {
+        const ch = state.chapters.find(c => c.id === state.viewerChapterId);
+        if (ch) renderViewerPage(ch.startPage);
+      });
+
+      el.viewerJumpEndBtn.addEventListener('click', () => {
+        const ch = state.chapters.find(c => c.id === state.viewerChapterId);
+        if (ch) renderViewerPage(ch.endPage);
+      });
+
+      el.viewerSetStartBtn.addEventListener('click', () => {
+        const ch = state.chapters.find(c => c.id === state.viewerChapterId);
+        if (!ch) return;
+        ch.startPage = state.viewerPage;
+        if (ch.endPage < ch.startPage) ch.endPage = ch.startPage;
+        renderTable();
+        showToast(`「${ch.title}」の開始pを ${ch.startPage} に設定しました`);
+      });
+
+      el.viewerSetEndBtn.addEventListener('click', () => {
+        const ch = state.chapters.find(c => c.id === state.viewerChapterId);
+        if (!ch) return;
+        ch.endPage = state.viewerPage;
+        if (ch.startPage > ch.endPage) ch.startPage = ch.endPage;
+        renderTable();
+        showToast(`「${ch.title}」の終了pを ${ch.endPage} に設定しました`);
+      });
+
+      el.viewerAddChapterBtn.addEventListener('click', () => {
+        if (!state.pdfJsDoc || state.isSample) return;
+        const page = state.viewerPage;
+        const curIdx = state.chapters.findIndex(c => c.id === state.viewerChapterId);
+        const cur = curIdx >= 0 ? state.chapters[curIdx] : null;
+        let newRow;
+        if (cur && cur.startPage < page && page <= cur.endPage) {
+          const prevEnd = cur.endPage;
+          cur.endPage = page - 1;
+          newRow = {
+            id: nextRowId++,
+            enabled: true,
+            title: `第${state.chapters.length + 1}章`,
+            part: cur.part || null,
+            startPage: page,
+            endPage: prevEnd,
+            sections: []
+          };
+          state.chapters.splice(curIdx + 1, 0, newRow);
+          state.viewerChapterId = newRow.id;
+          renderTable();
+          showToast(`p.${page} から「${newRow.title}」を分割追加しました`);
+        } else {
+          newRow = {
+            id: nextRowId++,
+            enabled: true,
+            title: `第${state.chapters.length + 1}章`,
+            part: null,
+            startPage: page,
+            endPage: Math.max(page, state.totalPages || page),
+            sections: []
+          };
+          state.chapters.push(newRow);
+          state.viewerChapterId = newRow.id;
+          renderTable();
+          showToast(`p.${page} 開始で「${newRow.title}」を追加しました`);
+        }
+      });
+
+      document.addEventListener('keydown', e => {
+        if (!state.pdfJsDoc || state.isSample || !state.viewerOpen) return;
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          renderViewerPage(state.viewerPage - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          renderViewerPage(state.viewerPage + 1);
+        }
+      });
+
+      // Init
+      loadGhPrefs();
+      generateBranchName();
+      updateGhDefaults();
+      updateGhModeUI();
+      renderOutlinePreview();
+      clearStatus();
+    })();
+  </script>
+</body>
+</html>
