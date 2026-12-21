@@ -319,7 +319,7 @@ header > a.follow-x:hover {
   box-shadow: 0 0 20px -4px rgba(143, 211, 255, 0.55);
 }
 
-/* トグルメニュー (ブログ記事以外のページ) */
+/* トグルメニュー (全ページ共通) */
 .site-menu {
   /* どれだけスクロールしても画面の上部に出しておく */
   position: fixed;

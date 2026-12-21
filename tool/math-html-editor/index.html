@@ -2493,14 +2493,12 @@ function syncBlogUI(){
 }
 function blogChanged(){ markDirty(); saveStore(); if (APP.srcTab === 'out') out.value = exportDoc(); }
 function siteTitle(){ return (S.title.trim() || 'タイトル') + SITE.suffix; }
-const SITE_MENU = [['ホーム', ''], ['科学オリンピック', '/sci-oly'], ['ブログ', '/blog'], ['ツール', '/tool'], ['ゲーム', '/game']];
 function siteMenu(ind){
-  const home = SITE.home.replace(/\/$/, '');
   return `${ind}<details class="site-menu">
 ${ind}  <summary><span class="site-menu-icon" aria-hidden="true"></span>メニュー</summary>
 ${ind}  <nav aria-label="サイト内のページ">
 ${ind}    <ul>
-${SITE_MENU.map(([name, path]) => `${ind}      <li><a href="${home}${path}">${name}</a></li>`).join('\n')}
+${ind}      <li><a href="/">ホーム</a></li>
 ${ind}    </ul>
 ${ind}  </nav>
 ${ind}</details>`;
@@ -2523,8 +2521,8 @@ function syncBackUI(){
     $('#btnAssets').hidden = !(assetCount > 0 || S.imgSaveMode === 'sibling');
     $('#btnAssets').textContent = assetCount ? `画像管理 (${assetCount})` : '画像管理';
   }
-  $('#homeChip').textContent = S.blog ? 'ホーム' : '≡ メニュー';
-  $('#homeChip').title = S.blog ? 'ホームへのリンク' : 'ホーム・科学オリンピック・ブログ・ツール・ゲームのメニュー';
+  $('#homeChip').textContent = '≡ メニュー';
+  $('#homeChip').title = 'サイト共通メニュー (menu.js の SITE_MENU で管理)';
   const pathInput = $('#acmGhPath');
   if (document.activeElement !== pathInput) {
     pathInput.value = S.ghPath || (S.blog && S.blogUrl ? blogNormUrl(S.blogUrl).replace(/^\//, '') + 'index.html' : '');
@@ -2573,11 +2571,12 @@ ${descMeta}<link rel="stylesheet" href="/style.css">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#060914">
-${blogHead()}${S.blog ? '' : '<script src="/menu.js" defer><\/script>\n'}<script src="/offline.js" defer><\/script>
+${blogHead()}<script src="/menu.js" defer><\/script>
+<script src="/offline.js" defer><\/script>
 ${lib ? lib + '\n' : ''}${extraHead ? extraHead + '\n' : ''}${autoBlockCss}</head>
 <body>
   <header>
-${S.blog ? `        <p><a href="${SITE.home}">ホーム</a></p>` : siteMenu('        ')}
+${siteMenu('        ')}
         <h1>${esc(h1)}</h1>
         <a class="follow-x" href="https://x.com/intent/follow?screen_name=Sirius_0_Empire" target="_blank" rel="noopener">Twitterをフォロー</a>
   </header>

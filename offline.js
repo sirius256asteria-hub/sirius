@@ -49,7 +49,10 @@
     const cache = await caches.open(CACHE);
     const pages = new Map();   // url → html
     const files = new Set(EXTRA.map(u => resolve(u, location.origin)));
-    const queue = [resolve('/', location.origin)];
+    const menuPages = (window.SITE_MENU || [])
+      .map(item => resolve(typeof item === 'string' ? item : item && item.href, location.origin))
+      .filter(u => u && isPage(u));
+    const queue = [...new Set([resolve('/', location.origin), ...menuPages])];
     const seen = new Set();
     let usesMathJax = false;
 
