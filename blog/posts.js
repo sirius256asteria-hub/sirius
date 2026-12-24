@@ -31,6 +31,13 @@ window.BLOG_CONFIG = {
 
 window.BLOG_POSTS = [
   {
+    url: "/blog/4/",
+    title: "物理リテラシーと数学力チャレンジ，略して物理チャレンジ (JPhO) のすゝめ",
+    date: "2026-12-24",
+    tags: ["物理", "JPhO", "競技科学AdC"],
+    summary: "物理チャレンジの概要を説明します．記事本文の通り，受験としても有利なので全人類挑戦しましょう．"
+  },
+  {
     url: "/blog/3/",
     title: "JPhO'26 体験記",
     date: "2026-12-20",
