@@ -346,6 +346,15 @@ body.site #docTitle{flex:0 1 210px}
 
 /* ページ部品（バッジ・表紙カード・PDFボタン・折りたたみ目次）の紙面プレビュー */
 .site-switches{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.ogp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--code-bg)}
+.ogp-thumb-wrap{position:relative;flex:none;width:96px;height:50px;border-radius:5px;overflow:hidden;border:1px solid var(--line);background:#060914;display:grid;place-items:center}
+.ogp-thumb{width:100%;height:100%;object-fit:cover;display:block}
+.ogp-controls{flex:1 1 240px;min-width:0;display:grid;gap:6px}
+.ogp-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.ogp-row input[type="text"]{flex:1 1 180px;min-width:0;font:inherit;font-size:12.5px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:4px 8px}
+.ogp-row input[type="text"]:focus{outline:none;border-color:var(--accent)}
+.ogp-meta{font-size:11.5px;color:var(--muted);line-height:1.4;word-break:break-all}
+.ogp-meta code{font-family:var(--mono);font-size:11px}
 #ed .compass-lead{font-size:1.03em}
 #ed .compass-badges{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 1.2em}
 #ed .compass-badge{display:inline-flex;align-items:center;padding:.2em .8em;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:999px;background:var(--accent-soft);color:var(--accent);font-family:var(--ui);font-size:.8em;letter-spacing:.04em}
@@ -622,6 +631,22 @@ body.site #docTitle{flex:0 1 210px}
               <label class="blog-switch"><input type="checkbox" id="tocOn"> 目次サイドバーを表示</label>
               <label class="blog-switch" title="オンにすると画像をHTML内(Data URL)ではなく index.html と同じフォルダの別ファイル（相対パス）として書き出し・Pushします"><input type="checkbox" id="imgSiblingOn"> 画像をindex.htmlと同じフォルダに保存</label>
               <button class="btn sm ghost" id="btnAssets" type="button" hidden>画像管理</button>
+            </div>
+            <div class="ogp-bar" id="ogpBar">
+              <div class="ogp-thumb-wrap" title="X（Twitter）等で表示されるトップ画像（OGP）のプレビュー">
+                <img class="ogp-thumb" id="ogImagePreview" src="/ogp.jpg" alt="OGPプレビュー">
+              </div>
+              <div class="ogp-controls">
+                <div class="ogp-row">
+                  <span style="font-size:12px;color:var(--muted);font-weight:600">トップ画像 (OGP)</span>
+                  <input id="ogImageInput" type="text" placeholder="空欄で共通画像 (/ogp.jpg)．URL・パス・画像選択可" autocomplete="off" spellcheck="false" aria-label="OGPトップ画像のURLまたはファイル名">
+                  <button class="btn sm" id="btnOgImagePick" type="button">画像を選択</button>
+                  <button class="btn sm ghost" id="btnOgImageCrop" type="button" hidden title="選択した画像をX/OGP推奨の1200×630 JPEGへ中央トリミング・リサイズします">1200×630に整形</button>
+                  <button class="btn sm ghost" id="btnOgImageReset" type="button" hidden>共通に戻す</button>
+                  <input type="file" id="ogImageFile" accept="image/*" hidden>
+                </div>
+                <div class="ogp-meta" id="ogImageMeta">出力URL: <code>https://sirius.sirius256asteria.workers.dev/ogp.jpg</code></div>
+              </div>
             </div>
             <div class="blog-fields" id="blogFields" hidden>
               <label>記事の URL <input id="blogUrl" type="text" placeholder="/blog/3/" autocomplete="off" spellcheck="false"></label>
@@ -1685,6 +1710,8 @@ function makeDoc(partial = {}){
     macroText: '',
     headExtra: '',
     metaDesc: '',
+    ogImage: '',
+    ogImageAsset: '',
     showToc: false,
     imgSaveMode: 'embed', // 'embed' | 'sibling'
     assets: {},           // { [filename]: { dataUrl, mime, pushed, ghSha } }
@@ -1895,7 +1922,19 @@ function getReferencedAssetNames(root = ed){
       if (S.assets[s]) set.add(s);
     }
   });
+  if (S.ogImageAsset && S.assets[S.ogImageAsset]) set.add(S.ogImageAsset);
   return set;
+}
+function getPushAssetNames(){
+  const set = new Set();
+  if (!S || !S.assets) return [];
+  if (S.imgSaveMode === 'sibling') {
+    getReferencedAssetNames().forEach(k => { if (S.assets[k] && S.assets[k].dataUrl) set.add(k); });
+  }
+  if (S.mode === 'site' && S.ogImageAsset && S.assets[S.ogImageAsset] && S.assets[S.ogImageAsset].dataUrl) {
+    set.add(S.ogImageAsset);
+  }
+  return [...set];
 }
 function convertDataImagesToAssets(){
   if (!S) return 0;
@@ -2549,6 +2588,77 @@ function syncBackUI(){
   } else {
     st.className = 'badge site'; st.textContent = `${cfg.repo} 接続中`;
   }
+  syncOgImageUI();
+}
+function currentSitePagePath(){
+  if (S && S.blog && S.blogUrl) return blogNormUrl(S.blogUrl);
+  if (S && S.ghPath) {
+    const clean = '/' + S.ghPath.replace(/^\/+/, '').replace(/index\.html?$/i, '');
+    return clean.endsWith('/') ? clean : clean + '/';
+  }
+  return '/';
+}
+function resolveOgImageUrl(raw){
+  const siteHome = SITE.home.replace(/\/$/, '');
+  const val = (raw || '').trim();
+  if (!val) return siteHome + '/ogp.jpg';
+  if (/^https?:\/\//i.test(val)) return val;
+  if (val.startsWith('/')) return siteHome + val;
+  const pageDir = currentSitePagePath();
+  return siteHome + pageDir + val.replace(/^\.\//, '');
+}
+function syncOgImageUI(){
+  const inp = $('#ogImageInput');
+  const prev = $('#ogImagePreview');
+  const meta = $('#ogImageMeta');
+  const btnReset = $('#btnOgImageReset');
+  const btnCrop = $('#btnOgImageCrop');
+  if (!inp || !prev || !meta) return;
+  const raw = (S.ogImage || '').trim();
+  if (document.activeElement !== inp) inp.value = raw;
+  const asset = S.ogImageAsset && S.assets && S.assets[S.ogImageAsset] ? S.assets[S.ogImageAsset] : null;
+  const resolved = resolveOgImageUrl(raw);
+  if (asset && asset.dataUrl) {
+    prev.src = asset.dataUrl;
+  } else if (!raw) {
+    prev.src = '/ogp.jpg';
+  } else if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) {
+    prev.src = raw;
+  } else {
+    prev.src = resolved;
+  }
+  const dimText = asset && asset.width && asset.height ? ` (${asset.width}×${asset.height})` : (!raw ? ' (1200×630)' : '');
+  const pushNote = asset && asset.dataUrl ? ` ・保存/Push時に同フォルダへ <code>${esc(S.ogImageAsset)}</code> を出力` : '';
+  meta.innerHTML = `出力URL: <code>${esc(resolved)}</code>${esc(dimText)}${pushNote}`;
+  if (btnReset) btnReset.hidden = !raw && !S.ogImageAsset;
+  if (btnCrop) btnCrop.hidden = !(asset && asset.dataUrl && !(asset.width === 1200 && asset.height === 630));
+}
+function loadImageDims(dataUrl){
+  return new Promise(resolve => {
+    const im = new Image();
+    im.onload = () => resolve({ width: im.naturalWidth || 0, height: im.naturalHeight || 0 });
+    im.onerror = () => resolve({ width: 0, height: 0 });
+    im.src = dataUrl;
+  });
+}
+function cropDataUrlToOgp(dataUrl, w = 1200, h = 630){
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => {
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#060914';
+      ctx.fillRect(0, 0, w, h);
+      const scale = Math.max(w / im.naturalWidth, h / im.naturalHeight);
+      const dw = im.naturalWidth * scale;
+      const dh = im.naturalHeight * scale;
+      ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      resolve(cv.toDataURL('image/jpeg', 0.9));
+    };
+    im.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+    im.src = dataUrl;
+  });
 }
 function exportSite(fmt){
   const c = exportClone(fmt);
@@ -2571,24 +2681,30 @@ function exportSite(fmt){
   const descMeta = descText ? `  <meta name="description" content="${escAttr(descText)}">\n` : '';
   const ogDesc = descText || (S.blogSummary || '').trim() || 'α Canis MajorisのWebサイト．';
   const siteHome = SITE.home.replace(/\/$/, '');
-  const ogPath = S.blog && S.blogUrl
-    ? blogNormUrl(S.blogUrl)
-    : (S.ghPath ? '/' + S.ghPath.replace(/index\.html?$/i, '') : '/');
+  const ogPath = currentSitePagePath();
   const ogUrl = siteHome + ogPath;
-  const ogImage = siteHome + '/ogp.jpg';
-  const ogMeta = [
+  const ogImage = resolveOgImageUrl(S.ogImage);
+  const ogAsset = S.ogImageAsset && S.assets && S.assets[S.ogImageAsset] ? S.assets[S.ogImageAsset] : null;
+  const ogW = !(S.ogImage || '').trim() ? 1200 : (ogAsset && ogAsset.width ? ogAsset.width : 0);
+  const ogH = !(S.ogImage || '').trim() ? 630 : (ogAsset && ogAsset.height ? ogAsset.height : 0);
+  const ogMetaLines = [
     `  <meta property="og:site_name" content="${escAttr(SITE.owner)}">`,
     `  <meta property="og:type" content="${S.blog ? 'article' : 'website'}">`,
     `  <meta property="og:title" content="${escAttr(siteTitle())}">`,
     `  <meta property="og:description" content="${escAttr(ogDesc)}">`,
     `  <meta property="og:url" content="${escAttr(ogUrl)}">`,
     `  <meta property="og:image" content="${escAttr(ogImage)}">`,
-    `  <meta property="og:image:width" content="1200">`,
-    `  <meta property="og:image:height" content="630">`,
+  ];
+  if (ogW && ogH) {
+    ogMetaLines.push(`  <meta property="og:image:width" content="${ogW}">`);
+    ogMetaLines.push(`  <meta property="og:image:height" content="${ogH}">`);
+  }
+  ogMetaLines.push(
     `  <meta property="og:locale" content="ja_JP">`,
     `  <meta name="twitter:card" content="summary_large_image">`,
     `  <meta name="twitter:site" content="@Sirius_0_Empire">`,
-  ].join('\n') + '\n';
+  );
+  const ogMeta = ogMetaLines.join('\n') + '\n';
   const extraHead = (S.headExtra || '').trim();
   const autoBlockCss = hasPageBlockClasses(c) && !extraHead.includes('.compass-grid') && !extraHead.includes('.pdf-btn')
     ? PAGE_BLOCK_CSS + '\n' : '';
@@ -3079,8 +3195,8 @@ async function ghPutBinaryContent(repo, branch, path, base64Body, message, token
 }
 
 async function pushSiblingAssetsToGitHub(cfg, htmlPath, onProgress){
-  if (!S || S.imgSaveMode !== 'sibling') return 0;
-  const used = [...getReferencedAssetNames()];
+  if (!S) return 0;
+  const used = getPushAssetNames();
   if (!used.length) return 0;
   const cleanHtml = (htmlPath || '').replace(/^\/+/, '');
   const slash = cleanHtml.lastIndexOf('/');
@@ -3136,7 +3252,7 @@ function openGitHubModal(initialTab = 'sync', forceSiteRepo = false){
   const useSite = forceSiteRepo || (S && S.mode === 'site');
   const cfg = useSite ? getSiteGhConfig() : getActiveGhConfig();
   const defPath = suggestGhPath(S, cfg);
-  const siblingAssets = S.imgSaveMode === 'sibling' ? [...getReferencedAssetNames()] : [];
+  const siblingAssets = getPushAssetNames();
 
   openModal('GitHub 連携（ファイル共有・α CMa直接編集）', `
     <div class="gh-tabs" id="ghTabs">
@@ -3496,13 +3612,20 @@ function parseSiteDoc(text){
   }
   const pageStyles = [...d.head.querySelectorAll('style')].map(s => s.outerHTML).join('\n');
   const showToc = !!d.querySelector('.side');
+  const propMeta = p => { const m = d.querySelector(`meta[property="${p}"]`); return m ? m.getAttribute('content') || '' : ''; };
+  const rawOgImg = propMeta('og:image').trim();
+  const siteHome = SITE.home.replace(/\/$/, '');
+  let ogImage = '';
+  if (rawOgImg && rawOgImg !== siteHome + '/ogp.jpg' && rawOgImg !== '/ogp.jpg') {
+    ogImage = rawOgImg.startsWith(siteHome + '/') ? rawOgImg.slice(siteHome.length) : rawOgImg;
+  }
   return { title, h1: h1 === title ? '' : h1, body: importHTML(sec.innerHTML, false).body,
-    headExtra: pageStyles, metaDesc: meta('description'), showToc,
+    headExtra: pageStyles, metaDesc: meta('description'), ogImage, showToc,
     blog, blogDate: meta('blog-date'), blogTags: meta('blog-tags'), backLabel, backUrl };
 }
 function applySiteDoc(r){
   S.mode = 'site'; S.title = r.title; S.h1 = r.h1; S.headExtra = r.headExtra || '';
-  S.metaDesc = r.metaDesc || ''; S.showToc = !!r.showToc;
+  S.metaDesc = r.metaDesc || ''; S.ogImage = r.ogImage || ''; S.ogImageAsset = ''; S.showToc = !!r.showToc;
   S.blog = r.blog; S.blogDate = r.blogDate; S.blogTags = r.blogTags; S.blogUrl = ''; S.blogSummary = '';
   S.backLabel = r.backLabel || ''; S.backUrl = r.backUrl || '';
   if (r.blog) loadBlogPosts().then(posts => {
@@ -4601,6 +4724,65 @@ $$('#popBlocks [data-blk]').forEach(btn => btn.addEventListener('click', () => {
   $(sel).addEventListener('input', e => { S[key] = e.target.value; if (key === 'blogTags') renderBlogSuggest(); syncBackUI(); blogChanged(); });
 });
 $('#blogUrl').addEventListener('change', e => { S.blogUrl = blogNormUrl(e.target.value); e.target.value = S.blogUrl; syncBackUI(); blogChanged(); });
+$('#ogImageInput').addEventListener('input', e => {
+  const val = e.target.value.trim();
+  S.ogImage = val;
+  if (!val || val !== S.ogImageAsset) S.ogImageAsset = '';
+  syncOgImageUI();
+  blogChanged();
+});
+$('#btnOgImagePick').addEventListener('click', () => $('#ogImageFile').click());
+$('#ogImageFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const dataUrl = await new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = () => rej(new Error('read error'));
+    r.readAsDataURL(f);
+  }).catch(() => '');
+  if (!dataUrl) { toast('画像の読み込みに失敗しました'); return; }
+  const mime = f.type || 'image/jpeg';
+  const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg';
+  const fname = 'ogp.' + ext;
+  const dims = await loadImageDims(dataUrl);
+  S.assets = S.assets || {};
+  if (S.ogImageAsset && S.ogImageAsset !== fname && S.assets[S.ogImageAsset]) {
+    delete S.assets[S.ogImageAsset];
+  }
+  S.assets[fname] = { dataUrl, mime, width: dims.width, height: dims.height, pushed: false, ghSha: '' };
+  S.ogImage = fname;
+  S.ogImageAsset = fname;
+  syncBackUI();
+  blogChanged();
+  toast(`トップ画像を設定しました（${fname}${dims.width ? ` / ${dims.width}×${dims.height}` : ''}）`);
+});
+$('#btnOgImageCrop').addEventListener('click', async () => {
+  const asset = S.ogImageAsset && S.assets && S.assets[S.ogImageAsset];
+  if (!asset || !asset.dataUrl) return;
+  try {
+    const cropped = await cropDataUrlToOgp(asset.dataUrl, 1200, 630);
+    const fname = 'ogp.jpg';
+    if (S.ogImageAsset !== fname && S.assets[S.ogImageAsset]) delete S.assets[S.ogImageAsset];
+    S.assets[fname] = { dataUrl: cropped, mime: 'image/jpeg', width: 1200, height: 630, pushed: false, ghSha: '' };
+    S.ogImage = fname;
+    S.ogImageAsset = fname;
+    syncBackUI();
+    blogChanged();
+    toast('トップ画像を 1200×630 (ogp.jpg) に整形しました');
+  } catch (err) {
+    toast(err.message || '画像の整形に失敗しました');
+  }
+});
+$('#btnOgImageReset').addEventListener('click', () => {
+  if (S.ogImageAsset && S.assets && S.assets[S.ogImageAsset]) delete S.assets[S.ogImageAsset];
+  S.ogImage = '';
+  S.ogImageAsset = '';
+  syncBackUI();
+  blogChanged();
+  toast('トップ画像をサイト共通画像 (/ogp.jpg) に戻しました');
+});
 $('#blogSuggest').addEventListener('click', e => {
   const b = e.target.closest('[data-tag]'); if (!b) return;
   const t = b.dataset.tag, cur = blogTagArray();
@@ -4625,7 +4807,7 @@ function fileName(){
 async function saveFile(){
   const html = exportDoc();
   const fn = fileName();
-  const siblingImgs = S.imgSaveMode === 'sibling' ? [...getReferencedAssetNames()].filter(k => S.assets[k] && S.assets[k].dataUrl) : [];
+  const siblingImgs = getPushAssetNames();
   try {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
