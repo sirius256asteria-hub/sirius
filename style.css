@@ -573,12 +573,14 @@ header > a.follow-x:hover {
   text-decoration: none;
 }
 
-.side a:hover {
+.side a:hover,
+.side a.is-active {
   color: var(--bright);
   border-left-color: var(--sirius);
 }
 
-.side a:hover::before {
+.side a:hover::before,
+.side a.is-active::before {
   content: '';
   position: absolute;
   left: -3px;
@@ -589,6 +591,10 @@ header > a.follow-x:hover {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 0 6px 2px rgba(143, 211, 255, 0.8);
+}
+
+.side .year-list a {
+  font-variant-numeric: tabular-nums;
 }
 
 /* 目次のないページ (ブログ以外): 本文を中央に */
@@ -1269,8 +1275,13 @@ body > footer .offline-status,
     border-left: none;
   }
 
-  .side a:hover::before {
+  .side a:hover::before,
+  .side a.is-active::before {
     display: none;
+  }
+
+  .side a.is-active {
+    color: var(--sirius);
   }
 
   .section {

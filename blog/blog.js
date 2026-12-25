@@ -29,6 +29,7 @@
 
   const fmtDate = d => d.replace(/-/g, '/');
   const tagHref = t => BLOG_ROOT + '?tag=' + encodeURIComponent(t);
+  const yearHref = y => BLOG_ROOT + '?year=' + encodeURIComponent(y);
 
   const tagListHTML = (tags, active = []) =>
     '<ul class="tag-list">' + tags.map(t =>
@@ -198,17 +199,28 @@
     const status = app.querySelector('.blog-status');
     const list = app.querySelector('.blog-results');
     const clearBtn = app.querySelector('.blog-clear');
+    const yearList = document.querySelector('.side .year-list') || document.querySelector('.side ul');
 
     // タグ一覧 (件数の多い順 → 名前順)
     const counts = new Map();
     POSTS.forEach(p => (p.tags || []).forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
     const allTags = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b, 'ja'));
 
+    // 年別一覧 (新しい年順)
+    const yearCounts = new Map();
+    POSTS.forEach(p => {
+      const y = (p.date || '').slice(0, 4);
+      if (y) yearCounts.set(y, (yearCounts.get(y) || 0) + 1);
+    });
+    const allYears = [...yearCounts.keys()].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+
     // URL から状態を復元
     const params = new URLSearchParams(location.search);
+    const paramYear = params.get('year') || '';
     const state = {
       q: params.get('q') || '',
-      tags: params.getAll('tag').filter(t => counts.has(t))
+      tags: params.getAll('tag').filter(t => counts.has(t)),
+      year: yearCounts.has(paramYear) ? paramYear : ''
     };
     input.value = state.q;
 
@@ -233,6 +245,14 @@
       tagBox.innerHTML = allTags.map(t => {
         const on = state.tags.includes(t);
         return `<button type="button" class="tag tag-toggle${on ? ' is-active' : ''}" aria-pressed="${on}" data-tag="${esc(t)}">${esc(t)}<span class="tag-count">${counts.get(t)}</span></button>`;
+      }).join('');
+    }
+
+    function renderYears() {
+      if (!yearList) return;
+      yearList.innerHTML = allYears.map(y => {
+        const on = state.year === y;
+        return `<li><a href="${yearHref(y)}" data-year="${esc(y)}"${on ? ' class="is-active" aria-current="true"' : ''}>${esc(y)}年(${yearCounts.get(y)})</a></li>`;
       }).join('');
     }
 
@@ -285,6 +305,7 @@
     function render() {
       const terms = norm(state.q).split(' ').filter(Boolean);
       const hits = POSTS.filter(p => {
+        if (state.year && (p.date || '').slice(0, 4) !== state.year) return false;
         if (state.tags.some(t => !(p.tags || []).includes(t))) return false;
         if (!terms.length) return true;
         const hay = norm([p.title, (p.tags || []).join(' '), p.summary, bodies.get(p.url)].join(' '));
@@ -300,7 +321,7 @@
       });
 
       if (!hits.length) {
-        list.innerHTML = '<p class="blog-empty">条件に合う記事はありません. キーワードを減らすか, タグの選択を外してください.</p>';
+        list.innerHTML = '<p class="blog-empty">条件に合う記事はありません. キーワードを減らすか, 絞り込み条件を外してください.</p>';
       } else {
         list.innerHTML = [...byYear].map(([y, ps]) =>
           `<h2>${y}年</h2><ul class="post-list">` + ps.map(p => {
@@ -317,7 +338,7 @@
         ).join('');
       }
 
-      const filtered = terms.length || state.tags.length;
+      const filtered = terms.length || state.tags.length || Boolean(state.year);
       status.textContent = filtered
         ? `${POSTS.length}件中 ${hits.length}件`
         : `全${POSTS.length}件`;
@@ -327,6 +348,7 @@
     function syncURL() {
       const p = new URLSearchParams();
       if (state.q) p.set('q', state.q);
+      if (state.year) p.set('year', state.year);
       state.tags.forEach(t => p.append('tag', t));
       const qs = p.toString();
       history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
@@ -369,9 +391,21 @@
       app.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
+    if (yearList) {
+      yearList.addEventListener('click', e => {
+        const a = e.target.closest('a[data-year]');
+        if (!a) return;
+        e.preventDefault();
+        const y = a.dataset.year;
+        state.year = state.year === y ? '' : y;
+        renderYears();
+        update();
+      });
+    }
+
     clearBtn.addEventListener('click', () => {
-      state.q = ''; state.tags = []; input.value = '';
-      renderTags(); update(); input.focus();
+      state.q = ''; state.tags = []; state.year = ''; input.value = '';
+      renderTags(); renderYears(); update(); input.focus();
     });
 
     // "/" キーで検索欄へ
@@ -383,6 +417,7 @@
 
     app.classList.add('is-ready');
     renderTags();
+    renderYears();
     update();
     mountComments(app, { mapping: 'specific', term: 'ブログ' });
     loadLikeCounts().then(c => { if (c) { likeCounts = c; render(); } });
