@@ -14,9 +14,11 @@
   const SITE_ORIGINS = new Set([location.origin, 'https://sirius.sirius256asteria.workers.dev']);
   const CDN = /^(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|unpkg\.com)$/;
   // ページから直接は見えないが使うファイル
-  const EXTRA = ['/', '/blog/dev/', '/style.css', '/menu.js', '/intro.js', '/offline.js', '/blog/posts.js', '/blog/blog.js',
+  const EXTRA = ['/', '/blog/dev/', '/pdf-viewer/', '/style.css', '/menu.js', '/intro.js', '/offline.js', '/blog/posts.js', '/blog/blog.js',
     '/blog/giscus-theme.css', '/site.webmanifest', '/favicon.ico', '/icon-32.png', '/icon-192.png',
-    '/icon-512.png', '/apple-touch-icon.png'];
+    '/icon-512.png', '/apple-touch-icon.png',
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'];
   // MathJax (CHTML) が表示時に読み込むフォント
   const MJ = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/';
   const MJ_FONTS = ['AMS-Regular', 'Calligraphic-Bold', 'Calligraphic-Regular', 'Fraktur-Bold', 'Fraktur-Regular',

@@ -4,6 +4,7 @@
   - 外部URLをタブにする場合は external: true を付けると新しいタブで開く.
   - 画面上部に固定 (CSS). スクロールしてヘッダーを過ぎたら見た目を濃くする.
   - 外側のクリック・Esc・項目の選択で閉じる.
+  - Webアプリ (スタンドアロンPWA) で開いているときは, PDFリンクを /pdf-viewer/ で開いて戻れるようにする.
 */
 (() => {
   'use strict';
@@ -16,6 +17,47 @@
     { label: 'ゲーム', href: '/game' },
   ];
   window.SITE_MENU = SITE_MENU;
+
+  const SITE_ORIGINS = new Set([location.origin, 'https://sirius.sirius256asteria.workers.dev']);
+
+  function isStandaloneWebApp() {
+    return (
+      (window.matchMedia && (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.matchMedia('(display-mode: minimal-ui)').matches
+      )) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  /* Webアプリ起動時のPDFリンクをビューア経由にして「戻る」を使えるようにする */
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.hasAttribute('download') || a.hasAttribute('data-no-pdf-viewer')) return;
+
+    const forceViewer = a.hasAttribute('data-pdf-viewer');
+    if (!forceViewer && !isStandaloneWebApp()) return;
+
+    let url;
+    try { url = new URL(a.getAttribute('href'), location.href); } catch { return; }
+    if (!/\.pdf$/i.test(url.pathname)) return;
+
+    if (SITE_ORIGINS.has(url.origin)) {
+      e.preventDefault();
+      const params = new URLSearchParams();
+      params.set('src', url.pathname + url.search);
+      const label = (a.textContent || '').trim();
+      if (label) params.set('title', label);
+      params.set('from', location.pathname + location.search + location.hash);
+      location.href = '/pdf-viewer/?' + params.toString();
+    } else if (!a.target) {
+      /* 外部PDFはアプリ内ブラウザシート等で開いて「完了」から戻れるようにする */
+      a.target = '_blank';
+      a.rel = a.rel ? a.rel + ' noopener' : 'noopener';
+    }
+  });
 
   const normPath = p => {
     const clean = (p || '/').replace(/index\.html?$/i, '');
