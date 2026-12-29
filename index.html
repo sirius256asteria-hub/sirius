@@ -1,136 +1,154 @@
 <!DOCTYPE html>
 <html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ホーム - α Canis Majoris</title>
-    <link rel="stylesheet" href="/style.css">
-    <script>
-      /* オープニングを再生するか (外部から来たとき・再読み込み時のみ) */
-      (function () {
-        try {
-          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          var nav = (performance.getEntriesByType('navigation')[0] || {}).type;
-          var ref = document.referrer, internal = false;
-          try { internal = !!ref && new URL(ref).origin === location.origin; } catch (e) {}
-          if (nav === 'back_forward' || (internal && nav !== 'reload')) return;
-          var root = document.documentElement;
-          root.classList.add('intro-pending');
-          setTimeout(function () { if (!window.__introStarted) root.classList.remove('intro-pending'); }, 2500);
-        } catch (e) {}
-      })();
-    </script>
-    <script src="/intro.js" defer></script>
-  <link rel="icon" href="/favicon.ico" sizes="any">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ホーム - α Canis Majoris</title>
+  <meta name="description" content="α Canis Majorisの個人サイト．科学オリンピック・物理・ブログ・自作Webツール・ゲームを公開しています．">
+  <meta property="og:site_name" content="α Canis Majoris">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ホーム - α Canis Majoris">
+  <meta property="og:description" content="α Canis Majorisの個人サイト．科学オリンピック・物理・ブログ・自作Webツール・ゲームを公開しています．">
+  <meta property="og:url" content="https://sirius.sirius256asteria.workers.dev/">
+  <meta property="og:image" content="https://sirius.sirius256asteria.workers.dev/ogp.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ja_JP">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@Sirius_0_Empire">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#060914">
 <script src="/menu.js" defer></script>
 <script src="/offline.js" defer></script>
-<meta name="description" content="α Canis Majorisの個人サイト．科学オリンピック・物理・ブログ・自作Webツール・ゲームを公開しています．">
-<meta property="og:site_name" content="α Canis Majoris">
-<meta property="og:type" content="website">
-<meta property="og:title" content="ホーム - α Canis Majoris">
-<meta property="og:description" content="α Canis Majorisの個人サイト．科学オリンピック・物理・ブログ・自作Webツール・ゲームを公開しています．">
-<meta property="og:url" content="https://sirius.sirius256asteria.workers.dev/">
-<meta property="og:image" content="https://sirius.sirius256asteria.workers.dev/ogp.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:locale" content="ja_JP">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@Sirius_0_Empire">
 </head>
-  <body>
-    <header>
-      <details class="site-menu">
-        <summary><span class="site-menu-icon" aria-hidden="true"></span>メニュー</summary>
-        <nav aria-label="サイト内のページ">
-          <ul>
-            <li><a href="https://sirius.sirius256asteria.workers.dev" aria-current="page">ホーム</a></li>
-            <li><a href="https://sirius.sirius256asteria.workers.dev/sci-oly">科学オリンピック</a></li>
-            <li><a href="https://sirius.sirius256asteria.workers.dev/blog">ブログ</a></li>
-            <li><a href="https://sirius.sirius256asteria.workers.dev/tool">ツール</a></li>
-            <li><a href="https://sirius.sirius256asteria.workers.dev/game">ゲーム</a></li>
-          </ul>
-        </nav>
-      </details>
-      <h1>ホーム</h1>
-      <a class="follow-x" href="https://x.com/intent/follow?screen_name=Sirius_0_Empire" target="_blank" rel="noopener">Twitterをフォロー</a>
-    </header>
-
-    <div class="container">
-      <div class="section">
-        <h2>ハイライト</h2>
-        <ul>
-          <li>ホームページを公開しました. (2026/07/05)</li>
-        </ul>
-        
-        <h2>自己紹介</h2>
-        <p>
+<body>
+  <header>
+        <details class="site-menu">
+          <summary><span class="site-menu-icon" aria-hidden="true"></span>メニュー</summary>
+          <nav aria-label="サイト内のページ">
+            <ul>
+              <li><a href="/">ホーム</a></li>
+            </ul>
+          </nav>
+        </details>
+        <h1>ホーム</h1>
+        <a class="follow-x" href="https://x.com/intent/follow?screen_name=Sirius_0_Empire" target="_blank" rel="noopener">Twitterをフォロー</a>
+  </header>
+  <div class="container">
+    <div class="section">
+    <h2 id="1">ハイライト</h2>
+    <ul>
+      <li>ホームページを公開しました. (2026/07/05)</li>
+    </ul>
+    <h2 id="2">自己紹介</h2>
+    <p>
           α Canis Majoris (<a href="https://x.com/Sirius_0_Empire">Twitter</a>) と申します.
         </p>
-        
-        <h3>連絡先</h3>
-        <p>Twitter: coming soon!</p>
-        
-        <h3>所属・参加プロジェクト</h3>
-        <p>
+    <h3><span style="font-size: 1.1em; text-wrap-mode: wrap; font-family: var(--doc);">所属・参加プロジェクト</span><br></h3>
+    <p>
           Twitter Physics Olympiad (<a href="https://x.com/tpho_">Twitter</a>)<br>
           Aoristos (<a href="https://x.com/team_aoristos">Twitter</a>, <a href="https://aoristos.net/">HP</a>)
         </p>
-        
-        <h2>実績</h2>
-        <h3>数学</h3>
-        <p><strong>JJMO</strong>:</p>
-        
-        <div class="table-wrapper">
-          <table>
-              <tr>
-                <th>年度</th>
-                <th>予選</th>
-                <th>本選</th>
-              </tr>
-              <tr>
-                <td>‘23</td>
-                <td>ボーダー -1点</td>
-                <td></td>
-              </tr>
-              <tr>
-                <td>‘24</td>
-                <td>ボーダー ±0点</td>
-                <td>出場</td>
-              </tr>
-              <tr>
-                <td>‘25</td>
-                <td>ボーダー +2点</td>
-                <td>2完2半</td>
-              </tr>
-          </table>
-        </div>
-
-        <p><strong>JMO</strong> :<br>'26: 予選ボーダー -2点</p>
-        <p><strong>京進数学解法コンテスト</strong> :<br>'25: 問題A敢闘賞</p>
-        <p><strong>京都・大阪マス・インターセクション</strong> :<br>'25: 奨励賞, '26:優秀賞</p>
-        <p><strong>PILAME</strong> :<br>'26: 予選66点 (ボーダー-16点)</p>
-        
-        <h3>物理</h3>
-        <p>
-          <strong>JPhO</strong>: <br />
-          '23: 1次…理論36点, 実験レポートAA<br />
-          '24: 1次…理論59点, 実験レポートAA 2次…理論60~80点, 実験平均点 -1点<br />
-          '25: 1次…理論67点, 実験レポートBB 2次…理論138点, 実験153点, 銅メダル, 日本代表候補<br />
-          '26: 1次…理論81点 (総合コース5位), 実験レポートBB 2次…理論247点, 実験177点, 銀メダル, 日本代表候補
-        </p>
-        
-        <h3>その他</h3>
-        <p><strong>科甲Jr.</strong> : '23: 大阪予選3位</p>
-        <p><strong>科甲</strong>: '26: 大阪予選4位</p>
-      </div>
+    <h2 id="3">実績</h2>
+    <h3>数学</h3>
+    <p><strong>JJMO</strong>:</p>
+    <div class="table-wrapper">
+      <table>
+        <tbody>
+          <tr>
+            <th>年度</th>
+            <th>予選</th>
+            <th>本選</th>
+          </tr>
+          <tr>
+            <td>‘23</td>
+            <td>ボーダー -1点</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>‘24</td>
+            <td>ボーダー ±0点</td>
+            <td>出場</td>
+          </tr>
+          <tr>
+            <td>‘25</td>
+            <td>ボーダー +2点</td>
+            <td>2完2半</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-
-    <footer>
-      <p>© 2026 α Canis Majoris. All rights reserved.</p>
-    </footer>
-  </body>
+    <p><strong>JMO</strong> :<br>'26: 予選ボーダー -2点</p>
+    <p><strong>京進数学解法コンテスト</strong> :<br>'25: 問題A敢闘賞</p>
+    <p><strong>京都・大阪マス・インターセクション</strong> :<br>'25: 奨励賞, '26:優秀賞</p>
+    <p><strong>PILAME</strong> :<br>'26: 予選66点 (ボーダー-16点)</p>
+    <h3>物理</h3>
+    <p>
+          <strong>JPhO</strong>: <br></p>
+    <table>
+      <thead>
+        <tr>
+          <th>年度</th>
+          <th>予選理論</th>
+          <th>予選レポート</th>
+          <th>本選理論</th>
+          <th>本選実験</th>
+          <th>本選結果</th>
+          <th>国際大会</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>'23</td>
+          <td>36</td>
+          <td>AA</td>
+          <td><br></td>
+          <td><br></td>
+          <td><br></td>
+          <td><br></td>
+        </tr>
+        <tr>
+          <td>'24</td>
+          <td>59</td>
+          <td>AA</td>
+          <td>60 ~ 80</td>
+          <td>平均 - 1</td>
+          <td>奨励賞</td>
+          <td><br></td>
+        </tr>
+        <tr>
+          <td>'25</td>
+          <td>67</td>
+          <td>BB</td>
+          <td>138</td>
+          <td>153</td>
+          <td>銅メダル<br>日本代表候補</td>
+          <td><br></td>
+        </tr>
+        <tr>
+          <td>'26</td>
+          <td>81<br>(総合5位)</td>
+          <td>BB</td>
+          <td>247</td>
+          <td>177</td>
+          <td>銀メダル<br>日本代表候補</td>
+          <td><br></td>
+        </tr>
+      </tbody>
+    </table>
+    <h3><span style="font-size: 1.1em; font-weight: 700; text-wrap-mode: wrap; font-family: var(--doc);">その他</span></h3>
+    <p><strong>科甲Jr.</strong> : '23: 大阪予選3位</p>
+    <p><strong>科甲</strong>: '26: 大阪予選4位</p>
+    </div>
+  </div>
+  <footer>
+    <div>
+      <p>&copy; 2026 α Canis Majoris. All rights reserved.</p>
+    </div>
+  </footer>
+</body>
 </html>
