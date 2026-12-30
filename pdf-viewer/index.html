@@ -247,6 +247,35 @@
       to { transform: rotate(360deg); }
     }
 
+    /* 保存ステータス通知 */
+    .viewer-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      z-index: 60;
+      max-width: calc(100vw - 32px);
+      padding: 10px 16px;
+      border: 1px solid rgba(143, 211, 255, 0.35);
+      border-radius: 999px;
+      background: rgba(12, 18, 38, 0.96);
+      color: var(--bright);
+      font-size: 0.85rem;
+      line-height: 1.45;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transform: translate(-50%, 14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .viewer-toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
     /* スマホ幅ではタイトルを2段目に折り返して操作ボタンを押しやすくする */
     @media (max-width: 640px) {
       .viewer-bar {
@@ -300,12 +329,12 @@
       <button type="button" id="zoomInBtn" class="bar-btn is-icon" title="拡大" aria-label="拡大" disabled>+</button>
     </div>
 
-    <a id="downloadBtn" class="bar-btn" download hidden title="PDFを保存">
+    <button type="button" id="downloadBtn" class="bar-btn" hidden title="PDFを保存" aria-label="PDFを保存">
       <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7M3 12.8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <span class="btn-text-hide-sm">保存</span>
-    </a>
+      <span id="downloadBtnLabel" class="btn-text-hide-sm">保存</span>
+    </button>
   </header>
 
   <main id="stage" class="viewer-stage" aria-live="polite">
@@ -315,6 +344,8 @@
       <p id="statusDetail"></p>
     </div>
   </main>
+
+  <div id="viewerToast" class="viewer-toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script>
@@ -336,6 +367,8 @@
       const zoomFitBtn = document.getElementById('zoomFitBtn');
       const zoomInBtn = document.getElementById('zoomInBtn');
       const downloadBtn = document.getElementById('downloadBtn');
+      const downloadBtnLabel = document.getElementById('downloadBtnLabel');
+      const toastEl = document.getElementById('viewerToast');
       const stage = document.getElementById('stage');
 
       const params = new URLSearchParams(location.search);
@@ -344,6 +377,31 @@
       const rawFrom = params.get('from') || '';
 
       const safeFrom = (rawFrom.startsWith('/') && !rawFrom.startsWith('//')) ? rawFrom : '/';
+
+      let toastTimer = null;
+      function showToast(message, duration = 3200) {
+        if (!toastEl) return;
+        toastEl.textContent = message;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('is-visible');
+        }, duration);
+      }
+
+      function isStandaloneWebApp() {
+        return (
+          (window.matchMedia && (
+            window.matchMedia('(display-mode: standalone)').matches ||
+            window.matchMedia('(display-mode: fullscreen)').matches ||
+            window.matchMedia('(display-mode: minimal-ui)').matches
+          )) ||
+          window.navigator.standalone === true
+        );
+      }
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
       function goBack() {
         let sameOriginRef = false;
@@ -411,15 +469,154 @@
       }
 
       const pdfUrl = pdfUrlObj.pathname + pdfUrlObj.search;
-      const fileName = decodeURIComponent(pdfUrlObj.pathname.split('/').pop() || 'document.pdf');
+      const rawFileName = decodeURIComponent(pdfUrlObj.pathname.split('/').pop() || 'document.pdf');
+      const fileName = /\.pdf$/i.test(rawFileName) ? rawFileName : `${rawFileName}.pdf`;
       const displayTitle = rawTitle.trim() || fileName;
 
       docTitleEl.textContent = displayTitle;
       document.title = `${displayTitle} - α Canis Majoris`;
 
-      downloadBtn.href = pdfUrl;
-      downloadBtn.download = fileName;
       downloadBtn.hidden = false;
+
+      let pdfDoc = null;
+      let totalPages = 0;
+      let currentPage = 1;
+      let fitMode = true;
+      let scale = 1.0;
+      let baseViewportWidth = 595;
+      let baseViewportHeight = 842;
+      let renderGeneration = 0;
+      let pageObserver = null;
+
+      let cachedPdfBlob = null;
+      let cachedPdfFile = null;
+      let pdfFilePromise = null;
+      let isSaving = false;
+
+      function canSharePdfFile(file) {
+        if (!file || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') {
+          return false;
+        }
+        try {
+          return navigator.canShare({ files: [file] });
+        } catch {
+          return false;
+        }
+      }
+
+      async function preparePdfFile() {
+        if (cachedPdfBlob && (cachedPdfFile || typeof File !== 'function')) {
+          return cachedPdfFile || cachedPdfBlob;
+        }
+        if (!pdfFilePromise) {
+          pdfFilePromise = (async () => {
+            let blob = null;
+            if (pdfDoc && typeof pdfDoc.getData === 'function') {
+              try {
+                const bytes = await pdfDoc.getData();
+                blob = new Blob([bytes], { type: 'application/pdf' });
+              } catch {}
+            }
+            if (!blob) {
+              const res = await fetch(pdfUrl);
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              const raw = await res.blob();
+              blob = raw.type === 'application/pdf' ? raw : new Blob([raw], { type: 'application/pdf' });
+            }
+            cachedPdfBlob = blob;
+            if (typeof File === 'function') {
+              cachedPdfFile = new File([blob], fileName, { type: 'application/pdf' });
+            }
+            return cachedPdfFile || cachedPdfBlob;
+          })().catch(err => {
+            pdfFilePromise = null;
+            throw err;
+          });
+        }
+        return pdfFilePromise;
+      }
+
+      function triggerBlobDownload(blob, name) {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = name;
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      }
+
+      async function handleSavePdf() {
+        if (isSaving) return;
+
+        /* iOS/iPadOS では事前準備済み File をタップ直後に同期起動し，ユーザージェスチャ期限切れを防ぐ */
+        if (isIOS && cachedPdfFile && canSharePdfFile(cachedPdfFile)) {
+          isSaving = true;
+          try {
+            await navigator.share({ files: [cachedPdfFile], title: displayTitle });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          } finally {
+            isSaving = false;
+          }
+        }
+
+        const hadCachedFile = !!cachedPdfFile;
+        isSaving = true;
+        downloadBtn.disabled = true;
+        if (!cachedPdfBlob && downloadBtnLabel) {
+          downloadBtnLabel.textContent = '準備中…';
+        }
+
+        try {
+          await preparePdfFile();
+
+          if (isIOS && cachedPdfFile && canSharePdfFile(cachedPdfFile)) {
+            try {
+              await navigator.share({ files: [cachedPdfFile], title: displayTitle });
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+              if (err && err.name === 'NotAllowedError' && !hadCachedFile) {
+                showToast('保存の準備ができました．もう一度「保存」を押してください．');
+                return;
+              }
+            }
+          }
+
+          /* 共有シートが使えない iOS/iPadOS スタンドアロンPWAはアプリ内ブラウザシートで開いて保存・復帰できるようにする */
+          if (isIOS && isStandaloneWebApp()) {
+            const win = window.open(pdfUrl, '_blank', 'noopener');
+            if (!win) location.href = pdfUrl;
+            return;
+          }
+
+          if (cachedPdfBlob) {
+            triggerBlobDownload(cachedPdfBlob, fileName);
+            return;
+          }
+
+          showToast('PDFを保存できませんでした．');
+        } catch (err) {
+          console.error('PDF save error:', err);
+          if (isIOS && isStandaloneWebApp()) {
+            const win = window.open(pdfUrl, '_blank', 'noopener');
+            if (!win) location.href = pdfUrl;
+          } else {
+            showToast('PDFの保存に失敗しました．通信環境を確認してください．');
+          }
+        } finally {
+          isSaving = false;
+          downloadBtn.disabled = false;
+          if (downloadBtnLabel) downloadBtnLabel.textContent = '保存';
+        }
+      }
+
+      downloadBtn.addEventListener('click', handleSavePdf);
 
       if (!window.pdfjsLib) {
         showError(
@@ -431,16 +628,6 @@
       }
 
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_CDN}/build/pdf.worker.min.js`;
-
-      let pdfDoc = null;
-      let totalPages = 0;
-      let currentPage = 1;
-      let fitMode = true;
-      let scale = 1.0;
-      let baseViewportWidth = 595;
-      let baseViewportHeight = 842;
-      let renderGeneration = 0;
-      let pageObserver = null;
 
       const pageElements = new Map();   // pageNum -> div.pdf-page
       const renderedOrder = [];         // LRU pageNum list
@@ -684,6 +871,9 @@
           });
           pdfDoc = await loadingTask.promise;
           totalPages = pdfDoc.numPages;
+
+          /* 保存ボタン押下時に即座に共有・保存できるよう，読み込み完了後にバックグラウンドで File を準備する */
+          preparePdfFile().catch(() => {});
 
           const firstPage = await pdfDoc.getPage(1);
           const vp1 = firstPage.getViewport({ scale: 1 });
