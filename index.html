@@ -22,6 +22,27 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#060914">
+<script>
+(() => {
+  try {
+    if (!Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    const type = nav ? nav.type : '';
+    if (type === 'back_forward') return;
+    let sameOrigin = false;
+    if (document.referrer) {
+      try { sameOrigin = new URL(document.referrer).origin === location.origin; } catch {}
+    }
+    if (sameOrigin && type !== 'reload') return;
+    const root = document.documentElement;
+    root.classList.add('intro-pending');
+    const rescue = () => { if (!window.__introStarted) root.classList.remove('intro-pending'); };
+    addEventListener('DOMContentLoaded', rescue, { once: true });
+    setTimeout(rescue, 3000);
+  } catch {}
+})();
+</script>
+<script src="/intro.js" defer></script>
 <script src="/menu.js" defer></script>
 <script src="/offline.js" defer></script>
 </head>
